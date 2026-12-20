@@ -110,7 +110,7 @@ async function createAccount(DB,username,password,role,parent,promoAgent=null){
  return id;
 }
 
-export async function onRequest({request,env}){
+async function handle({request,env}){
  const DB=env.DB; if(!DB)return err('db_binding_missing',503);
  await ensure(DB);
  const url=new URL(request.url),action=url.searchParams.get('action')||'';
@@ -369,4 +369,15 @@ export async function onRequest({request,env}){
    default:return err('unknown_action',404);
   }
  }catch(e){ if(Array.isArray(e))return err(e[0],e[1]); return err('server_error:'+e.message,500); }
+}
+
+export async function onRequest(ctx){
+ const origin=ctx.request.headers.get('origin')||'';
+ const allowed=origin==='https://appassets.androidplatform.net';
+ const cors=allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-CSRF-Token','Vary':'Origin'}:{};
+ if(ctx.request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ const res=await handle(ctx); if(!allowed)return res;
+ const h=new Headers(res.headers); for(const k in cors)h.set(k,cors[k]);
+ const sc=h.get('set-cookie'); if(sc)h.set('set-cookie',sc.replace('SameSite=Lax','SameSite=None'));
+ return new Response(res.body,{status:res.status,headers:h});
 }

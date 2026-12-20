@@ -717,13 +717,17 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    '<div style="padding:0 14px"><div class="result-banner" id="jetxBanner"></div></div>'+
    '<div class="jetx-live"><div style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0;margin-bottom:4px">LIVE BETS <span style="color:#ffd97a">(PLAYERS)</span></div><div id="jetxLive"></div></div>'+
    '</div>';
-  var hist=[1.24,3.81,1.02,7.45,2.10,1.67,12.30,1.45];
+  var hist=[1.24,3.81,1.02,7.45,2.10,1.67,12.30,1.45].concat(Array.from({length:22},function(){var r=Math.random();return Math.max(1,Math.floor((0.97/(1-r))*100)/100)}));
   function renderHist(){
-    $("jetxHist").innerHTML='<span style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0"></span>'+
-     hist.slice(0,10).map(function(m){
+    var el=$("jetxHist"); if(!el) return;
+    var expanded=el.classList.contains("expanded");
+    el.innerHTML='<div class="hist-odds">'+
+     hist.slice(0,30).map(function(m){
        var cls=m<2?"low":(m<5?"mid":"high");
-       return '<span class="pill '+cls+'">'+m.toFixed(2)+'×</span>';
-     }).join("");
+       return '<span class="odds '+cls+'">'+m.toFixed(2)+'×</span>';
+     }).join("")+'</div><button type="button" class="hist-expand" aria-label="Expand round history" aria-expanded="'+expanded+'">'+(expanded?"⌃":"⌄")+'</button>';
+    var btn=el.querySelector(".hist-expand");
+    if(btn)btn.onclick=function(ev){ev.stopPropagation();el.classList.toggle("expanded");renderHist();};
   }
   renderHist();
   var names=["Rahim***","Karim***","Sakib***","Nusrat***","Tanvir***","Mim***","Arif***","Sumon***"];
@@ -799,7 +803,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     $("jetxMult").className="big-mult red mono";
     $("jetxSub").textContent="Crash! আবার চেষ্টা করুন";
     drawGraph(jetx.crash,true);
-    hist.unshift(jetx.crash); renderHist(); renderLive(false,1);
+    hist.unshift(jetx.crash); if(hist.length>60)hist.pop(); renderHist(); renderLive(false,1);
     PX.settleBet(jetx.bet,0,true);
     PX.banner($("jetxBanner"),false,"💥 Rocket crashed at "+jetx.crash.toFixed(2)+"× — lost "+fmt(jetx.bet)+".");
     PX.sfx("jetx","crash");
@@ -810,7 +814,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     clearInterval(jetx.timer);
     jetx.phase="idle";
     var pay=Math.floor(jetx.bet*jetx.mult*100)/100;
-    hist.unshift(jetx.crash); renderHist(); renderLive(false,1);
+    hist.unshift(jetx.crash); if(hist.length>60)hist.pop(); renderHist(); renderLive(false,1);
     PX.settleBet(jetx.bet,pay,true);
     PX.banner($("jetxBanner"),true,"✅ Cashed out at "+jetx.mult.toFixed(2)+"× — "+winText(pay,jetx.bet)+".");
     $("jetxSub").textContent="Cashed out! আবার launch করুন";

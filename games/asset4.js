@@ -583,8 +583,8 @@ var roundSnap={wagered:0,paid:0,settled:0};
 var ledgerRows=[];
 var WAIT_MS=5000, GROWTH=0.16;
 var panels=[
-  {bet:null,autoBet:false,input:$("betInput1"),auto:$("autoInput1"),btn:$("actionBtn1"),toggle:$("autoBetToggle1")},
-  {bet:null,autoBet:false,input:$("betInput2"),auto:$("autoInput2"),btn:$("actionBtn2"),toggle:$("autoBetToggle2")}
+  {bet:null,autoBet:false,autoCash:false,input:$("betInput1"),auto:$("autoInput1"),btn:$("actionBtn1"),toggle:$("autoBetToggle1")},
+  {bet:null,autoBet:false,autoCash:false,input:$("betInput2"),auto:$("autoInput2"),btn:$("actionBtn2"),toggle:$("autoBetToggle2")}
 ];
 function genCrash(){
   var edge=houseEdge(), r=Math.random();
@@ -849,18 +849,58 @@ panels.forEach(function(p){
     else if(cState==="flying") cashOutPanel(p,false);
   });
   p.toggle.addEventListener("click",function(){
-    p.autoBet=!p.autoBet; p.toggle.classList.toggle("on",p.autoBet);
+    p.autoBet=!p.autoBet; p.toggle.classList.toggle("on",p.autoBet); if(p.savePrefs)p.savePrefs();
     toast(p.autoBet?"Auto-bet ON for this panel":"Auto-bet OFF for this panel");
     if(p.autoBet&&cState==="waiting"&&!p.bet) placePanelBet(p,true);
   });
 });
-function renderHistory(){
-  var html='';
-  history.forEach(function(h){
-    var cls=h<2?"low":(h<10?"mid":"high");
-    html+='<span class="pill '+cls+'">'+h.toFixed(2)+'×</span>';
+/* auto cash-out toggle + odds preset selection, persisted per panel */
+panels.forEach(function(p,idx){
+  var key="ng_panel"+(idx+1), prefs={};
+  try{prefs=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+  p.savePrefs=function(){try{localStorage.setItem(key,JSON.stringify({autoBet:p.autoBet,autoCash:p.autoCash,odds:p.auto.value}))}catch(e){}};
+  if(prefs.odds)p.auto.value=prefs.odds;
+  p.autoBet=!!prefs.autoBet; p.toggle.classList.toggle("on",p.autoBet);
+  p.autoCash=!!prefs.autoCash;
+  var bn=(document.documentElement.lang||"").indexOf("bn")===0;
+  var lbl=p.auto.previousElementSibling;
+  if(lbl&&lbl.tagName==="LABEL")lbl.style.display="none";
+  var row=document.createElement("div"); row.className="switch-row auto-cash-row";
+  row.innerHTML='<span data-en="Auto cash-out" data-bn="অটো ক্যাশ-আউট">'+(bn?"অটো ক্যাশ-আউট":"Auto cash-out")+'</span><button type="button" class="toggle" aria-label="Toggle auto cash-out '+(idx+1)+'"></button>';
+  p.auto.parentNode.insertBefore(row,p.auto);
+  var ct=row.querySelector(".toggle");
+  var presets=document.createElement("div"); presets.className="odds-presets";
+  presets.innerHTML=[1.5,2,3,5,10].map(function(v){return '<button type="button" data-odds="'+v+'">'+v+'×</button>'}).join("");
+  p.auto.parentNode.insertBefore(presets,p.auto.nextSibling);
+  function sync(){
+    ct.classList.toggle("on",p.autoCash);
+    p.auto.disabled=!p.autoCash;
+    presets.querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("sel",p.autoCash&&parseFloat(b.getAttribute("data-odds"))===parseFloat(p.auto.value));
+    });
+  }
+  ct.addEventListener("click",function(){p.autoCash=!p.autoCash;sync();p.savePrefs();
+    toast(p.autoCash?"Auto cash-out ON":"Auto cash-out OFF");});
+  presets.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){p.auto.value=b.getAttribute("data-odds");p.autoCash=true;sync();p.savePrefs();});
   });
-  historyEl.innerHTML=html;historyEl.onclick=function(){historyEl.classList.toggle("expanded")};
+  p.auto.addEventListener("input",function(){sync();p.savePrefs();});
+  var abRow=p.toggle.closest(".switch-row"), abSpan=abRow?abRow.querySelector("span"):null;
+  if(abSpan){abSpan.setAttribute("data-en","Auto-bet");abSpan.setAttribute("data-bn","অটো বেট");abSpan.textContent=bn?"অটো বেট":"Auto-bet";}
+  sync();
+});
+function renderHistory(){
+  var expanded=historyEl.classList.contains("expanded");
+  var html='<div class="hist-odds">';
+  history.slice(0,30).forEach(function(h){
+    var cls=h<2?"low":(h<10?"mid":"high");
+    html+='<span class="odds '+cls+'">'+h.toFixed(2)+'×</span>';
+  });
+  html+='</div><button type="button" class="hist-expand" aria-label="Expand round history" aria-expanded="'+expanded+'">'+(expanded?"⌃":"⌄")+'</button>';
+  historyEl.innerHTML=html;
+  historyEl.onclick=null;
+  var btn=historyEl.querySelector(".hist-expand");
+  if(btn)btn.onclick=function(ev){ev.stopPropagation();historyEl.classList.toggle("expanded");renderHistory();};
 }
 function renderLedger(){
   var body=$("ledgerBody"); if(!body) return;
@@ -907,7 +947,7 @@ function crashLoop(now){
     var pot=0,anyOpen=false;
     panels.forEach(function(p){
       if(!p.bet) return;
-      var autoTarget=parseFloat(p.auto.value);
+      var autoTarget=p.autoCash?parseFloat(p.auto.value):NaN;
       if(!p.bet.cashedOut&&!isNaN(autoTarget)&&autoTarget>=1.01&&autoTarget<=crashPoint&&currentMult>=autoTarget){ currentMult=Math.min(currentMult,autoTarget); cashOutPanel(p,true); currentMult=Math.exp(GROWTH*t); }
       if(!p.bet.cashedOut){ anyOpen=true; pot+=p.bet.amount*currentMult; }
     });

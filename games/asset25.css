@@ -763,3 +763,21 @@ body.px-in-game .betpanel .px-betquick button{font-size:13px!important}
 /* menu singleton guard: one popup, hidden until open, never grey rows */
 .px-menu-pop{display:none!important}
 .px-menu-pop.open{display:block!important}
+
+/* round history odds: plain colored text, no pill box; expand to 30 rounds */
+body.px-in-game #historyEl,body.px-in-game .jetx-hist{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;overflow:hidden!important;gap:8px!important;padding:8px 12px!important;background:#04102e!important;border:0!important;border-radius:0!important;box-shadow:none!important;max-height:none!important;cursor:default!important}
+body.px-in-game .hist-odds{display:flex;flex-wrap:nowrap;overflow:hidden;gap:14px;flex:1 1 auto;min-width:0;align-items:center}
+body.px-in-game .expanded .hist-odds{flex-wrap:wrap;overflow:visible;row-gap:7px}
+body.px-in-game .hist-odds .odds{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;white-space:nowrap;line-height:1.2}
+body.px-in-game .hist-odds .odds.low{color:#ff5d6c!important}
+body.px-in-game .hist-odds .odds.mid{color:#38bdf8!important}
+body.px-in-game .hist-odds .odds.high{color:#2bf598!important}
+body.px-in-game .hist-expand{flex:none;margin-left:auto;width:38px;height:30px;min-width:38px;padding:0;background:transparent!important;border:0!important;border-radius:6px;box-shadow:none!important;color:#dbeafe;font-size:20px;line-height:1;cursor:pointer}
+body.px-in-game .hist-expand:active{background:rgba(255,255,255,.08)!important}
+/* auto cash-out toggle + odds presets: flat, no box-in-box */
+body.px-in-game .betpanel .auto-cash-row{margin-top:10px!important}
+body.px-in-game .betpanel .odds-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+body.px-in-game .betpanel .odds-presets button{height:38px;min-height:38px;padding:0 2px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:6px;box-shadow:none;color:#dbeafe;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+body.px-in-game .betpanel .odds-presets button.sel{background:linear-gradient(180deg,#ffe94d,#f5b83d);border-color:#ffe94d;color:#1a1302}
+body.px-in-game .betpanel .odds-presets button:disabled{opacity:.35;cursor:default}
+body.px-in-game .betpanel input:disabled{opacity:.4}

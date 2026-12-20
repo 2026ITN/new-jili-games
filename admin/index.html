@@ -155,6 +155,15 @@ input[type=range]{flex:1;min-width:180px;accent-color:var(--gold);padding:0;bord
 
   <!-- DASHBOARD -->
   <section data-panel="dashboard">
+        <div class="card" style="margin-bottom:14px">
+      <h2 class="sec">Deposit to User</h2>
+      <p class="secSub">যেকোনো user-কে Unique ID দিয়ে সরাসরি balance দিন।</p>
+      <form id="adminDepositUserForm" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div style="flex:1;min-width:140px"><label for="aduId">Unique ID</label><input id="aduId" placeholder="NG-000123" required></div>
+        <div style="flex:1;min-width:120px"><label for="aduAmt">Amount (৳)</label><input id="aduAmt" type="number" min="1" step="1" placeholder="500" required></div>
+        <button class="btn" type="submit" style="background:var(--gold);color:#1a1200;border-color:var(--gold)">Deposit</button>
+      </form>
+    </div>
     <div class="grid stats" id="statGrid"></div>
     <div class="grid two" style="margin-top:14px">
       <div class="card">
@@ -618,5 +627,5 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-connect.js?v=20261220f"></script></body>
+<script>window.NG_ROLE="admin";</script><script src="ng-connect.js?v=20261220g"></script></body>
 </html>

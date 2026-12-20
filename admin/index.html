@@ -137,7 +137,7 @@ input,select{background:linear-gradient(180deg,#0d2452,#071638)!important;border
 input:focus,select:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgba(0,230,118,.22)}
 html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
 </style>
-<link rel="stylesheet" href="ng-m3.css?v=20261221bn">
+<link rel="stylesheet" href="ng-m3.css?v=20261221bw">
 </head>
 <body>
 
@@ -213,6 +213,28 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
         <div id="dashRequests"></div>
         <button class="btn small" data-goto="requests">View all requests</button>
       </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2 class="sec">Remote Config</h2>
+      <p class="secSub">Banner, notice, maintenance, feature switches and force update — apps sync automatically. No code injection.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div><label for="rcBannerEn">Banner (English)</label><input id="rcBannerEn" maxlength="300"></div>
+        <div><label for="rcBannerBn">Banner (বাংলা)</label><input id="rcBannerBn" maxlength="300"></div>
+        <div><label for="rcNoticeEn">Notice (English)</label><input id="rcNoticeEn" maxlength="300"></div>
+        <div><label for="rcNoticeBn">Notice (বাংলা)</label><input id="rcNoticeBn" maxlength="300"></div>
+        <div><label for="rcMaintEn">Maintenance message (English)</label><input id="rcMaintEn" maxlength="300"></div>
+        <div><label for="rcMaintBn">Maintenance message (বাংলা)</label><input id="rcMaintBn" maxlength="300"></div>
+        <div><label for="rcMinVer">Minimum app version</label><input id="rcMinVer" placeholder="2.2"></div>
+        <div><label for="rcForceUrl">Force update URL (https)</label><input id="rcForceUrl" placeholder="https://..."></div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin:12px 0">
+        <label><input type="checkbox" id="rcMaintenance"> Maintenance mode</label>
+        <label><input type="checkbox" id="rcFeatAds" checked> Ads</label>
+        <label><input type="checkbox" id="rcFeatDeposit" checked> Deposit</label>
+        <label><input type="checkbox" id="rcFeatWithdraw" checked> Withdraw</label>
+        <label><input type="checkbox" id="rcFeatReg" checked> Registration</label>
+      </div>
+      <button class="btn" id="rcSave" type="button" style="background:var(--gold);color:#1a1200;border-color:var(--gold)">Save Remote Config</button>
     </div>
     <div class="card" style="margin-top:14px">
       <h2 class="sec">Email OTP (Mailjet)</h2>
@@ -671,7 +693,7 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221bn"></script><script src="ng-connect.js?v=20261221bn"></script>
+<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221bw"></script><script src="ng-connect.js?v=20261221bw"></script>
 <script>
 (function(){
   var btn=document.querySelector('.ng-refresh-btn');

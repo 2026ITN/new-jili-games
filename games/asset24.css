@@ -131,3 +131,29 @@ body.px-in-game .andar-grid{padding:10px;gap:7px}
 @media(max-width:480px){
   body.px-in-game .px-bal{display:none}
 }
+
+/* === Premium tile/logo + realistic game polish (2026-12-21) === */
+.game-card .thumb{border-radius:16px;border:1px solid rgba(255,215,0,.35);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -34px 44px rgba(0,0,0,.55),inset 0 0 42px hsla(var(--hue,220),90%,60%,.28),0 12px 26px rgba(0,0,0,.55),0 0 18px hsla(var(--hue,220),90%,55%,.22)}
+.game-card .thumb::after{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.28),transparent 46%),linear-gradient(180deg,transparent 52%,rgba(0,0,0,.5))}
+.tile-emoji{font-size:clamp(44px,9vw,68px)!important;filter:drop-shadow(0 10px 16px rgba(0,0,0,.65)) drop-shadow(0 0 18px hsla(var(--hue,45),95%,60%,.55))}
+.thumb svg{width:74%!important;height:74%!important;filter:drop-shadow(0 12px 18px rgba(0,0,0,.6)) drop-shadow(0 0 16px rgba(255,215,0,.35))}
+.gc-name{font-weight:800!important;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.game-card:active .thumb{transform:scale(.96);border-color:#ffd900}
+.logo-mark{box-shadow:0 8px 24px rgba(228,5,60,.55),0 0 22px rgba(255,180,0,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+/* realistic stages */
+body.px-in-game .reel,body.px-in-game .oly-reel{background:linear-gradient(180deg,#fff8e6,#f3e2b3 45%,#d9bd7a);color:#1a1205;border:2px solid #b8860b;box-shadow:inset 0 14px 18px rgba(0,0,0,.28),inset 0 -14px 18px rgba(0,0,0,.28),0 8px 18px rgba(0,0,0,.5)}
+body.px-in-game .reel.win{box-shadow:0 0 0 2px #ffd900,0 0 26px rgba(255,217,0,.75)}
+body.px-in-game .playcard,body.px-in-game .mini-card{background:linear-gradient(160deg,#ffffff,#eef1f6);border:1px solid #c9d2e0;box-shadow:0 10px 22px rgba(0,0,0,.5),inset 0 1px 0 #fff}
+body.px-in-game .felt,body.px-in-game .tp-table,body.px-in-game .bacc-table{background:radial-gradient(120% 130% at 50% 0%,#177a4c,#0b4a2c 55%,#06331d);border:6px solid #5b3a1a;box-shadow:inset 0 0 60px rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.55)}
+body.px-in-game .spin-gold{background:radial-gradient(circle at 35% 30%,#fff3b0,#f5c542 45%,#b8860b);color:#241a02;border:3px solid #ffe27a;box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 24px rgba(245,197,66,.55),inset 0 2px 3px #fff}
+body.px-in-game .spin-gold:active{transform:scale(.93)}
+body.px-in-game .tile{background:linear-gradient(180deg,#2b3f66,#16233f);border-color:#41588c;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 12px rgba(0,0,0,.45)}
+body.px-in-game .tile.open{background:linear-gradient(180deg,#16a35f,#0b5c34);box-shadow:0 0 16px rgba(43,245,152,.45)}
+body.px-in-game .fish2-pond,body.px-in-game .fish-pond{background:radial-gradient(120% 120% at 50% 0%,#0e5a7a,#07304d 60%,#041c30);box-shadow:inset 0 0 70px rgba(0,0,0,.6)}
+body.px-in-game #wheelSvg,body.px-in-game #moneyWheelSvg{filter:drop-shadow(0 14px 24px rgba(0,0,0,.6))}
+body.px-in-game .btn,body.px-in-game .bet-chip-btn,body.px-in-game .spot{transition:transform .08s ease,filter .15s}
+body.px-in-game .btn:active,body.px-in-game .bet-chip-btn:active,body.px-in-game .spot:active{transform:scale(.95);filter:brightness(1.2)}
+body.px-in-game .result-banner{box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 24px rgba(255,217,0,.28)}
+@media(max-width:480px){body.px-in-game .px-bal{display:inline-flex!important;font-size:12px;padding:3px 8px}}
+.px-rtp{display:none!important}

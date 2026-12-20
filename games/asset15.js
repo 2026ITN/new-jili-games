@@ -27,7 +27,7 @@ btn.onclick=function(){
       var pay=Math.floor(amt*m*sc*100)/100;
       PX.settleBet(amt,pay,true);
       if(pay>amt){
-        PX.banner($("wheelBanner"),true,"🎡 "+(m*sc).toFixed(2)+"× segment-এ থেমেছে! "+PX.fmt(pay)+" returned = "+PX.fmt(amt)+" stake back + "+PX.fmt(pay-amt)+" profit.");
+        PX.banner($("wheelBanner"),true,"🎡 "+(m*sc).toFixed(2)+"× segment-এ থেমেছে! "+PX.fmt(pay)+" 🏆 Winning "+PX.fmt(pay)+".");
         PX.beep(880,.2,"triangle");
         PX.toast("Money Wheel: "+PX.fmt(pay)+" back — profit "+PX.signed(pay-amt));
       }else{

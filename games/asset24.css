@@ -215,3 +215,13 @@ input,select{background:linear-gradient(180deg,#0d2452,#071638)!important;border
 input:focus,select:focus{border-color:var(--nj-green)!important;box-shadow:0 0 0 3px rgba(0,230,118,.22),0 0 18px rgba(0,230,118,.3)!important;outline:none}
 .px-rtp{display:none!important}
 @media(prefers-reduced-motion:reduce){.logo::before,.btn::after,.btn-amber::after{animation:none}}
+
+/* Rich 3D SVG tile icons */
+.game-card .thumb{overflow:hidden;position:relative}
+.tile-art{position:absolute;inset:0;display:block}
+.tile-art svg{width:100%!important;height:100%!important;display:block;filter:none;transition:transform .35s ease}
+.game-card:hover .tile-art svg,.game-card:active .tile-art svg{transform:scale(1.08) rotate(-1deg)}
+.game-card .thumb::before{content:"";position:absolute;inset:-40% -80%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%);transform:translateX(-60%);animation:tileShine 3.6s ease-in-out infinite;z-index:2;pointer-events:none}
+@keyframes tileShine{0%,55%{transform:translateX(-60%)}85%,100%{transform:translateX(60%)}}
+.sheet-icon svg{width:100%;height:100%;display:block;border-radius:inherit}
+@media(prefers-reduced-motion:reduce){.game-card .thumb::before{animation:none}}

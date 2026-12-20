@@ -297,7 +297,7 @@ button::after,.btn::after{z-index:0}
 /* professional status/top bar with safe-area */
 .topbar{position:sticky;top:0;z-index:60;
   padding-top:calc(10px + env(safe-area-inset-top,0px))!important;
-  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px!important}
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px!important}
 .topbar>div:first-child{min-width:0}
 .top-balance{flex:none;white-space:nowrap}
 .lang-slot{flex:none}
@@ -317,10 +317,20 @@ button::after,.btn::after{z-index:0}
 .sidebar{z-index:70}
 .toast{max-width:calc(100vw - 24px);z-index:90}
 @media(max-width:400px){
-  .topbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title lang" "balance balance"}
+  .topbar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"title refresh lang" "balance balance balance"}
+  .ng-refresh-btn{grid-area:refresh}
   .topbar>div:first-child{grid-area:title}
   .lang-slot{grid-area:lang}
   .top-balance{grid-area:balance;justify-content:center;width:100%}
   .hero-actions{grid-template-columns:1fr 1fr}
   .hero-actions .btn:first-child{grid-column:1/-1}
 }
+
+/* small header refresh button (replaces pull-to-refresh) */
+.ng-refresh-btn{width:38px;height:38px;min-height:38px;flex:none;display:inline-grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,217,0,.55);background:linear-gradient(160deg,rgba(30,58,120,.78),rgba(4,16,46,.88));color:#ffe94d;cursor:pointer;backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.28);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ng-refresh-btn svg{width:18px;height:18px;display:block}
+.ng-refresh-btn:active{transform:scale(.93)}
+.ng-refresh-btn:focus-visible{outline:2px solid #00e676;outline-offset:2px}
+.ng-refresh-btn.spinning svg{animation:ngRefreshSpin .7s linear infinite}
+@keyframes ngRefreshSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ng-refresh-btn.spinning svg{animation:none}}

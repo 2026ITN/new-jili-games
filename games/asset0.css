@@ -431,3 +431,5 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 @media(max-width:900px){.betpanels{grid-template-columns:1fr!important}}
 
 #view-crash .px-history{display:none!important}
+
+.card{border-radius:14px}.game-head{padding:8px 10px}.betpanels{gap:8px;padding:8px}

@@ -818,3 +818,26 @@ body.px-in-game .hist-odds .odds{
 body.px-in-game .hist-odds .odds.low{color:#ff8b96!important;background:rgba(255,93,108,.13)!important;border:1px solid rgba(255,93,108,.38)!important}
 body.px-in-game .hist-odds .odds.mid{color:#7dd3fc!important;background:rgba(56,189,248,.12)!important;border:1px solid rgba(56,189,248,.36)!important}
 body.px-in-game .hist-odds .odds.high{color:#5ff5b0!important;background:rgba(43,245,152,.12)!important;border:1px solid rgba(43,245,152,.38)!important}
+
+/* odds bar transparent; expand icon proper fixed right space */
+body.px-in-game #historyEl,body.px-in-game .jetx-hist,
+body.px-in-game .history,body.px-in-game .px-history{
+  background:transparent!important;background-color:transparent!important;
+  background-image:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;outline:0!important}
+body.px-in-game #historyEl,body.px-in-game .jetx-hist{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  padding:6px 6px 6px 12px!important}
+body.px-in-game .hist-odds{flex:1 1 auto!important;min-width:0!important;gap:6px!important}
+body.px-in-game .expanded .hist-odds{row-gap:6px!important;column-gap:6px!important}
+body.px-in-game .hist-expand{
+  flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  margin:0 0 0 2px!important;padding:0!important;
+  display:grid!important;place-items:center!important;align-self:center!important;
+  background:transparent!important;border:0!important;border-radius:50%!important;
+  box-shadow:none!important;color:#dbeafe!important;font-size:22px!important;line-height:1!important;
+  cursor:pointer;transform:none!important;-webkit-tap-highlight-color:transparent}
+body.px-in-game .hist-expand::after{content:none!important;display:none!important}
+body.px-in-game .hist-expand:active{background:rgba(255,255,255,.10)!important;transform:none!important}
+body.px-in-game .expanded .hist-expand{align-self:flex-start!important}

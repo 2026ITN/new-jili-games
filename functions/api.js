@@ -39,7 +39,7 @@ async function ensure(DB){
   DB.prepare(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT NOT NULL)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER,csrf TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sms_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_hash TEXT UNIQUE,trxid TEXT,method TEXT,amount REAL,sender TEXT,request_id INTEGER,result TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
-  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5')`)
+  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url','')`)
  ]);
  const lcols=(await DB.prepare(`PRAGMA table_info(ledger)`).all()).results.map(c=>c.name);
  if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
@@ -63,6 +63,11 @@ async function ensure(DB){
  if(!admin)await DB.prepare(`INSERT INTO users(username,password_hash,role) VALUES('admin',?,'admin')`).bind(await hashPw('admin123')).run();
 }
 async function setting(DB,k,d=''){const r=await DB.prepare(`SELECT v FROM settings WHERE k=?`).bind(k).first();return r?r.v:d}
+async function remoteConfig(DB){const g=async(k,d='')=>await setting(DB,k,d);const b=async(k,d='1')=>(await g(k,d))==='1';
+ return{banner_en:await g('remote_banner_en'),banner_bn:await g('remote_banner_bn'),notice_en:await g('remote_notice_en'),notice_bn:await g('remote_notice_bn'),
+ maintenance:await b('maintenance','0'),maintenance_msg_en:await g('maintenance_msg_en'),maintenance_msg_bn:await g('maintenance_msg_bn'),
+ features:{ads:await b('feat_ads'),deposit:await b('feat_deposit'),withdraw:await b('feat_withdraw'),registration:await b('feat_registration')},
+ min_app_version:await g('min_app_version'),force_update_url:await g('force_update_url')};}
 const r2=v=>Math.round(v*100)/100;
 function logStmt(DB,uid,delta,kind,ref='',cp=null,req=null,wallet='balance'){
  return DB.prepare(`INSERT INTO ledger(user_id,delta,balance_after,kind,ref,counterparty_id,request_id,wallet) SELECT ?,?,(SELECT ${wallet==='commission'?'commission_balance':'balance'} FROM users WHERE id=?),?,?,?,?,? WHERE (SELECT changes())>0`).bind(uid,r2(delta),uid,kind,ref,cp,req,wallet);
@@ -115,8 +120,8 @@ export async function onRequest({request,env}){
  try{
   switch(action){
    case 'csrf':{ if(sess)return J({ok:true,csrf:sess.csrf}); const s=await newSess(null); return J({ok:true,csrf:s.csrf},200,{'Set-Cookie':s.header}); }
-   case 'public_settings': return J({ok:true,house_edge:+await setting(DB,'house_edge','5')});
-   case 'register':{csrf();let parent=null,promoAgent=null;
+   case 'public_settings': return J({ok:true,house_edge:+await setting(DB,'house_edge','5'),remote:await remoteConfig(DB)});
+   case 'register':{csrf();{const rc=await remoteConfig(DB);if(rc.maintenance)return err('maintenance',503);if(!rc.features.registration)return err('registration_closed',403);}let parent=null,promoAgent=null;
      if(inp.promo_code){const a=await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (UPPER(username)=UPPER(?) OR UPPER(promo_code)=UPPER(?))`).bind(String(inp.promo_code).trim()).first();let ag=a;if(!ag){const all=(await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0`).all()).results;ag=all.find(x=>legacyPromoFor(x.username,x.id).toUpperCase()===String(inp.promo_code).trim().toUpperCase())}if(!ag)return err('promo_not_found');promoAgent=ag.id;parent=ag.id}
      if(inp.agent){const a=await DB.prepare(`SELECT id FROM users WHERE username=? AND role IN('agent','master') AND is_blocked=0`).bind(inp.agent).first();if(!a)return err('agent_not_found');parent=a.id}
      const id=await createAccount(DB,inp.username,inp.password,'user',parent,promoAgent);const s=await newSess(id);const u=await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(id).first();
@@ -131,7 +136,7 @@ export async function onRequest({request,env}){
    case 'agents_list':{await need('user');const q='%'+String(url.searchParams.get('q')||inp.q||'').trim()+'%';
      const{results}=await DB.prepare(`SELECT id,uid,username,role,promo_code FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (username LIKE ? OR promo_code LIKE ?) ORDER BY role DESC,username`).bind(q,q).all();return J({ok:true,agents:results});}
    case 'user_request':{csrf();const u=await need('user');const type=inp.type==='withdraw'?'withdraw':'deposit';const a=amt(inp.amount);if(!a)return err('bad_amount');
-     const agentId=+inp.agent_id||u.parent_id||0;if(!agentId)return err('choose_agent');
+     {const rc=await remoteConfig(DB);if(rc.maintenance)return err('maintenance',503);if(type==='deposit'&&!rc.features.deposit)return err('deposit_closed',403);if(type==='withdraw'&&!rc.features.withdraw)return err('withdraw_closed',403);}const agentId=+inp.agent_id||u.parent_id||0;if(!agentId)return err('choose_agent');
      if(!await DB.prepare(`SELECT id FROM users WHERE id=? AND role IN('agent','master') AND is_blocked=0`).bind(agentId).first())return err('choose_agent');
      let method='Bangla QR',trxid=null,sender=null,payoutDetails=null;
      if(type==='deposit'){
@@ -158,7 +163,7 @@ export async function onRequest({request,env}){
      const led=(await DB.prepare(`SELECT l.*,u.username,c.username AS counterparty FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id WHERE ${ledWhere} ORDER BY l.id DESC LIMIT 300`).all()).results;
      const sig=[u.balance,u.commission_balance,led[0]?.id||0,reqs.map(r=>r.id+':'+r.status).join(',')].join('|');
      return J({ok:true,user:pub(u),requests:reqs,ledger:led,sync:sig,server_time:new Date().toISOString()});}
-   case 'game_result':{csrf();const u=await need('user');const stake=amt(inp.stake);if(!stake)return err('bad_amount');
+   case 'game_result':{csrf();const u=await need('user');if((await remoteConfig(DB)).maintenance)return err('maintenance',503);const stake=amt(inp.stake);if(!stake)return err('bad_amount');
      const payout=Math.max(0,Math.round(+inp.payout*100)/100||0);if(u.balance<stake)return err('insufficient_balance');
      if(!await adjust(DB,u.id,-stake,'game_stake',String(inp.game||'')))return err('insufficient_balance');if(payout>0)await adjust(DB,u.id,payout,'game_payout',String(inp.game||''));
      const profit=Math.round((stake-payout)*100)/100;let promoCommission=0;
@@ -273,8 +278,13 @@ export async function onRequest({request,env}){
      if(request.method==='POST'){csrf();
        if(inp.sms_token)await DB.prepare(`INSERT INTO settings(k,v) VALUES('sms_token',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(await sha(String(inp.sms_token))).run();
        for(const k of['house_edge','agent_commission','agent_deposit_commission','agent_withdraw_commission','master_deposit_commission','master_withdraw_commission','promo_profit_share'])if(inp[k]!==undefined)
-         await DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,String(Math.max(0,Math.min(100,+inp[k])))).run();}
-     return J({ok:true,settings:{house_edge:+await setting(DB,'house_edge','5'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!==''}});}
+         await DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,String(Math.max(0,Math.min(100,+inp[k])))).run();
+       const put=async(k,v)=>DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,v).run();
+       for(const k of['remote_banner_en','remote_banner_bn','remote_notice_en','remote_notice_bn','maintenance_msg_en','maintenance_msg_bn'])if(inp[k]!==undefined)await put(k,clean(inp[k],300));
+       for(const k of['maintenance','feat_ads','feat_deposit','feat_withdraw','feat_registration'])if(inp[k]!==undefined)await put(k,inp[k]?'1':'0');
+       if(inp.min_app_version!==undefined){const v=clean(inp.min_app_version,20);if(v&&!/^[0-9]+(\.[0-9]+){0,3}$/.test(v))return err('bad_version');await put('min_app_version',v);}
+       if(inp.force_update_url!==undefined){const v=clean(inp.force_update_url,300);if(v&&!/^https:\/\//.test(v))return err('bad_url');await put('force_update_url',v);}}
+     return J({ok:true,settings:{house_edge:+await setting(DB,'house_edge','5'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!=='',remote:await remoteConfig(DB)}});}
    case 'admin_block':{csrf();const ad=await need('admin');if(+inp.user_id===ad.id)return err('cannot_block_self');
      await DB.prepare(`UPDATE users SET is_blocked=? WHERE id=? AND role<>'admin'`).bind(inp.blocked?1:0,+inp.user_id).run();return J({ok:true,blocked:!!inp.blocked});}
    case 'admin_delete_user':{csrf();const ad=await need('admin');const uid=+inp.user_id;if(uid===ad.id)return err('cannot_delete_self');

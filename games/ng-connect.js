@@ -143,6 +143,16 @@ if(ROLE==='admin'){
       api('admin_block',{user_id:acc.ngId,blocked:blocked}).then(function(){toast(un+' is now '+(blocked?'blocked':'active')+'.');return refresh()}).catch(function(err){toast(errText(err))});
     }
   },true);
+
+  capture($('adminDepositUserForm'),'submit',function(){
+    var uid=String($('aduId').value||'').trim().toUpperCase();
+    var amt=Math.floor(Number($('aduAmt').value)||0);
+    if(!/^NG-?\d{1,10}$/.test(uid)){toast('সঠিক Unique ID দিন (NG-000123)');return}
+    if(amt<=0){toast('সঠিক amount দিন');return}
+    api('admin_deposit_user',{unique_id:uid,amount:amt})
+    .then(function(j){toast('৳'+amt+' deposited to '+(j.username||uid));$('aduAmt').value='';return refresh()})
+    .catch(function(e){toast(errText(e))});
+  });
   capture($('loginForm'),'submit',function(){
     clearLocal();
     api('login',{username:$('loginUser').value.trim(),password:$('loginPass').value,role:'admin'})

@@ -6,9 +6,14 @@ function $(id){return document.getElementById(id)}
 var vals=[0,1,2,1,3,1,2,1,5,1,2,1,10,1,2,1];
 var angle=0, spinning=false;
 var btn=$("wheelBtn"); if(!btn) return;
+function settleWheel(amt,pay){
+  if(PX.settleBet.length>=4) PX.settleBet(amt,pay,true,"wheel");
+  else PX.settleBet(amt,pay,true);
+}
 btn.onclick=function(){
   if(spinning) return;
   var amt=PX.takeBet($("wheelBet")); if(!amt) return;
+  var sc=window.__pxScale?window.__pxScale(2.125):(1-PX.houseEdge())/2.125; /* snapshot at spin start */
   spinning=true; btn.disabled=true; btn.textContent="SPINNING…";
   PX.hideBanner($("wheelBanner"));
   var winIdx=Math.floor(Math.random()*vals.length);
@@ -22,10 +27,9 @@ btn.onclick=function(){
   PX.beep(520,.12,"triangle");
   setTimeout(function(){
     var m=vals[winIdx];
-    var sc=window.__pxScale?window.__pxScale(2.125):(1-PX.houseEdge())/2.125;
     if(m>0){
       var pay=Math.floor(amt*m*sc*100)/100;
-      PX.settleBet(amt,pay,true);
+      settleWheel(amt,pay);
       if(pay>amt){
         PX.banner($("wheelBanner"),true,"🎡 "+(m*sc).toFixed(2)+"× segment-এ থেমেছে! "+PX.fmt(pay)+" 🏆 Winning "+PX.fmt(pay)+".");
         PX.beep(880,.2,"triangle");
@@ -34,7 +38,7 @@ btn.onclick=function(){
         PX.banner($("wheelBanner"),false,"🎡 "+(m*sc).toFixed(2)+"× segment — returned "+PX.fmt(pay)+" of "+PX.fmt(amt)+" stake (net −"+PX.fmt(amt-pay)+").");
       }
     }else{
-      PX.settleBet(amt,0,true);
+      settleWheel(amt,0);
       PX.banner($("wheelBanner"),false,"🎡 0× segment — হারলেন "+PX.fmt(amt)+".");
       PX.beep(160,.3,"sawtooth");
     }

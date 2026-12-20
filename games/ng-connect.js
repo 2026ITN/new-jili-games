@@ -22,6 +22,7 @@ function api(action,data){
   });
 }
 window.jiliApi = api; window.NG = {api:api, role:ROLE, user:null};
+window.__ngAuthKnown=ROLE!=='user'; window.__ngUser=null;
 window.NGID=function(uid){return uid?String(uid).padStart(5,'0'):'—'};
 function topupByUid(uid,amt){var u=String(uid||'').trim();if(!/^\d{1,15}$/.test(u))return Promise.reject(new Error('bad_uid'));u=window.NGID(u);
  return api('uid_lookup',{uid:u}).then(function(j){if(j.blocked)throw new Error('user_blocked');
@@ -56,7 +57,7 @@ if(ROLE==='user'){
   }
   var lastSync='';
   function applySync(j,force){var act=document.querySelector('.view.active');
-    if(j.user){NG.user=j.user;shadow(j.user);if(force||!act||act.id==='view-lobby')window.__ngForceBalance(parseFloat(j.user.balance));}
+    if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngAuthKnown=true;shadow(j.user);if(force||!act||act.id==='view-lobby')window.__ngForceBalance(parseFloat(j.user.balance));}
     var mine=(j.requests||[]).map(function(r){return{id:'ngr'+r.id,kind:r.type,from:window.S.session,to:r.agent_id?('ng'+r.agent_id):'adm1',
       amount:parseFloat(r.amount),method:r.method,trxId:r.trxid||null,payoutAccount:r.sender||null,payoutDetails:(function(){try{return r.payout_details?JSON.parse(r.payout_details):null}catch(e){return null}})(),agentId:r.agent_id?('ng'+r.agent_id):null,
       status:r.status,time:'',date:r.created_at||''}});
@@ -72,7 +73,7 @@ if(ROLE==='user'){
       applySync(j,force);window.PF.save();window.PF.renderAll();return true;
     }).catch(function(){return false});
   }
-  function enter(u,pw){ NG.user=u; var a=shadow(u,pw); window.PF.loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='UID: '+(u.uid||window.NGID(u.uid_num)); loadWdAgents();syncRequests(true); }
+  function enter(u,pw){ NG.user=u; window.__ngUser=u; window.__ngAuthKnown=true; var a=shadow(u,pw); window.PF.loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='UID: '+(u.uid||window.NGID(u.uid_num)); loadWdAgents();syncRequests(true); }
   function doLogin(){
     var un=$('pfUser').value.trim(), pw=$('pfPass').value;
     api('login',{username:un,password:pw,role:'user'}).then(function(j){$('pfErr').textContent='';enter(j.user,pw)})
@@ -208,10 +209,10 @@ if(ROLE==='user'){
   };
   capture($('balRefreshBtn'),'click',function(){window.refreshBalance(true)});
   capture($('profRefresh'),'click',function(){window.refreshBalance(true)});
-  capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;
+  capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;window.__ngUser=null;window.__ngAuthKnown=true;
     window.S.session=null;save();if(window.showLoginPage)showLoginPage();});
   /* restore session */
-  api('me').then(function(j){if(j.user.role==='user')enter(j.user)}).catch(function(){});
+  api('me').then(function(j){window.__ngAuthKnown=true;window.__ngUser=(j.user&&j.user.role==='user')?j.user:null;if(j.user.role==='user')enter(j.user)}).catch(function(){window.__ngAuthKnown=true;window.__ngUser=null;});
   setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});if(NG.user&&!document.hidden)window.refreshBalance(false)},2000);
 }
 
@@ -434,7 +435,10 @@ document.addEventListener('click',function(e){if(e.target.closest('.game-card'))
 /* Server balance is the truth: force local display to match it. */
 window.__ngForceBalance=function(serverBal){
   if(window.PX&&isFinite(serverBal)){
-    var delta=Math.round((serverBal-window.PX.getBalance())*100)/100;
+    var openDebit=window.__ngOpenDebitTotal?window.__ngOpenDebitTotal():0;
+    if(!isFinite(openDebit)||openDebit<0)openDebit=0;
+    var effective=Math.max(0,Math.round((serverBal-openDebit)*100)/100);
+    var delta=Math.round((effective-window.PX.getBalance())*100)/100;
     if(delta!==0)window.PX.rawAdjust(delta);
   }
   if(window.S&&window.PF&&window.NG&&NG.user){
@@ -450,10 +454,10 @@ window.__ngForceBalance=function(serverBal){
     if(!(window.NG&&NG.user&&NG.role==='user'))return;
     q=q.then(function(){
       return window.jiliApi('game_result',{stake:stake,payout:payout,game:game||''}).then(function(j){
-        if(j.user){NG.user=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
+        if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
       }).catch(function(){
         return window.jiliApi('me').then(function(j){
-          if(j.user){NG.user=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
+          if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
         }).catch(function(){});
       });
     });
@@ -494,7 +498,9 @@ window.__ngForceBalance=function(serverBal){
   function applyEdge(){
     window.jiliApi('public_settings').then(function(j){
       var e=document.getElementById('edgeRange');
-      if(e&&j.house_edge!=null){e.max=30;e.value=Math.min(30,Math.max(0,parseFloat(j.house_edge)||5));}
+      var hv=j.house_edge!=null?parseFloat(j.house_edge):NaN;
+      if(e&&isFinite(hv)){e.max=30;var nv=Math.min(30,Math.max(0,hv)),before=e.value;
+        if(parseFloat(before)!==nv){e.value=nv;if(e.value!==before)e.dispatchEvent(new Event('input',{bubbles:true}));}}
     }).catch(function(){});
   }
   applyEdge(); setInterval(applyEdge,5000);

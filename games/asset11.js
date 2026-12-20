@@ -42,16 +42,16 @@ function loseFx(){ buzz(70); }
 var lobby=$("view-lobby"), promo=$("promoSlider");
 var quick=document.createElement("div"); quick.className="px-quickbar";
 quick.innerHTML=
- '<button type="button" id="pxLedgerBtn">📋 Wallet Ledger</button>'+
- '<button type="button" id="pxRpBtn">🛡️ Responsible Play</button>'+
- '<button type="button" id="pxSoundBtn">🔊 Sound ON</button>'+
- '<button type="button" id="pxMusicBtn">🎵 Music ON</button>';
+ '<button type="button" id="pxLedgerBtn"><span data-en="Wallet Ledger" data-bn="ওয়ালেট লেজার">Wallet Ledger</span></button>'+
+ '<button type="button" id="pxRpBtn"><span data-en="Responsible Play" data-bn="দায়িত্বশীল খেলা">Responsible Play</span></button>'+
+ '<button type="button" id="pxSoundBtn">Sound ON</button>'+
+ '<button type="button" id="pxMusicBtn">Music ON</button>';
 var rp0=$("rpPanel"); if(rp0&&rp0.parentNode) rp0.parentNode.insertBefore(quick,rp0); else if(lobby) lobby.appendChild(quick);
 $("pxLedgerBtn").addEventListener("click",function(){ if(window.showView)window.showView("ledger"); });
 $("pxRpBtn").addEventListener("click",function(){ var o=$("rpPanel"); if(o)o.scrollIntoView({behavior:"smooth"}); });
 
 var rail=document.createElement("section"); rail.className="px-rail"; rail.id="pxRail";
-rail.innerHTML='<h3 class="bn">⭐ পছন্দের ও সাম্প্রতিক গেম</h3><div class="px-rail-row" id="pxRailRow"><span class="px-rail-empty bn">টাইলের ⭐ চাপলে পছন্দে যোগ হবে, খেলা গেম এখানে সাম্প্রতিক হিসেবে থাকবে।</span></div>';
+rail.innerHTML='<h3><span data-en="Favorites & Recent Games" data-bn="পছন্দের ও সাম্প্রতিক গেম">Favorites & Recent Games</span></h3><div class="px-rail-row" id="pxRailRow"><span class="px-rail-empty" data-en="Tap the star on a tile to add it to favorites; games you play appear here as recent." data-bn="টাইলের তারকা চাপলে পছন্দে যোগ হবে, খেলা গেম এখানে সাম্প্রতিক হিসেবে থাকবে।">Tap the star on a tile to add it to favorites; games you play appear here as recent.</span></div>';
 var rp=$("rpPanel");
 if(rp&&rp.parentNode) rp.parentNode.insertBefore(rail,rp.nextSibling);
 
@@ -62,7 +62,7 @@ function renderRail(){
   var items=[];
   Object.keys(favs).forEach(function(k){ items.push({card:favs[k],tag:"⭐"}); });
   recent.forEach(function(c){ if(!favs[cardKey(c)]) items.push({card:c,tag:"🕘"}); });
-  if(!items.length){ row.innerHTML='<span class="px-rail-empty bn">টাইলের ⭐ চাপলে পছন্দে যোগ হবে, খেলা গেম এখানে সাম্প্রতিক হিসেবে থাকবে।</span>'; return; }
+  if(!items.length){ row.innerHTML='<span class="px-rail-empty" data-en="Tap the star on a tile to add it to favorites; games you play appear here as recent." data-bn="টাইলের তারকা চাপলে পছন্দে যোগ হবে, খেলা গেম এখানে সাম্প্রতিক হিসেবে থাকবে।">Tap the star on a tile to add it to favorites; games you play appear here as recent.</span>'; return; }
   row.innerHTML="";
   items.slice(0,12).forEach(function(it){
     var b=document.createElement("button"); b.type="button"; b.className="bn";

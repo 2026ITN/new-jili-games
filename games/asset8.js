@@ -88,7 +88,7 @@ if($("rpPause")) $("rpPause").addEventListener("click",function(){
 });
 
 /* ---------- Wallet Ledger UI ---------- */
-var debitTimes=[]; var rolledBack={};
+var debitTimes=[];
 function ledgerFiltered(){
   var q=($("ledgerSearch")?$("ledgerSearch").value:"").toLowerCase().trim();
   var ty=$("ledgerType")?$("ledgerType").value:"";
@@ -141,23 +141,9 @@ if($("ledgerCsv")) $("ledgerCsv").addEventListener("click",function(){
   a.download="new-jili-games-wallet-ledger.csv"; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
 });
+/* Rollback disabled: a user must never refund their own debits/losses. */
 if($("rollbackBtn")) $("rollbackBtn").addEventListener("click",function(){
-  var creditRefs={},rbRefs={};
-  PX.ledger.forEach(function(e){
-    if(e.type==="CREDIT"&&e.ref) creditRefs[e.ref]=true;
-    if(e.type==="ROLLBACK"&&e.ref) rbRefs[e.ref]=true;
-  });
-  var target=null;
-  for(var i=0;i<PX.ledger.length;i++){
-    var e=PX.ledger[i];
-    if(e.type==="DEBIT"&&e.amount<0&&!creditRefs[e.uuid]&&!rbRefs[e.uuid]&&!rolledBack[e.uuid]){ target=e; break; }
-  }
-  if(!target){ PX.toast("No unsettled DEBIT to roll back"); return; }
-  rolledBack[target.uuid]=true;
-  PX.rawAdjust(Math.abs(target.amount));
-  PX.recordWallet("ROLLBACK",Math.abs(target.amount),target.game,target.uuid,"Rollback of unsettled debit (round failed/disconnected)");
-  PX.toast("↩ Rolled back "+PX.fmt(Math.abs(target.amount))+" — stake returned to your balance");
-  renderLedger(); renderAdmin();
+  PX.toast(curLang==="bn"?"↩ Rollback disabled — বাজির টাকা ফেরত দেওয়া হয় না":"↩ Rollback disabled — bets cannot be refunded");
 });
 
 /* ---------- Admin Analytics + Game Config ---------- */
@@ -295,7 +281,21 @@ function plinkoCfg(){
   var rows=parseInt($("plinkoRows").value,10), risk=$("plinkoRisk").value;
   return {rows:rows,risk:risk,table:PLINKO[rows][risk]};
 }
-function plinkoFactor(){ return (1-PX.houseEdge())/0.97; }
+/* Exact raw EV of the current rows/risk table: bucket k (k rights in
+   `rows` fair drops) has binomial probability C(rows,k)/2^rows. */
+function plinkoRawEV(cfg){
+  var rows=cfg.rows, coeff=1, ev=0;
+  for(var k=0;k<=rows;k++){
+    if(k>0) coeff=coeff*(rows-k+1)/k; /* C(rows,k) from C(rows,k-1) */
+    ev+=coeff*cfg.table[k];
+  }
+  return ev/Math.pow(2,rows);
+}
+function plinkoFactor(cfg){
+  cfg=cfg||plinkoCfg();
+  var ev=plinkoRawEV(cfg);
+  return ev>0?(1-PX.houseEdge())/ev:0;
+}
 function fmtMult(m){ return (Math.round(m*100)/100).toString()+"×"; }
 function renderBuckets(){
   var cfg=plinkoCfg(), f=plinkoFactor(), el=$("plinkoBuckets");
@@ -306,10 +306,11 @@ function renderBuckets(){
     return '<span class="bucket'+(m===max?" hotb":"")+'">'+fmtMult(eff)+'</span>';
   }).join("");
 }
-function drawPlinko(ball,hiBucket){
+function drawPlinko(ball,hiBucket,factor){
   var cv=$("plinkoCanvas"); if(!cv) return;
   var ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
   var cfg=plinkoCfg(), rows=cfg.rows;
+  var f=(typeof factor==="number")?factor:plinkoFactor(cfg);
   ctx.clearRect(0,0,W,H);
   var grad=ctx.createRadialGradient(W/2,0,60,W/2,0,560);
   grad.addColorStop(0,"#1e1b4b"); grad.addColorStop(1,"#070a15");
@@ -335,7 +336,7 @@ function drawPlinko(ball,hiBucket){
     ctx.fill(); ctx.stroke();
     ctx.fillStyle="#fff"; ctx.font="700 "+(rows>=16?9:11)+"px JetBrains Mono, monospace";
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillText(fmtMult(m*plinkoFactor()),x,by+h2/2);
+    ctx.fillText(fmtMult(m*f),x,by+h2/2);
   });
   if(ball){
     ctx.fillStyle="#ffd900"; ctx.strokeStyle="#b8860b"; ctx.lineWidth=2;
@@ -354,12 +355,16 @@ if($("plinkoBtn")) $("plinkoBtn").addEventListener("click",function(){
   if(plinkoDropping) return;
   var amt=PX.takeBet($("plinkoBet")); if(!amt) return;
   var cfg=plinkoCfg();
+  var f=plinkoFactor(cfg); /* snapshot: payout matches labels at drop time */
   var dirs=[], rights=0;
   for(var i=0;i<cfg.rows;i++){ var d=Math.random()<0.5?0:1; dirs.push(d); rights+=d; }
   var bucket=rights;
   plinkoDropping=true;
   PX.hideBanner($("plinkoBanner"));
   var btn=$("plinkoBtn"); btn.disabled=true;
+  var rowsSel=$("plinkoRows"), riskSel=$("plinkoRisk");
+  if(rowsSel) rowsSel.disabled=true;
+  if(riskSel) riskSel.disabled=true;
   var start=performance.now(), stepMs=105, total=stepMs*cfg.rows;
   PX.beep(520,0.1,"triangle");
   function frame(now){
@@ -371,10 +376,10 @@ if($("plinkoBtn")) $("plinkoBtn").addEventListener("click",function(){
     var p1=plinkoStepPos(Math.min(cfg.rows,s0+1),r1,cfg.rows);
     var bx=p0.x+(p1.x-p0.x)*frac;
     var by=p0.y+(p1.y-p0.y)*frac-Math.sin(frac*Math.PI)*7;
-    drawPlinko({x:bx,y:by},null);
+    drawPlinko({x:bx,y:by},null,f);
     if(stepF<cfg.rows){ requestAnimationFrame(frame); return; }
-    drawPlinko(null,bucket);
-    var mult=cfg.table[bucket]*plinkoFactor();
+    drawPlinko(null,bucket,f);
+    var mult=cfg.table[bucket]*f;
     var pay=Math.floor(amt*mult*100)/100;
     PX.settleBet(amt,pay,true);
     $("plinkoLast").textContent=PX.fmt(pay);
@@ -382,11 +387,14 @@ if($("plinkoBtn")) $("plinkoBtn").addEventListener("click",function(){
     PX.banner($("plinkoBanner"),pay>=amt,"🔮 Path: "+path+" → bucket "+(bucket+1)+" of "+cfg.table.length+" at "+fmtMult(mult)+" — returned "+PX.fmt(pay)+" = "+PX.fmt(amt)+" stake + "+PX.fmt(pay-amt)+" "+(pay>=amt?"profit":"(partial back, net −"+PX.fmt(amt-pay)+")"));
     PX.beep(pay>=amt?880:200,0.18,"triangle");
     plinkoDropping=false; btn.disabled=false;
+    if(rowsSel) rowsSel.disabled=false;
+    if(riskSel) riskSel.disabled=false;
   }
   requestAnimationFrame(frame);
 });
 if($("plinkoRows")){ $("plinkoRows").addEventListener("change",function(){ renderBuckets(); drawPlinko(null,null); }); }
 if($("plinkoRisk")){ $("plinkoRisk").addEventListener("change",function(){ renderBuckets(); drawPlinko(null,null); }); }
+if($("edgeRange")){ $("edgeRange").addEventListener("input",function(){ renderBuckets(); if(!plinkoDropping) drawPlinko(null,null); }); }
 renderBuckets(); drawPlinko(null,null);
 document.querySelectorAll('[data-goto="plinko"]').forEach(function(el){
   el.addEventListener("click",function(){ setTimeout(function(){ drawPlinko(null,null); },60); });
@@ -406,7 +414,8 @@ if($("plinkoSimBtn")) $("plinkoSimBtn").addEventListener("click",function(){
 /* ---------- SCRATCH CARD ---------- */
 var SCR_SYMS=[{e:"💎",pay:20},{e:"7️⃣",pay:15},{e:"🔔",pay:8},{e:"⭐",pay:5},{e:"🍒",pay:3},{e:"🍋",pay:2}];
 var SCR_PAY={}; SCR_SYMS.forEach(function(s){ SCR_PAY[s.e]=s.pay; });
-var scr={active:false,done:false,bet:0,grid:[]};
+var scr={active:false,done:false,bet:0,grid:[],scale:1};
+function scrScaleNow(){ return window.__pxScale?window.__pxScale(1.51):(1-PX.houseEdge())/1.51; }
 function scrRenderGrid(){
   var g=$("scratchGrid"); if(!g) return;
   g.innerHTML=scr.grid.map(function(e){ return '<div class="scratch-cell">'+e+'</div>'; }).join("");
@@ -466,10 +475,18 @@ function scrFinish(){
   var winSym=null;
   Object.keys(c).forEach(function(k){ if(c[k]>=3) winSym=k; });
   if(winSym){
-    var pay=Math.floor(scr.bet*SCR_PAY[winSym]*window.__pxScale(1.51)*100)/100;
+    var scale=(typeof scr.scale==="number"&&scr.scale>0)?scr.scale:scrScaleNow(); /* snapshot from purchase */
+    var payMult=SCR_PAY[winSym]*scale;
+    var pay=Math.floor(scr.bet*payMult*100)/100;
     PX.settleBet(scr.bet,pay,true);
-    PX.banner($("scratchBanner"),true,"🎉 Three "+winSym+"! Pays "+SCR_PAY[winSym]+"× — returned "+PX.fmt(pay)+" = "+PX.fmt(scr.bet)+" stake back + "+PX.fmt(pay-scr.bet)+" profit.");
-    PX.beep(880,0.2,"triangle");
+    if(pay>scr.bet){
+      PX.banner($("scratchBanner"),true,"🎉 Three "+winSym+"! Pays "+payMult.toFixed(2)+"× — returned "+PX.fmt(pay)+" = "+PX.fmt(scr.bet)+" stake back + "+PX.fmt(pay-scr.bet)+" profit.");
+    } else if(pay===scr.bet){
+      PX.banner($("scratchBanner"),false,"Three "+winSym+"! Pays "+payMult.toFixed(2)+"× — returned "+PX.fmt(pay)+", stake back, no profit.");
+    } else {
+      PX.banner($("scratchBanner"),false,"Three "+winSym+"! Pays "+payMult.toFixed(2)+"× — partial return "+PX.fmt(pay)+" of "+PX.fmt(scr.bet)+" stake (net −"+PX.fmt(scr.bet-pay)+").");
+    }
+    PX.beep(pay>scr.bet?880:200,0.2,"triangle");
   } else {
     PX.settleBet(scr.bet,0,true);
     PX.banner($("scratchBanner"),false,"No matching triple this time — card price "+PX.fmt(scr.bet)+" lost. Buy another card!");
@@ -480,7 +497,7 @@ function scrFinish(){
 if($("scratchBtn")) $("scratchBtn").addEventListener("click",function(){
   if(scr.active) return;
   var amt=PX.takeBet($("scratchBet")); if(!amt) return;
-  scr.bet=amt; scr.grid=scrGenCard(); scr.active=true; scr.done=false;
+  scr.bet=amt; scr.scale=scrScaleNow(); scr.grid=scrGenCard(); scr.active=true; scr.done=false;
   scrRenderGrid(); scrFoil();
   $("scratchPct").textContent="0%";
   $("scratchRevealBtn").disabled=false;

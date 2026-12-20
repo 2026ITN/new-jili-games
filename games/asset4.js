@@ -423,6 +423,7 @@ function logTx(label,delta){
    writes a CREDIT referencing that debit's UUID. Rollbacks and admin/bonus
    adjustments are separate types. Duplicate UUIDs are refused. */
 var walletLedger=[]; var openDebits=[]; var perGame={}; var seenUuids={};
+window.__ngOpenDebitTotal=function(){ var t=0; for(var i=0;i<openDebits.length;i++) t+=openDebits[i].amount||0; return Math.round(t*100)/100; };
 function txUuid(){
   if(window.crypto&&crypto.randomUUID) return crypto.randomUUID();
   return "tx-"+Date.now().toString(16)+"-"+Math.floor(Math.random()*4294967295).toString(16);
@@ -451,20 +452,20 @@ function trackGameSettle(game,amt,payout){
    IMPORTANT: payout is stake + profit, never profit alone — e.g. a ৳10
    bet cashed at 1.80× returns ৳18 = ৳10 stake back + ৳8 profit, so the
    balance rises by only ৳8 net. That is correct, not a deduction. */
-function settleBet(amt,payout,isMine){
-  if(isMine&&window.__ngSettle)window.__ngSettle(amt,payout,gameCode());
+function settleBet(amt,payout,isMine,game){
+  var g=game||gameCode();
+  if(isMine&&window.__ngSettle)window.__ngSettle(amt,payout,g);
   stats.paid+=payout; stats.settledAmt+=amt; stats.bets++;
   if(isMine){ myStats.returned+=payout; myStats.settledBet+=amt; }
   if(payout>0){ balance+=payout; $("balanceEl").textContent=fmt(balance); }
   if(isMine){
-    trackGameSettle(gameCode(),amt,payout);
-    if(payout>0){
-      var di=-1;
-      for(var i=0;i<openDebits.length;i++){ if(Math.abs(openDebits[i].amount-amt)<0.001){ di=i; break; } }
-      var refU=di>=0?openDebits[di].uuid:null;
-      if(di>=0) openDebits.splice(di,1);
-      recordWallet("CREDIT",payout,gameCode(),refU,"");
-    }
+    trackGameSettle(g,amt,payout);
+    var di=-1;
+    for(var i=0;i<openDebits.length;i++){ if(openDebits[i].game===g&&Math.abs(openDebits[i].amount-amt)<0.001){ di=i; break; } }
+    if(di<0) for(var j=0;j<openDebits.length;j++){ if(Math.abs(openDebits[j].amount-amt)<0.001){ di=j; break; } }
+    var refU=di>=0?openDebits[di].uuid:null;
+    if(di>=0) openDebits.splice(di,1);
+    if(payout>0) recordWallet("CREDIT",payout,g,refU,"");
   }
   if(isMine){
     if(payout>0) logTx("🏆 Winning "+fmt(payout),payout);
@@ -473,15 +474,18 @@ function settleBet(amt,payout,isMine){
   updateStatsUI();
 }
 function takeBet(inputEl){
-  var amt=parseFloat(inputEl.value);
-  if(isNaN(amt)||amt<10){ toast("Minimum bet ৳10"); return 0; }
+  var amt=Math.round(parseFloat(inputEl.value)*100)/100;
+  var cfg=window.__gameConfig&&window.__gameConfig[gameCode()];
+  var cfgMin=cfg?parseFloat(cfg.min):NaN, cfgMax=cfg?parseFloat(cfg.max):NaN;
+  var minBet=isFinite(cfgMin)?cfgMin:0.5;
+  if(isNaN(amt)||amt<=0||amt<minBet){ toast("Minimum bet ৳"+minBet); return 0; }
   if(amt>20000){ toast("Maximum bet ৳20,000"); return 0; }
   if(amt>balance){ toast("ব্যালেন্স যথেষ্ট নয় — ওয়ালেট থেকে এজেন্টের কাছে ডিপোজিট রিকোয়েস্ট পাঠান"); return 0; }
   if(window.__rpBlock&&window.__rpBlock()) return 0;
-  var cfg=window.__gameConfig&&window.__gameConfig[gameCode()];
   if(cfg){
     if(cfg.enabled===false){ toast("This game is disabled by the admin (Owner Panel → Game Config)"); return 0; }
-    if(amt<cfg.min||amt>cfg.max){ toast("Bet must be between ৳"+cfg.min+" and ৳"+cfg.max+" for this game (admin config)"); return 0; }
+    var isBuyCost=!!(inputEl.dataset&&String(inputEl.dataset.buyCost)==="1");
+    if((isFinite(cfgMin)&&amt<cfgMin)||(!isBuyCost&&isFinite(cfgMax)&&amt>cfgMax)){ toast("Bet must be between ৳"+cfg.min+" and ৳"+cfg.max+" for this game (admin config)"); return 0; }
   }
   balance-=amt; $("balanceEl").textContent=fmt(balance);
   stats.wagered+=amt; myStats.wagered+=amt;
@@ -753,7 +757,7 @@ function startWaiting(){
   countdownEl.style.display="inline-block";
   waitEnds=performance.now()+WAIT_MS;
   pfPrepare(); makeBots(); updatePanelBtns(); updateStatsUI(); draw();
-  panels.forEach(function(p){ if(p.autoBet) placePanelBet(p,true); });
+  panels.forEach(function(p){ if(p.autoBet||p.queued){p.queued=false;placePanelBet(p,true);} });
 }
 function startFlying(){
   cState="flying"; crashPoint=(pf.ready&&pf.crash)?pf.crash:genCrash(); flyStart=performance.now(); points=[{t:0,m:1}];
@@ -770,11 +774,8 @@ function doCrash(){
   bots.forEach(function(b){ if(!b.cashed){b.dead=true; stats.settledAmt+=b.amount; stats.bets++;} });
   panels.forEach(function(p,idx){
     if(p.bet && !p.bet.cashedOut){
-      stats.settledAmt+=p.bet.amount; myStats.settledBet+=p.bet.amount; stats.bets++;
-      trackGameSettle("crash",p.bet.amount,0);
-      for(var oi=0;oi<openDebits.length;oi++){ if(openDebits[oi].game==="crash"&&Math.abs(openDebits[oi].amount-p.bet.amount)<0.001){ openDebits.splice(oi,1); break; } }
       lostMine+=p.bet.amount; myParts.push("Bet "+(idx+1)+" −"+fmt(p.bet.amount));
-      logTx("✖ Crash bet "+(idx+1)+" lost — plane flew away, nothing returned",0);
+      settleBet(p.bet.amount,0,true,"crash");
     } else if(p.bet){
       myParts.push("Bet "+(idx+1)+" +"+fmt(p.bet.amount*p.bet.cashMult-p.bet.amount));
     }
@@ -800,7 +801,7 @@ function cashOutPanel(p,isAuto){
   p.bet.cashedOut=true; p.bet.cashMult=Math.floor(currentMult*100)/100;
   var win=p.bet.amount*p.bet.cashMult;
   var profit=win-p.bet.amount;
-  settleBet(p.bet.amount,win,true);
+  settleBet(p.bet.amount,win,true,"crash");
   stageSub.textContent="✅ CASHED OUT AT "+p.bet.cashMult.toFixed(2)+"× — RETURNED "+fmt(win)+" = "+fmt(p.bet.amount)+" STAKE BACK + "+fmt(profit)+" PROFIT";
   stageSub.className="stage-sub win";
   sfx("crash","cashout");
@@ -808,6 +809,8 @@ function cashOutPanel(p,isAuto){
   renderBots(); updatePanelBtns();
 }
 function placePanelBet(p,silent){
+  if(window.__ngAuthKnown===false) return false;
+  if(silent&&!window.__ngUser) return false;
   var amt=parseFloat(p.input.value);
   if(isNaN(amt)||amt<=0){ if(!silent) toast("Enter a valid bet amount"); return false; }
   if(amt>balance){ if(!silent) toast("ব্যালেন্স যথেষ্ট নয় — ওয়ালেট থেকে এজেন্টের কাছে ডিপোজিট রিকোয়েস্ট পাঠান"); return false; }
@@ -818,11 +821,11 @@ function placePanelBet(p,silent){
     if(amt<ccfg.min||amt>ccfg.max){ if(!silent) toast("Crash bet must be between ৳"+ccfg.min+" and ৳"+ccfg.max+" (admin config)"); return false; }
   }
   balance-=amt; $("balanceEl").textContent=fmt(balance);
-  p.bet={amount:amt,cashedOut:false,cashMult:0};
+  p.bet={amount:amt,cashedOut:false,cashMult:0,debitUuid:null};
   stats.wagered+=amt; myStats.wagered+=amt;
   trackGameWager("crash",amt);
   var __cd=recordWallet("DEBIT",-amt,"crash",null,"Crash bet "+(panels.indexOf(p)+1));
-  if(__cd) openDebits.push({uuid:__cd.uuid,amount:amt,game:"crash"});
+  if(__cd){openDebits.push({uuid:__cd.uuid,amount:amt,game:"crash"});p.bet.debitUuid=__cd.uuid;}
   logTx("🎯 Crash bet "+(panels.indexOf(p)+1)+" placed — stake taken from your balance",-amt);
   beep(660,0.1,"triangle");
   if(!silent) toast("Bet placed: "+fmt(amt));
@@ -832,12 +835,12 @@ function placePanelBet(p,silent){
 function updatePanelBtns(){
   panels.forEach(function(p){
     if(cState==="waiting"){
-      if(p.bet){ p.btn.textContent="✓ BET PLACED — WAITING FOR TAKEOFF"; p.btn.className="btn btn-amber action-btn"; p.btn.disabled=true; }
+      if(p.bet){ p.btn.textContent="✕ CANCEL BET — REFUND "+fmt(p.bet.amount); p.btn.className="btn btn-amber action-btn"; p.btn.disabled=false; }
       else { p.btn.textContent="BET"; p.btn.className="btn btn-green action-btn"; p.btn.disabled=false; }
     } else if(cState==="flying"){
       if(p.bet && !p.bet.cashedOut){ var co=p.bet.amount*currentMult; p.btn.textContent="CASH OUT "+fmt(co)+" ("+signed(co-p.bet.amount)+" PROFIT)"; p.btn.className="btn btn-green action-btn"; p.btn.disabled=false; }
       else if(p.bet){ p.btn.textContent="✓ CASHED OUT "+p.bet.cashMult.toFixed(2)+"×"; p.btn.className="btn btn-amber action-btn"; p.btn.disabled=true; }
-      else { p.btn.textContent="ROUND IN FLIGHT — BET NEXT ROUND"; p.btn.className="btn btn-ghost action-btn"; p.btn.disabled=true; }
+      else { p.btn.textContent=p.queued?"✓ QUEUED FOR NEXT ROUND — TAP TO CANCEL":"BET NEXT ROUND"; p.btn.className="btn btn-ghost action-btn"; p.btn.disabled=false; }
     } else {
       p.btn.textContent="FLEW AWAY — NEXT ROUND SOON"; p.btn.className="btn btn-red action-btn"; p.btn.disabled=true;
     }
@@ -847,7 +850,16 @@ panels.forEach(function(p){
   if(p.toggle&&!p.toggle.querySelector(".toggle-knob")){var kb=document.createElement("span");kb.className="toggle-knob";p.toggle.appendChild(kb);}
   p.btn.addEventListener("click",function(){
     if(cState==="waiting"&&!p.bet) placePanelBet(p,false);
-    else if(cState==="flying") cashOutPanel(p,false);
+    else if(cState==="waiting"&&p.bet){ /* standard cancel before takeoff: full refund */
+      var amt=p.bet.amount; balance+=amt; $("balanceEl").textContent=fmt(balance);
+      stats.wagered-=amt; myStats.wagered-=amt;
+      for(var i=openDebits.length-1;i>=0;i--){if(openDebits[i].uuid===p.bet.debitUuid)openDebits.splice(i,1);}
+      recordWallet("CREDIT",amt,"crash",null,"Crash bet cancelled before takeoff — refund");
+      logTx("↩ Crash bet cancelled before takeoff — refund "+fmt(amt),amt);
+      p.bet=null; toast("Bet cancelled — "+fmt(amt)+" refunded"); updatePanelBtns(); updateStatsUI();
+    }
+    else if(cState==="flying"&&p.bet) cashOutPanel(p,false);
+    else if(cState==="flying"&&!p.bet){ p.queued=!p.queued; toast(p.queued?"Queued for next round":"Queue cancelled"); updatePanelBtns(); }
   });
   p.toggle.addEventListener("click",function(){
     p.autoBet=!p.autoBet; p.toggle.classList.toggle("on",p.autoBet); if(p.savePrefs)p.savePrefs();
@@ -978,12 +990,17 @@ function crashLoop(now){
 /* ================================================================
    GAME 2 — MINES
 ================================================================ */
-var mines={active:false,bet:0,mines:3,bombs:{},revealed:0,mult:1};
+var mines={active:false,bet:0,mines:3,bombs:{},revealed:0,mult:1,edge:null,cooldownUntil:0};
 var minesGrid=$("minesGrid"),minesBtn=$("minesBtn"),minesBanner=$("minesBanner");
 function comb(n,k){ if(k<0||k>n) return 0; k=Math.min(k,n-k); var r=1; for(var i=0;i<k;i++) r=r*(n-i)/(i+1); return r; }
 function minesMult(revealed){
   if(revealed<=0) return 1;
-  return comb(25,revealed)/comb(25-mines.mines,revealed)*(1-houseEdge());
+  var edge=mines.edge!=null?mines.edge:houseEdge();
+  return Math.min(25000,comb(25,revealed)/comb(25-mines.mines,revealed)*(1-edge));
+}
+function minesSettleCooldown(){
+  mines.cooldownUntil=Date.now()+600;
+  setTimeout(minesUI,610);
 }
 function buildMinesGrid(){
   minesGrid.innerHTML="";
@@ -1010,7 +1027,7 @@ function minesUI(){
   } else {
     $("minesStatus").textContent="Place a bet to start";
     $("minesNext").textContent="৳0.00"; $("minesCash").textContent="৳0.00";
-    minesBtn.textContent="START GAME"; minesBtn.className="btn btn-green action-btn"; minesBtn.disabled=false;
+    minesBtn.textContent="START GAME"; minesBtn.className="btn btn-green action-btn"; minesBtn.disabled=Date.now()<mines.cooldownUntil;
     $("minesBet").disabled=false; $("minesCount").disabled=false;
   }
 }
@@ -1035,6 +1052,7 @@ function minesPick(idx,el){
     el.className="tile boom";
     sfx("mines","bomb");
     settleBet(mines.bet,0,true);
+    minesSettleCooldown();
     banner(minesBanner,false,"💥 BOOM! You hit a bomb and lost "+fmt(mines.bet)+". The full board is revealed above.");
     mines.active=false;
     minesRevealAll(idx);
@@ -1049,6 +1067,7 @@ function minesPick(idx,el){
   if(mines.revealed>=25-mines.mines){
     var pay=Math.floor(mines.bet*minesMult(mines.revealed)*100)/100;
     settleBet(mines.bet,pay,true);
+    minesSettleCooldown();
     banner(minesBanner,true,"💎 PERFECT BOARD! Every safe tile found — you got back "+fmt(pay)+" ("+minesMult(mines.revealed).toFixed(2)+"×)");
     mines.active=false; minesRevealAll(-1); minesUI();
     toast("Perfect board! +"+fmt(pay));
@@ -1061,14 +1080,16 @@ minesBtn.addEventListener("click",function(){
     if(mines.revealed===0) return;
     var pay=Math.floor(mines.bet*minesMult(mines.revealed)*100)/100;
     settleBet(mines.bet,pay,true);
+    minesSettleCooldown();
     banner(minesBanner,true,"✅ Cashed out "+fmt(pay)+" at "+minesMult(mines.revealed).toFixed(2)+"× after "+mines.revealed+" gems");
     beep(880,0.18,"triangle");
     mines.active=false; minesRevealAll(-1); minesUI();
     toast("Mines: "+fmt(pay)+" back — profit "+signed(pay-mines.bet));
     return;
   }
+  if(Date.now()<mines.cooldownUntil) return;
   var amt=takeBet($("minesBet")); if(!amt) return;
-  mines.bet=amt; mines.mines=parseInt($("minesCount").value,10);
+  mines.bet=amt; mines.edge=houseEdge(); mines.mines=parseInt($("minesCount").value,10);
   mines.bombs={}; mines.revealed=0;
   var placed=0;
   while(placed<mines.mines){ var r=Math.floor(Math.random()*25); if(!mines.bombs[r]){ mines.bombs[r]=true; placed++; } }
@@ -1254,7 +1275,7 @@ function finishSlots(amt,finals,btn){
 /* ================================================================
    GAME 6 — HI-LO
 ================================================================ */
-var hilo={active:false,bet:0,rank:0,mult:1};
+var hilo={active:false,bet:0,rank:0,mult:1,guesses:0,cooldownUntil:0};
 var suits=[["♥","#d80f36"],["♦","#d80f36"],["♠","#131a2e"],["♣","#131a2e"]];
 var rankNames={11:"J",12:"Q",13:"K",14:"A"};
 function rankLabel(r){ return rankNames[r]||String(r); }
@@ -1277,7 +1298,7 @@ function hiloStepMult(higher){
   // ranks 2..14 (13 ranks); drawing the same rank loses
   var winCount=higher?(14-hilo.rank):(hilo.rank-2);
   if(winCount<=0) return 0;
-  return (13/winCount)*(1-houseEdge());
+  return (13/winCount)*(hilo.mult===1?(1-houseEdge()):1);
 }
 function hiloSyncBtns(){
   var hm=hiloStepMult(true), lm=hiloStepMult(false);
@@ -1289,13 +1310,17 @@ function hiloSyncBtns(){
   $("hiloCashEl").textContent=hilo.active?fmt(hilo.bet*hilo.mult):"৳0.00";
   var btn=$("hiloBtn");
   if(hilo.active){
-    btn.textContent="CASH OUT "+fmt(hilo.bet*hilo.mult);
-    btn.className="btn btn-amber action-btn"; btn.disabled=false;
+    btn.textContent=hilo.guesses>0?("CASH OUT "+fmt(hilo.bet*hilo.mult)):"CASH OUT (MAKE A GUESS FIRST)";
+    btn.className="btn btn-amber action-btn"; btn.disabled=hilo.guesses===0;
     $("hiloBet").disabled=true;
   } else {
-    btn.textContent="START GAME"; btn.className="btn btn-green action-btn"; btn.disabled=false;
+    btn.textContent="START GAME"; btn.className="btn btn-green action-btn"; btn.disabled=Date.now()<hilo.cooldownUntil;
     $("hiloBet").disabled=false;
   }
+}
+function hiloSettleCooldown(){
+  hilo.cooldownUntil=Date.now()+600;
+  setTimeout(hiloSyncBtns,610);
 }
 function hiloGuess(higher){
   if(!hilo.active) return;
@@ -1305,16 +1330,18 @@ function hiloGuess(higher){
   var won=higher?(card.rank>hilo.rank):(card.rank<hilo.rank);
   hiloShowCard(card);
   if(won){
+    hilo.guesses++;
     hilo.mult*=step;
     beep(760,0.12,"triangle");
     $("hiloSub").textContent="Correct! Multiplier now "+hilo.mult.toFixed(2)+"× — guess again or cash out.";
     hiloSyncBtns();
   } else {
     settleBet(hilo.bet,0,true);
+    hiloSettleCooldown();
     banner($("hiloBanner"),false,"✖ Wrong — the card was "+rankLabel(card.rank)+card.suit+". You lost "+fmt(hilo.bet)+".");
     beep(140,0.35,"sawtooth");
     $("hiloSub").textContent="Wrong guess — bet lost. Start a new game!";
-    hilo.active=false; hilo.mult=1;
+    hilo.active=false; hilo.mult=1; hilo.guesses=0;
     hiloSyncBtns();
     $("hiloHigher").disabled=true; $("hiloLower").disabled=true;
   }
@@ -1322,20 +1349,23 @@ function hiloGuess(higher){
 $("hiloHigher").addEventListener("click",function(){hiloGuess(true)});
 $("hiloLower").addEventListener("click",function(){hiloGuess(false)});
 $("hiloBtn").addEventListener("click",function(){
+  if(Date.now()<hilo.cooldownUntil) return;
   if(hilo.active){
+    if(hilo.guesses===0) return;
     var pay=Math.floor(hilo.bet*hilo.mult*100)/100;
     settleBet(hilo.bet,pay,true);
+    hiloSettleCooldown();
     banner($("hiloBanner"),true,"✅ Cashed out "+fmt(pay)+" at "+hilo.mult.toFixed(2)+"× = "+fmt(hilo.bet)+" stake back + "+fmt(pay-hilo.bet)+" profit. Smart exit!");
     beep(880,0.18,"triangle");
     toast("Hi-Lo: "+fmt(pay)+" back — profit "+signed(pay-hilo.bet));
-    hilo.active=false; hilo.mult=1;
+    hilo.active=false; hilo.mult=1; hilo.guesses=0;
     $("hiloSub").textContent="Place a bet to draw your first card";
     hiloSyncBtns();
     $("hiloHigher").disabled=true; $("hiloLower").disabled=true;
     return;
   }
   var amt=takeBet($("hiloBet")); if(!amt) return;
-  hilo.bet=amt; hilo.mult=1; hilo.active=true;
+  hilo.bet=amt; hilo.mult=1; hilo.guesses=0; hilo.active=true;
   hideBanner($("hiloBanner"));
   hiloShowCard(hiloDrawCard());
   $("hiloSub").textContent="Higher or lower than "+rankLabel(hilo.rank)+"?";

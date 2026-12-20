@@ -96,7 +96,7 @@ if(ROLE==='user'){
   var origRefresh=window.refreshBalance;
   window.refreshBalance=function(manual){
     if(!NG.user){return origRefresh?origRefresh(manual):false}
-    api('me').then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
+    api('me').then(function(j){NG.user=j.user;shadow(j.user);var act=document.querySelector('.view.active');if(manual||!act||act.id==='view-lobby')window.__ngForceBalance(parseFloat(j.user.balance));return syncRequests()})
       .then(function(){window.PF.save();window.PF.renderAll();if(manual)toast('⟳ Balance: ৳'+NG.user.balance)})
       .catch(function(){if(origRefresh)origRefresh(manual)});
     return true;
@@ -107,7 +107,7 @@ if(ROLE==='user'){
     window.S.session=null;save();if(window.showLoginPage)showLoginPage();});
   /* restore session */
   api('me').then(function(j){if(j.user.role==='user')enter(j.user)}).catch(function(){});
-  setInterval(function(){if(NG.user)window.refreshBalance(false)},30000);
+  setInterval(function(){if(NG.user)window.refreshBalance(false)},5000);
 }
 
 /* ---------------- ADMIN ---------------- */
@@ -265,6 +265,18 @@ if(ROLE==='agent'){
 setInterval(function(){if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
 document.addEventListener('click',function(e){if(e.target.closest('.game-card'))setTimeout(function(){window.scrollTo(0,0)},100)},true);
 
+
+/* Server balance is the truth: force local display to match it. */
+window.__ngForceBalance=function(serverBal){
+  if(window.PX&&isFinite(serverBal)){
+    var delta=Math.round((serverBal-window.PX.getBalance())*100)/100;
+    if(delta!==0)window.PX.rawAdjust(delta);
+  }
+  if(window.S&&window.PF&&window.NG&&NG.user){
+    var a=window.S.accounts.filter(function(x){return x.ngId===NG.user.id})[0];
+    if(a){a.balance=serverBal;window.PF.save();}
+  }
+};
 /* Server balance settle: every finished bet -> game_result (stake out, payout in).
    Queued sequentially so rapid spins cannot race the server balance. */
 ;(function(){
@@ -273,11 +285,12 @@ document.addEventListener('click',function(e){if(e.target.closest('.game-card'))
     if(!(window.NG&&NG.user&&NG.role==='user'))return;
     q=q.then(function(){
       return window.jiliApi('game_result',{stake:stake,payout:payout,game:game||''}).then(function(j){
-        if(j.user){NG.user=j.user;
-          if(window.S&&window.PF){var a=window.S.accounts.filter(function(x){return x.ngId===j.user.id})[0];
-            if(a){a.balance=parseFloat(j.user.balance);window.PF.save();}}
-        }
-      }).catch(function(){ /* keep local play; next login resyncs from server */ });
+        if(j.user){NG.user=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
+      }).catch(function(){
+        return window.jiliApi('me').then(function(j){
+          if(j.user){NG.user=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
+        }).catch(function(){});
+      });
     });
   };
 })();

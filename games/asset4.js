@@ -780,7 +780,7 @@ function doCrash(){
   ledgerRows.unshift({round:roundNo,crash:crashPoint,my:myParts.length?myParts.join(" · "):"—",inn:rIn,out:rOut,profit:(stats.settledAmt-roundSnap.settled)-rOut});
   if(ledgerRows.length>12) ledgerRows.pop();
   pfReveal();
-  history.unshift(crashPoint); if(history.length>14) history.pop();
+  history.unshift(crashPoint); if(history.length>60) history.pop();
   renderHistory(); renderBots(); updatePanelBtns(); updateStatsUI();
   payoutEl.textContent="৳0.00";
   var pb2=$("payoutBreakEl"); if(pb2) pb2.textContent="";
@@ -848,12 +848,12 @@ panels.forEach(function(p){
   });
 });
 function renderHistory(){
-  var html='<span style="color:var(--muted);font-size:13px;font-weight:700">Recent:</span>';
+  var html='';
   history.forEach(function(h){
     var cls=h<2?"low":(h<10?"mid":"high");
     html+='<span class="pill '+cls+'">'+h.toFixed(2)+'×</span>';
   });
-  historyEl.innerHTML=html;
+  historyEl.innerHTML=html;historyEl.onclick=function(){historyEl.classList.toggle("expanded")};
 }
 function renderLedger(){
   var body=$("ledgerBody"); if(!body) return;

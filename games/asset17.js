@@ -14,7 +14,7 @@ function maskAcct(a){a=String(a||"");return a.length>7?a.slice(0,4)+"•••"+
 var LS_KEY="newjili-platform-v1";
 var LS_OLD_KEY="planex-platform-"+"demo-v1";
 var seq=100;
-var S={
+var S=window.S={
   session:null,
   accounts:[],
   requests:[],

@@ -321,3 +321,14 @@ document.addEventListener('click',function(e){if(e.target.closest('.game-card'))
   }
   applyEdge(); setInterval(applyEdge,5000);
 })();
+
+/* In-game Back button -> lobby (never exits the app). */
+;(function(){
+  if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
+  var b=document.createElement('button');b.textContent='← Back';
+  b.style.cssText='position:fixed;left:10px;top:64px;z-index:9999;padding:8px 14px;border-radius:20px;background:rgba(10,14,30,.92);color:#fff;border:1px solid #ffd54f;font-weight:800;display:none';
+  b.onclick=function(){if(window.showView)window.showView('lobby');window.scrollTo(0,0)};
+  document.body.appendChild(b);
+  setInterval(function(){var act=document.querySelector('.view.active');
+    b.style.display=(act&&act.id!=='view-lobby')?'block':'none';},300);
+})();

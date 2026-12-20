@@ -87,18 +87,20 @@ sheet.innerHTML='<div class="sheet-card" style="position:relative"><button class
  '<button class="sheet-play bn" id="sheetPlay">▶ Play</button></div>';
 document.body.appendChild(sheet);
 var load=document.createElement("div"); load.className="load-wrap"; load.id="gameLoad";
-load.innerHTML='<div class="load-card"><div class="load-logo" id="loadLogo">New JILI<small>ORIGINAL GAMES</small></div>'+
+load.innerHTML='<div class="load-coins" id="loadCoins"></div><div class="load-card"><div class="load-logo" id="loadLogo">New JILI<small>ORIGINAL GAMES</small></div>'+
+ '<div class="load-promo"><span id="loadPromo">🔥 LIVE BETTING — Bet ৳10 to ৳20,000</span></div>'+
  '<div class="load-title bn" id="loadTitle">Game</div>'+
  '<div class="load-vol" id="loadVol">🌶️🌶️🌶️<small>VOLATILITY</small></div>'+
  '<div class="load-feat"><div><div class="lf-ic" id="loadFeatIc">🃏</div><p id="loadFeatTx"></p><div class="load-dots" id="loadDots"></div></div></div>'+
  '<div class="load-bar"><i id="loadBarFill"></i></div><div class="load-pct mono" id="loadPct">0%</div>'+
  '<label class="load-skip"><input type="checkbox" id="loadDontShow"> Don\'t show next time</label>'+
  '<div class="load-hint">Tap anywhere to skip</div></div>';
+(function(){var c=load.querySelector("#loadCoins"),icons=["🪙","💰","⭐","🪙","💎"];for(var i=0;i<16;i++){var s=document.createElement("i");s.textContent=icons[i%icons.length];s.style.left=(Math.random()*96)+"%";s.style.fontSize=(15+Math.random()*17)+"px";s.style.animationDuration=(2.6+Math.random()*2.8)+"s";s.style.animationDelay=(-Math.random()*4)+"s";c.appendChild(s);}})();
+var PROMOS=["🔥 LIVE BETTING — Bet ৳10 to ৳20,000","💸 Instant cash-out, anytime","⚡ Fast deposit & withdraw via agent","🏆 159+ games — slots, crash, cards & more","🎯 Big multipliers on every game"];
 document.body.appendChild(load);
-var skipLoading=false, pendingGame=null, loadTimer=null, featTimer=null;
+var skipLoading=false, pendingGame=null, loadTimer=null, featTimer=null, promoTimer=null, loadDone=false;
 function openGame(engine,title,trial){
   var view=$("view-"+engine); if(!view) return;
-  if(window.showView) window.showView(engine);
   var head=view.querySelector(".game-head");
   if(head){
     var h1=head.querySelector("h1"); if(h1&&title) h1.textContent=title;
@@ -111,6 +113,7 @@ function openGame(engine,title,trial){
     if(!chip){ chip=document.createElement("div"); chip.className="now-playing bn"; head.appendChild(chip); }
     chip.textContent="▶ Now playing: "+title;
   }
+  if(window.showView) window.showView(engine);
   document.title=title+" — New JILI Games";
   if(trial) PX.toast("🎮 Game opened — place your bet from your balance");
   if(window.__onGameOpen) window.__onGameOpen(engine,title);
@@ -132,6 +135,12 @@ function startLoading(engine,title,trial){
     fi=(fi+1)%feats.length;
   }
   showFeat();
+  loadDone=false;
+  $("loadBarFill").style.width="0%"; $("loadPct").textContent="0%";
+  var pi=0,promoEl=$("loadPromo"); promoEl.textContent=PROMOS[0]; promoEl.classList.remove("swap");
+  clearInterval(promoTimer);
+  promoTimer=setInterval(function(){ promoEl.classList.add("swap"); setTimeout(function(){ pi=(pi+1)%PROMOS.length; promoEl.textContent=PROMOS[pi]; promoEl.classList.remove("swap"); },250); },1400);
+  load.classList.remove("leaving");
   load.classList.add("open");
   var pct=0;
   clearInterval(loadTimer); clearInterval(featTimer);
@@ -144,10 +153,16 @@ function startLoading(engine,title,trial){
   },90);
 }
 function finishLoading(){
-  clearInterval(loadTimer); clearInterval(featTimer);
+  if(loadDone) return; loadDone=true;
+  clearInterval(loadTimer); clearInterval(featTimer); clearInterval(promoTimer);
   if($("loadDontShow").checked) skipLoading=true;
-  load.classList.remove("open");
-  if(pendingGame){ var p=pendingGame; pendingGame=null; openGame(p.engine,p.title,p.trial); }
+  $("loadBarFill").style.width="100%"; $("loadPct").textContent="100%";
+  var p=pendingGame; pendingGame=null;
+  if(p) openGame(p.engine,p.title,p.trial);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    load.classList.add("leaving");
+    setTimeout(function(){ load.classList.remove("open"); load.classList.remove("leaving"); },380);
+  });});
 }
 load.addEventListener("click",function(e){
   if(e.target.id==="loadDontShow"||e.target.closest(".load-skip")) return;

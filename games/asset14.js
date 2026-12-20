@@ -12,7 +12,7 @@ function $(id){return document.getElementById(id)}
 function fmt(n){return PX.fmt(n)}
 function scale(base){return window.__pxScale?window.__pxScale(base):(1-PX.houseEdge())/base}
 function cloneBtn(id){var b=$(id);if(!b)return null;var c=b.cloneNode(true);b.parentNode.replaceChild(c,b);return c}
-function winText(pay,amt){return fmt(pay)+" returned = "+fmt(amt)+" stake back + "+fmt(pay-amt)+" profit"}
+function winText(pay,amt){return fmt(pay)+" returned"}
 function retText(pay,amt){return pay>amt?winText(pay,amt):(pay>0?fmt(pay)+" returned (net −"+fmt(amt-pay)+")":"lost "+fmt(amt))}
 var JILI={slots:1,fishing:1,teenpatti:1,andar:1,olympus:1};
 function prefix(engine){return JILI[engine]?"New JILI":"New"}

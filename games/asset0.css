@@ -444,3 +444,5 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 .back-btn{background:linear-gradient(135deg,#f5c542,#b8860b)!important;color:#111!important;border:none!important;border-radius:20px!important;padding:6px 16px!important;font-weight:800!important}
 .px-head-tools{position:relative}
 .px-head-tools.open .px-tool:not(.px-menu){position:absolute;right:0;top:44px;display:flex!important;flex-direction:column}
+
+body.in-game::before{display:none!important}body.in-game{padding-top:0!important}#ngBalChip,#ngBackBtn{display:none!important}.px-bal{display:inline-flex!important}

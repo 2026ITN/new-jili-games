@@ -413,3 +413,7 @@ body.in-game::before{content:"";position:fixed;top:0;left:0;right:0;height:42px;
 #pfPanel,.pf-panel{display:none!important}
 
 div:has(>#txLogEl){display:none!important}
+
+html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:100vw;box-sizing:border-box}img,svg,canvas{max-width:100%}
+
+.px-hist .lbl{display:none!important}

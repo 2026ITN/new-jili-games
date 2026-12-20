@@ -1,0 +1,9 @@
+/* Local GPU/comfort layer: promote animated surfaces, contain tiles. */
+.stage,.game-stage,.crash-stage,.ace-stage,.slot-stage,.px-stage{transform:translateZ(0);backface-visibility:hidden}
+.plane,.crash-plane,.aviator-plane{will-change:transform;transform:translateZ(0)}
+.reel,.ace-cell,.slot-cell{transform:translateZ(0);backface-visibility:hidden}
+.game-card{content-visibility:auto;contain-intrinsic-size:150px 200px;contain:layout paint}
+.bet-panel,.px-bet,.live-bets{contain:layout paint}
+.multiplier,.crash-mult,.win-banner{will-change:transform,opacity}
+img{content-visibility:auto}
+@media(prefers-reduced-motion:reduce){.plane,.crash-plane,.aviator-plane,.multiplier,.crash-mult,.win-banner{will-change:auto}}

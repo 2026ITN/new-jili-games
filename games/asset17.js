@@ -109,6 +109,7 @@ uView.innerHTML=
     '<button type="button" class="wd-method" data-wd-method="Nagad"><span class="dot" style="background:#f6921e"></span>Nagad</button>'+
     '<button type="button" class="wd-method" data-wd-method="Rocket"><span class="dot" style="background:#8c3494"></span>Rocket</button>'+
    '</div></div>'+
+   '<div><label for="uWdAgentSearch">AGENT — এজেন্ট খুঁজুন / বেছে নিন</label><input type="text" id="uWdAgentSearch" placeholder="Search agent..." autocomplete="off"><select id="uWdAgent" class="pf-input" style="width:100%;margin-top:6px"><option value="">Loading agents...</option></select></div>'+
    '<div><label for="uWdAccount">YOUR NUMBER — আপনার নিজের নম্বর</label><input type="text" id="uWdAccount" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="01XXXXXXXXX"></div>'+
    '<div><label for="uWdAmt">AMOUNT — অ্যামাউন্ট (৳)</label><input type="number" id="uWdAmt" min="1" step="1" placeholder="e.g. 200"><div class="wd-avail bn" id="uWdAvail" style="margin-top:6px"></div></div>'+
    '<div><label for="uWdPass">ACCOUNT PASSWORD — confirm করতে password দিন</label><input type="password" class="pf-input" id="uWdPass" aria-label="Account password" autocomplete="current-password" placeholder="••••••••"></div>'+
@@ -176,6 +177,7 @@ login.innerHTML=
  '<label>NEW USERNAME</label><input type="text" class="pf-input" id="pfNewUser" autocomplete="username" placeholder="নতুন username">'+
  '<label>NEW PASSWORD</label><input type="password" class="pf-input" id="pfNewPass" aria-label="New password" autocomplete="new-password" placeholder="••••••••">'+
  '<label>CONFIRM PASSWORD</label><input type="password" class="pf-input" id="pfNewPass2" aria-label="Confirm password" autocomplete="new-password" placeholder="••••••••">'+
+ '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent promo code (optional)">'+
  '<div class="pf-err" id="pfCreateErr"></div>'+
  '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">✅ Create Account</button>'+
  '<p class="pf-auth-hint bn">নতুন অ্যাকাউন্টের ব্যালেন্স <b style="color:#ffe97a">0</b> থেকে শুরু হবে। QR স্ক্যান করে পেমেন্ট করে Amount ও Transaction ID Submit করুন — verify হলেই ব্যালেন্সে টাকা যোগ হবে।</p>'+

@@ -445,6 +445,7 @@ function trackGameSettle(game,amt,payout){
    bet cashed at 1.80× returns ৳18 = ৳10 stake back + ৳8 profit, so the
    balance rises by only ৳8 net. That is correct, not a deduction. */
 function settleBet(amt,payout,isMine){
+  if(isMine&&window.__ngSettle)window.__ngSettle(amt,payout,gameCode());
   stats.paid+=payout; stats.settledAmt+=amt; stats.bets++;
   if(isMine){ myStats.returned+=payout; myStats.settledBet+=amt; }
   if(payout>0){ balance+=payout; $("balanceEl").textContent=fmt(balance); }

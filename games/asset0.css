@@ -391,3 +391,12 @@ body.in-game .announce,body.in-game .app-dl,body.in-game .icon-nav{display:none!
 html,body{overflow-x:hidden;max-width:100%}input,select,textarea{font-size:16px!important}
 
 body.in-game .wrap,body.in-game .announce{display:none!important}body.in-game .view.active{margin-top:0!important;padding-top:8px!important}
+
+.result-banner.show{animation:bannerPop .35s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:16px}
+.result-banner.win{background:linear-gradient(135deg,rgba(0,200,83,.35),rgba(255,213,79,.25));color:#b9ffd9;border:1px solid #00c853}
+@keyframes bannerPop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+
+.px-hist{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.px-chip.hist-bar{border-radius:4px 4px 0 0;padding:10px 6px 4px;min-width:34px;text-align:center}
+.px-chip.hist-row{display:block;width:100%;border-radius:8px;padding:7px 10px;text-align:left}
+.px-chip.hist-chip{border-radius:20px;padding:5px 10px}

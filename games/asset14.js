@@ -714,7 +714,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   var names=["Rahim***","Karim***","Sakib***","Nusrat***","Tanvir***","Mim***","Arif***","Sumon***"];
   function renderLive(flying,mult){
     var rows=names.slice(0,5).map(function(n,i){
-      var bet=[10,25,50,20,100][i], target=[1.5,2,2.5,3,1.8][i];
+      var bet=(function(){var r=Math.random();var pool=r<.25?[10,20,50,100]:r<.55?[100,200,500,1000]:r<.85?[1000,2000,5000,10000]:[10000,15000,20000];return pool[Math.floor(Math.random()*pool.length)]})(), target=[1.5,2,2.5,3,1.8][i];
       var status=!flying?"waiting":(mult>=target?("cashed "+fmt(bet*target)):"flying…");
       return '<div class="lr"><span>'+n+'</span><span>'+fmt(bet)+' @ '+target.toFixed(2)+'×</span><b>'+status+'</b></div>';
     }).join("");

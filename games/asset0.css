@@ -429,3 +429,5 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 #historyEl{max-height:30px;overflow:hidden;cursor:pointer}#historyEl.expanded{max-height:none}
 
 @media(max-width:900px){.betpanels{grid-template-columns:1fr!important}}
+
+#view-crash .px-history{display:none!important}

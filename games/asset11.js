@@ -175,7 +175,7 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
   head.parentNode.insertBefore(hist,head.nextSibling);
   if(engine!=="crash"&&engine!=="ledger"){
     var note=document.createElement("p"); note.className="px-note bn";
-    note.textContent="ফেরত = stake ফেরত + profit। ব্যালেন্স বাড়ে শুধু profit-টুকুই — stake আপনার নিজের টাকাই ফিরে আসে। • Return = stake back + profit; balance gains only the profit.";
+    note.textContent="";
     hist.parentNode.insertBefore(note,hist.nextSibling);
   }
 });
@@ -219,7 +219,7 @@ document.body.appendChild(winpop);
 var winTimer=null;
 function showWin(profit,returned,stake){
   $("pxWinAmt").textContent="+"+fmt(profit)+" profit";
-  $("pxWinSub").textContent=fmt(returned)+" returned = "+fmt(stake)+" stake back + "+fmt(profit)+" profit";
+  $("pxWinSub").textContent="🏆 Winning "+fmt(returned);
   winpop.classList.add("show");
   clearTimeout(winTimer);
   winTimer=setTimeout(function(){ winpop.classList.remove("show"); },1900);
@@ -243,11 +243,13 @@ function addChip(engine,cls,text){
   var hist=$("pxHist-"+engine); if(!hist) return;
   var empty=hist.querySelector(".px-chip:not(.win):not(.lose):not(.back)");
   if(empty&&empty.textContent==="No rounds yet") empty.remove();
-  var chip=document.createElement("span"); chip.className="px-chip "+cls; chip.textContent=text;
+  var chip=document.createElement("span");
+  var style=(engine==="crash"||engine==="jetx")?"hist-bar":(["slots","baccarat","teenpatti","andar","hilo"].indexOf(engine)>-1?"hist-row":"hist-chip");
+  chip.className="px-chip "+cls+" "+style; chip.textContent=text;
   var lbl=hist.querySelector(".lbl");
   hist.insertBefore(chip,lbl?lbl.nextSibling:hist.firstChild);
   var chips=hist.querySelectorAll(".px-chip");
-  for(var i=12;i<chips.length;i++) chips[i].remove();
+  for(var i=30;i<chips.length;i++) chips[i].remove();
 }
 var prevOnTx=window.__onWalletTx;
 window.__onWalletTx=function(e){

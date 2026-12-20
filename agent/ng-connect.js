@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 var ROLE = window.NG_ROLE || 'user';
-var BASE = '';
+var BASE = (location.hostname==='appassets.androidplatform.net'||location.protocol==='file:')?'https://new-jili-games.pages.dev':'';
 var csrf='';
 function api(action,data){
   var p = csrf ? Promise.resolve() :
@@ -511,24 +511,193 @@ window.__ngForceBalance=function(serverBal){
     else if(b.parentNode)b.parentNode.removeChild(b);},300);
 })();
 
-/* ---- Safe remote config (banner/notice/maintenance/features/version). No code injection. ---- */
+/* ---- Safe remote config (banner/notice/maintenance/features/app-update). No code injection.
+   Per-app update: remote.apps[games|agent|admin|pay] = {min_version, latest_version,
+   changelog_en, changelog_bn, force, download_url}. Legacy min_app_version /
+   force_update_url are honoured ONLY when the backend sends no per-app config. ---- */
 (function(){
 "use strict";
+var ROLE=window.NG_ROLE||"user";
+var api=window.jiliApi;
+var APP_KEY=window.NG_APP_KEY||(ROLE==="user"?"games":ROLE);
 var RC=null;
+/*NG-UPDATE-LOGIC-START*/
+function verParts(v){if(v==null)return null;var s=String(v).trim();if(!/^[0-9]+(\.[0-9]+){0,3}$/.test(s))return null;
+  var p=s.split(".").map(Number);while(p.length<4)p.push(0);return p}
+function verCmp(a,b){var x=verParts(a),y=verParts(b);if(!x||!y)return 0;
+  for(var i=0;i<4;i++){if(x[i]!==y[i])return x[i]<y[i]?-1:1}return 0}
+/* decide(current, cfg) -> {state:'none'|'optional'|'force', target, url, changelog_en, changelog_bn}
+   force: current < min_version, OR cfg.force and current < latest_version.
+   optional: current < latest_version. No/invalid current (web browser) -> none. */
+function decide(cur,cfg){
+  var none={state:"none",target:"",url:"",changelog_en:"",changelog_bn:""};
+  if(!verParts(cur)||!cfg||typeof cfg!=="object")return none;
+  var min=verParts(cfg.min_version)?String(cfg.min_version).trim():"";
+  var latest=verParts(cfg.latest_version)?String(cfg.latest_version).trim():"";
+  var url=/^https:\/\/\S+$/.test(String(cfg.download_url||"").trim())?String(cfg.download_url).trim():"";
+  var out={state:"none",target:latest||min,url:url,
+    changelog_en:String(cfg.changelog_en||""),changelog_bn:String(cfg.changelog_bn||"")};
+  if(min&&verCmp(cur,min)<0){out.state="force";return out}
+  if(latest&&verCmp(cur,latest)<0){out.state=cfg.force?"force":"optional";return out}
+  return none;
+}
+function cfgFor(remote,appKey){
+  if(!remote)return null;
+  if(remote.apps&&typeof remote.apps==="object")return remote.apps[appKey]||null;
+  /* Old backend: legacy fields were global; keep old behaviour for this app. */
+  if(remote.min_app_version)return{min_version:remote.min_app_version,latest_version:"",
+    changelog_en:"",changelog_bn:"",force:true,download_url:remote.force_update_url||""};
+  return null;
+}
+/*NG-UPDATE-LOGIC-END*/
+window.NGUpdate={verCmp:verCmp,decide:decide,cfgFor:cfgFor,appKey:function(){return APP_KEY}};
 function bn(){return (document.documentElement.lang||"").indexOf("bn")===0}
 function pick(en,b){return bn()?(b||en||""):(en||b||"")}
 function el(id,css){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText=css;document.body.appendChild(e)}return e}
-function verCmp(a,b){var x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(var i=0;i<4;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0}
+function toast(m){if(window.PX&&PX.toast)PX.toast(m);else if(window.toast)window.toast(m);else console.log(m)}
+function curVersion(){
+  if(window.NG_APP_VERSION)return String(window.NG_APP_VERSION);
+  try{if(window.NewJILIApp&&NewJILIApp.version)return String(NewJILIApp.version()||"")}catch(e){}
+  return String(window.APP_VERSION||"");
+}
 function applyFlags(f){
   if(ROLE==="admin")return;
-  document.querySelectorAll('[id*="ad" i],[class*="ad-" i],[class*="ads" i],iframe[src*="highperformanceformat"]').forEach(function(e){
-    if(e.id==="rcBanner"||e.id==="rcNotice")return; e.style.display=f.ads?"":"none";});
+  /* Ads flag: only the ad box (broad [id*=ad] selector used to clear the
+     fallback's display:none, covering real ads every remote sync). */
+  document.body.classList.toggle("ng-ads-off",!f.ads);
+  if(!f.ads)document.body.classList.remove("ng-ad-on");
   var rules=[["deposit",/deposit|ডিপোজিট/i],["withdraw",/withdraw|উইথড্র|তোল/i],["registration",/register|sign ?up|রেজিস্টার|অ্যাকাউন্ট খুল/i]];
   document.querySelectorAll("button,a,[role=button]").forEach(function(e){
     var t=(e.id+" "+(e.textContent||"")).trim();
     rules.forEach(function(r){ if(r[1].test(t)){ var on=f[r[0]];
       if(r[0]==="registration")e.style.display=on?"":"none";
       else{e.disabled=!on;e.style.opacity=on?"":"0.45";e.style.pointerEvents=on?"":"none";} }});});
+}
+/* ---- Update prompt (optional = Later allowed; force = no dismiss) ---- */
+var upd={key:"",state:"none",phase:"idle",pct:-1,msg:"",dismissedFor:""};
+function snoozed(target){
+  try{var v=JSON.parse(localStorage.getItem("ng_upd_snooze")||"null");
+    return !!(v&&v.target===target&&Date.now()-v.at<86400000)}catch(e){return false}
+}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtMB(n){return n>0?(n/1048576).toFixed(1)+" MB":""}
+function renderUpdate(){
+  var box=el("rcUpdate","position:fixed;inset:0;z-index:9996;background:rgba(3,8,24,.72);color:#fff;display:none;align-items:center;justify-content:center;padding:20px");
+  var d=decide(curVersion(),cfgFor(RC,APP_KEY));
+  var key=d.state+"|"+d.target+"|"+d.url;
+  if(d.state==="none"||(d.state==="optional"&&(upd.dismissedFor===d.target||snoozed(d.target)))){
+    box.style.display="none";box.innerHTML="";upd.key="";upd.state="none";return;
+  }
+  if(upd.key===key&&upd.phase!=="idle"){box.style.display="flex";return} /* keep progress UI */
+  if(upd.key!==key){upd.phase="idle";upd.pct=-1;upd.msg=""}
+  upd.key=key;upd.state=d.state;
+  var force=d.state==="force",cur=curVersion();
+  var log=pick(d.changelog_en,d.changelog_bn);
+  var h='<div style="background:#0b1e3f;border:1px solid rgba(245,197,66,.45);border-radius:20px;'
+    +'max-width:420px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)">';
+  h+='<div style="font-size:44px;line-height:1">⬆️</div>';
+  h+='<h2 style="margin:12px 0 6px;font-size:22px">'+esc(force
+      ?(bn()?"আপডেট প্রয়োজন":"Update Required")
+      :(bn()?"নতুন আপডেট আছে":"New Update Available"))+'</h2>';
+  h+='<p style="opacity:.85;margin:0">'+esc(bn()
+      ?("Version "+d.target+" এসেছে। আপনার version: "+cur)
+      :("Version "+d.target+" is available. Your version: "+cur))+'</p>';
+  if(log)h+='<div style="text-align:left;background:rgba(255,255,255,.06);border-radius:12px;'
+    +'padding:12px 14px;margin-top:14px;font-size:14px;white-space:pre-wrap;max-height:180px;overflow:auto">'
+    +'<b>'+esc(bn()?"নতুন যা আছে:":"What's new:")+'</b>\n'+esc(log)+'</div>';
+  if(!d.url)h+='<p style="color:#fde68a;margin-top:14px">'+esc(bn()
+      ?"Download link এখনো set হয়নি — Admin-এর সাথে যোগাযোগ করুন।"
+      :"Download link is not set yet — please contact Admin.")+'</p>';
+  h+='<div id="rcUpdBarWrap" style="display:none;margin-top:16px;text-align:left">'
+    +'<div style="height:10px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden">'
+    +'<div id="rcUpdBar" style="height:100%;width:0%;background:#16a34a;transition:width .2s"></div></div>'
+    +'<div id="rcUpdPct" style="font-size:13px;opacity:.85;margin-top:6px"></div></div>';
+  h+='<div id="rcUpdMsg" style="font-size:14px;margin-top:12px;color:#fde68a"></div>';
+  h+='<div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap">';
+  if(d.url)h+='<button id="rcUpdNow" type="button" style="background:#16a34a;color:#fff;border:0;'
+    +'padding:13px 30px;border-radius:999px;font-weight:800;font-size:16px;cursor:pointer">'
+    +esc(bn()?"আপডেট করুন":"Update Now")+'</button>';
+  if(!force)h+='<button id="rcUpdLater" type="button" style="background:transparent;color:#fff;'
+    +'border:1px solid rgba(255,255,255,.4);padding:13px 26px;border-radius:999px;font-weight:700;'
+    +'font-size:16px;cursor:pointer">'+esc(bn()?"পরে":"Later")+'</button>';
+  h+='</div></div>';
+  box.innerHTML=h;box.style.display="flex";
+  var later=document.getElementById("rcUpdLater");
+  if(later)later.onclick=function(){
+    upd.dismissedFor=d.target;
+    try{localStorage.setItem("ng_upd_snooze",JSON.stringify({target:d.target,at:Date.now()}))}catch(e){}
+    box.style.display="none";box.innerHTML="";upd.key="";upd.state="none";upd.phase="idle";
+  };
+  var now=document.getElementById("rcUpdNow");
+  if(now)now.onclick=function(){startDownload(d)};
+}
+function setProgress(pct,text){
+  var wrap=document.getElementById("rcUpdBarWrap"),bar=document.getElementById("rcUpdBar"),
+      label=document.getElementById("rcUpdPct"),msg=document.getElementById("rcUpdMsg");
+  if(wrap)wrap.style.display="block";
+  if(bar&&pct>=0)bar.style.width=Math.min(100,Math.max(0,pct))+"%";
+  if(label)label.textContent=(pct>=0?Math.floor(pct)+"%":"")+(text?" · "+text:"");
+  if(msg&&text&&pct<0)msg.textContent=text;
+}
+/* Native bridge callbacks (build_local.py / Pay): state =
+   downloading|permission|installing|error ; detail = "done/total" bytes or message. */
+window.NGUpdateProgress=function(pct,state,detail){
+  var now=document.getElementById("rcUpdNow"),msg=document.getElementById("rcUpdMsg");
+  if(state==="downloading"){upd.phase="downloading";
+    var parts=String(detail||"").split("/"),done=+parts[0]||0,total=+parts[1]||0;
+    setProgress(pct,fmtMB(done)+(total?" / "+fmtMB(total):""));return}
+  if(state==="permission"){upd.phase="permission";setProgress(100,"");
+    if(msg)msg.textContent=bn()
+      ?"Install permission দিন, তারপর আবার Update চাপুন।"
+      :"Allow install permission, then tap Update again.";
+    if(now){now.disabled=false;now.textContent=bn()?"Install করুন":"Install"}return}
+  if(state==="installing"){upd.phase="installing";setProgress(100,bn()?"Install হচ্ছে…":"Installing…");return}
+  if(state==="error"){upd.phase="error";
+    if(msg)msg.textContent=(bn()?"Download হয়নি: ":"Download failed: ")+String(detail||"");
+    if(now){now.disabled=false;now.textContent=bn()?"আবার চেষ্টা করুন":"Retry"}return}
+};
+function startDownload(d){
+  var now=document.getElementById("rcUpdNow"),msg=document.getElementById("rcUpdMsg");
+  if(msg)msg.textContent="";
+  /* Second tap after granting unknown-sources permission: install cached APK. */
+  if(upd.phase==="permission"&&window.NewJILIApp&&NewJILIApp.installUpdate){
+    try{NewJILIApp.installUpdate();return}catch(e){}
+  }
+  if(now)now.disabled=true;
+  upd.phase="downloading";setProgress(0,bn()?"Download শুরু হচ্ছে…":"Starting download…");
+  if(window.NewJILIApp&&NewJILIApp.downloadUpdate){
+    try{NewJILIApp.downloadUpdate(d.url);return}
+    catch(e){window.NGUpdateProgress(-1,"error",String(e&&e.message||e));return}
+  }
+  /* Web fallback: stream with progress, then save; CORS failure -> open link. */
+  fetch(d.url).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    var total=+r.headers.get("content-length")||0,done=0,chunks=[];
+    var reader=r.body&&r.body.getReader?r.body.getReader():null;
+    if(!reader)return r.blob();
+    function step(){return reader.read().then(function(x){
+      if(x.done)return new Blob(chunks,{type:"application/vnd.android.package-archive"});
+      chunks.push(x.value);done+=x.value.length;
+      setProgress(total?done*100/total:-1,fmtMB(done)+(total?" / "+fmtMB(total):""));
+      return step();})}
+    return step();
+  }).then(function(blob){
+    setProgress(100,fmtMB(blob.size));
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="New-JILI-"+APP_KEY+"-"+d.target+".apk";document.body.appendChild(a);a.click();a.remove();
+    upd.phase="installing";
+    var m=document.getElementById("rcUpdMsg");
+    if(m)m.textContent=bn()?"Download শেষ — file খুলে Install করুন।":"Downloaded — open the file to install.";
+    if(now)now.disabled=false;
+  }).catch(function(){
+    upd.phase="error";if(now)now.disabled=false;
+    var m=document.getElementById("rcUpdMsg");
+    if(m)m.innerHTML="";
+    if(m){var a=document.createElement("a");a.href=d.url;a.target="_blank";a.rel="noopener";
+      a.style.cssText="color:#f5c542;font-weight:800";
+      a.textContent=bn()?"এখানে চাপ দিয়ে download করুন":"Tap here to download";m.appendChild(a)}
+  });
 }
 function render(){
   if(!RC||!document.body)return;
@@ -544,37 +713,42 @@ function render(){
   m.innerHTML=showM?'<div><div style="font-size:44px">🛠️</div><h2 style="margin:10px 0">'+(bn()?"রক্ষণাবেক্ষণ চলছে":"Under Maintenance")+'</h2><p style="opacity:.85;max-width:420px"></p></div>':"";
   if(showM)m.querySelector("p").textContent=pick(RC.maintenance_msg_en,RC.maintenance_msg_bn)||(bn()?"কিছুক্ষণ পর আবার চেষ্টা করুন।":"Please try again shortly.");
   m.style.display=showM?"flex":"none";
-  var cur=window.NG_APP_VERSION||window.APP_VERSION||"";
-  var fu=el("rcForce","position:fixed;inset:0;z-index:9996;background:rgba(3,8,24,.96);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px");
-  var showF=!!(cur&&RC.min_app_version&&verCmp(cur,RC.min_app_version)<0);
-  fu.innerHTML=showF?'<div><div style="font-size:44px">⬆️</div><h2 style="margin:10px 0">'+(bn()?"আপডেট প্রয়োজন":"Update Required")+'</h2><p style="opacity:.85">'+(bn()?"নতুন version install করুন।":"Please install the new version.")+'</p>'+(RC.force_update_url?'<a style="display:inline-block;margin-top:14px;background:#16a34a;color:#fff;padding:12px 26px;border-radius:999px;font-weight:800;text-decoration:none" target="_blank" rel="noopener">'+(bn()?"আপডেট করুন":"Update Now")+'</a>':"")+'</div>':"";
-  if(showF&&RC.force_update_url)fu.querySelector("a").href=RC.force_update_url;
-  fu.style.display=showF?"flex":"none";
+  renderUpdate();
   applyFlags(RC.features||{ads:true,deposit:true,withdraw:true,registration:true});
 }
-function load(){return api("public_settings").then(function(j){RC=j.remote||null;window.NG_REMOTE=RC;render();}).catch(function(){})}
+function load(){if(!api)return Promise.resolve();
+  return api("public_settings").then(function(j){RC=j.remote||null;window.NG_REMOTE=RC;render();}).catch(function(){})}
 window.NG_remoteLoad=load;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",load);else load();
 setInterval(function(){if(!document.hidden)load()},30000);
 new MutationObserver(function(){render()}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-/* Admin card wiring */
+/* Admin card wiring (per-app update fields: upd-<app>-min/latest/url/force/logEn/logBn) */
 if(ROLE==="admin"){
-  var filled=false;
+  var APPS=["games","agent","admin","pay"],filled=false;
   function fill(r){if(!r||!document.getElementById("rcSave"))return;filled=true;
     var set=function(id,v){var e=document.getElementById(id);if(e)e.value=v||""};
     var chk=function(id,v){var e=document.getElementById(id);if(e)e.checked=!!v};
     set("rcBannerEn",r.banner_en);set("rcBannerBn",r.banner_bn);set("rcNoticeEn",r.notice_en);set("rcNoticeBn",r.notice_bn);
     chk("rcMaintenance",r.maintenance);set("rcMaintEn",r.maintenance_msg_en);set("rcMaintBn",r.maintenance_msg_bn);
     chk("rcFeatAds",r.features.ads);chk("rcFeatDeposit",r.features.deposit);chk("rcFeatWithdraw",r.features.withdraw);chk("rcFeatReg",r.features.registration);
-    set("rcMinVer",r.min_app_version);set("rcForceUrl",r.force_update_url);}
-  setInterval(function(){if(!filled&&NG.user&&document.getElementById("rcSave"))api("admin_settings").then(function(j){fill(j.settings.remote)}).catch(function(){})},2500);
+    set("rcMinVer",r.min_app_version);set("rcForceUrl",r.force_update_url);
+    APPS.forEach(function(a){var c=(r.apps&&r.apps[a])||{};
+      set("upd-"+a+"-min",c.min_version);set("upd-"+a+"-latest",c.latest_version);
+      set("upd-"+a+"-url",c.download_url);chk("upd-"+a+"-force",c.force);
+      set("upd-"+a+"-logEn",c.changelog_en);set("upd-"+a+"-logBn",c.changelog_bn);});}
+  setInterval(function(){if(!filled&&window.NG&&NG.user&&document.getElementById("rcSave"))api("admin_settings").then(function(j){fill(j.settings.remote)}).catch(function(){})},2500);
   document.addEventListener("click",function(e){if(e.target&&e.target.id==="rcSave"){
     var v=function(id){var x=document.getElementById(id);return x?x.value.trim():""};
     var c=function(id){var x=document.getElementById(id);return x?x.checked:false};
+    var apps={};APPS.forEach(function(a){apps[a]={
+      min_version:v("upd-"+a+"-min"),latest_version:v("upd-"+a+"-latest"),
+      download_url:v("upd-"+a+"-url"),force:c("upd-"+a+"-force"),
+      changelog_en:v("upd-"+a+"-logEn"),changelog_bn:v("upd-"+a+"-logBn")}});
     api("admin_settings",{remote_banner_en:v("rcBannerEn"),remote_banner_bn:v("rcBannerBn"),remote_notice_en:v("rcNoticeEn"),remote_notice_bn:v("rcNoticeBn"),
       maintenance:c("rcMaintenance"),maintenance_msg_en:v("rcMaintEn"),maintenance_msg_bn:v("rcMaintBn"),
       feat_ads:c("rcFeatAds"),feat_deposit:c("rcFeatDeposit"),feat_withdraw:c("rcFeatWithdraw"),feat_registration:c("rcFeatReg"),
-      min_app_version:v("rcMinVer"),force_update_url:v("rcForceUrl")})
-    .then(function(){toast("Remote config saved.");filled=false;return load()}).catch(function(err){toast(errText(err))});}});
+      min_app_version:v("rcMinVer"),force_update_url:v("rcForceUrl"),apps:apps})
+    .then(function(){toast("Remote config saved.");filled=false;return load()})
+    .catch(function(err){toast({"bad_version":"সঠিক version দিন (যেমন 2.4)","bad_url":"সঠিক https download URL দিন","latest_below_min":"Latest version, minimum-এর চেয়ে ছোট হতে পারবে না"}[err&&err.message]||(err&&err.message||"Save failed"))});}});
 }
 })();

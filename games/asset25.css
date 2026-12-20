@@ -603,3 +603,110 @@ body.px-in-game .action-btn,body.px-in-game .bet-opt,body.px-in-game .spot{min-h
 .px-menu-pop.open{display:block!important}
 .px-menu-row{min-height:52px!important;touch-action:manipulation}
 .px-menu{position:relative;z-index:90;touch-action:manipulation}
+
+/* ===== Overlay discipline + no box-in-box perfect finishing (2026-12-21) =====
+   User rule: kono box-er moddhe kono box dhukbe na. One clean surface
+   per section; spacing/dividers instead of nested bordered boxes.
+   Overlays only when intended, correct anchor/z-index, consistent style. */
+
+/* --- z-index ladder (single source of truth) ---
+   content < ad 65 < bottom nav 70 < game-head 80 < menu pop 150
+   < winpop 140 < sheet 160 < modal/wallet 170 < toast 180 (no taps)
+   < loading 200 < update 210. Nothing floats above its layer. */
+#ngAdBox{z-index:65!important}
+.bottom-nav{z-index:70!important}
+body.px-in-game .game-head{z-index:80!important}
+.px-winpop{z-index:140!important;pointer-events:none!important}
+.px-confetti{z-index:141!important;pointer-events:none!important}
+.px-menu-pop{z-index:150!important}
+.sheet-wrap,.betpop-wrap{z-index:160!important}
+.px-modal,.wallet-sheet{z-index:170!important}
+.toast,#toast{z-index:180!important;pointer-events:none!important}
+.load-wrap{z-index:200!important}
+.upd-overlay{z-index:210!important}
+.pf-login{z-index:190!important}
+
+/* stray floating things: never show */
+.float-btns{display:none!important}
+.px-head-tools.open .px-tool:not(.px-menu){display:none!important}
+#ngBalChip,#ngBackBtn{display:none!important}
+body.in-game::before{display:none!important}
+.lang-toggle{position:static!important;box-shadow:none!important}
+
+/* menu popup: one surface, rows divided by hairlines, no inner boxes */
+.px-menu-pop{background:linear-gradient(180deg,rgba(10,32,84,.98),rgba(3,10,32,.98))!important;
+  border:1px solid rgba(255,211,77,.45)!important;border-radius:6px!important;
+  padding:0!important;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.65)!important}
+.px-menu-row{border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;padding:10px 14px!important}
+.px-menu-row+.px-menu-row{border-top:1px solid rgba(255,255,255,.08)!important}
+.px-menu-state{border:0!important;background:transparent!important;padding:0!important}
+
+/* toast: single pill, above ad/nav, never blocks bet/cash-out taps */
+.toast,#toast{border-radius:999px!important;max-width:calc(100vw - 24px)}
+.toast:empty,#toast:empty{opacity:0!important;visibility:hidden!important}
+
+/* ad box: reserved flat strip above nav, content padded so it never
+   covers bet/cash-out; square, no inner frame */
+#ngAdBox{border-radius:0!important;box-shadow:none!important;
+  border-top:1px solid rgba(255,211,77,.35)!important;border-bottom:0!important}
+body.ng-ad-on .view.active{padding-bottom:calc(var(--ng-ad-h) + 16px)!important;
+  scroll-padding-bottom:calc(var(--ng-ad-h) + 16px)}
+
+/* sheets/modals: one surface; inner cards lose border/shadow/bg */
+.sheet,.modal,.wallet-sheet .sheet,.upd-card{border-radius:12px 12px 0 0!important}
+.modal,.upd-card{border-radius:12px!important}
+.sheet .card,.sheet .req-card,.modal .card,.wallet-sheet .card,
+.sheet .stat,.modal .stat{background:transparent!important;border:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  padding:8px 0!important}
+.sheet .card+.card,.modal .card+.card{border-top:1px solid rgba(255,255,255,.08)!important}
+
+/* --- no box-in-box: game sections --- */
+/* bet panel is the surface; chip/quick/auto rows are plain rows */
+body.px-in-game .betpanel .chip-row,body.px-in-game .betpanel .px-betquick,
+body.px-in-game .betpanel .px-autorow,body.px-in-game .controls .chip-row,
+body.px-in-game .controls .px-betquick,body.px-in-game .controls .px-autorow{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important}
+body.px-in-game .switch-row{background:transparent!important;border:0!important;
+  border-top:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;
+  box-shadow:none!important;padding:10px 2px!important}
+/* stage: no inner frame; history is a plain strip with hairline only */
+body.px-in-game .stage,body.px-in-game .ostage{border:0!important;box-shadow:none!important;
+  border-radius:0!important}
+body.px-in-game .history{background:transparent!important;border:0!important;
+  border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+body.px-in-game .countdown-ring{background:transparent!important;border:0!important;
+  box-shadow:none!important}
+/* balance strip: strip is the surface, pill loses its own box */
+.announce .balance-pill,.head-wallet .balance-pill{background:transparent!important;
+  border:0!important;box-shadow:none!important;border-radius:0!important}
+body.px-in-game .px-bal{background:transparent!important;border:0!important;
+  box-shadow:none!important}
+/* game-head: flat bar, tools plain (no circle-in-bar boxes) */
+body.px-in-game .game-head{border:0!important;border-bottom:1px solid rgba(255,211,77,.3)!important;
+  border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important}
+body.px-in-game .px-head-tools .px-tool,body.px-in-game .game-head .back-btn{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  border-radius:6px!important;color:#ffe94d!important}
+/* controls/betpanel: single flat surface, hairline top only */
+body.px-in-game .betpanel,body.px-in-game .controls{border:0!important;
+  border-top:1px solid rgba(255,255,255,.1)!important;border-radius:0!important;
+  box-shadow:none!important;background:rgba(4,16,46,.55)!important}
+body.px-in-game .betpanels{gap:0!important}
+body.px-in-game .betpanel+.betpanel{border-left:1px solid rgba(255,255,255,.1)!important}
+/* lobby: cat bar plain row, tiles single surface (thumb = tile) */
+.cat-bar{background:transparent!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important}
+.game-card{border:0!important;box-shadow:none!important;background:transparent!important}
+.game-card .thumb{border:0!important;box-shadow:0 10px 24px rgba(0,0,0,.45)!important}
+/* login: card is surface; hero no double frame; inputs single border */
+.pf-hero{box-shadow:none!important}
+.pf-login-card{box-shadow:0 24px 56px rgba(0,0,0,.6)!important}
+.pf-login .pf-input{box-shadow:none!important}
+/* inputs/buttons inside panels: one border, no shadow stack */
+body.px-in-game .betpanel input,body.px-in-game .controls input{box-shadow:none!important}
+body.px-in-game .betpanel .chip,body.px-in-game .betpanel .px-betquick button{
+  box-shadow:none!important}

@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>New JILI Admin — Beta 1.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0b0f1a;--panel:#131a2b;--panel2:#182136;--line:#26314d;--text:#eef2ff;--muted:#94a3c4;
+  --gold:#f5b83d;--gold2:#ffcf6b;--green:#2fd08c;--red:#ff5d6c;--blue:#4f8cff;--radius:16px;
+}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer;min-height:42px}
+input,select{min-height:44px;width:100%;background:#0d1424;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:10px 12px;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin:0 0 6px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 90px}
+.hidden{display:none!important}
+
+/* Login */
+.loginWrap{min-height:100vh;display:grid;place-items:center;padding:20px 16px}
+.loginCard{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px 26px}
+.logoMark{width:58px;height:58px;border-radius:16px;background:var(--gold);color:#1a1200;display:grid;place-items:center;font-weight:900;font-size:24px;margin-bottom:16px}
+.loginCard h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.beta{display:inline-block;background:rgba(245,184,61,.15);color:var(--gold2);border:1px solid rgba(245,184,61,.4);font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;vertical-align:middle;margin-left:8px;letter-spacing:.04em}
+.loginCard p.sub{color:var(--muted);margin:8px 0 22px;font-size:14px}
+.field{margin-bottom:14px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.primary{background:var(--gold);color:#1a1200;border-color:var(--gold);width:100%}
+.btn.green{background:rgba(47,208,140,.15);color:var(--green);border-color:rgba(47,208,140,.45)}
+.btn.red{background:rgba(255,93,108,.12);color:var(--red);border-color:rgba(255,93,108,.4)}
+.btn.small{min-height:38px;padding:7px 13px;font-size:13px;border-radius:10px}
+.btn:active{transform:scale(.98)}
+.credHint{margin-top:16px;background:#0d1424;border:1px dashed var(--line);border-radius:12px;padding:11px 13px;font-size:13px;color:var(--muted);text-align:center}
+.credHint b{color:var(--text)}
+.err{color:var(--red);font-size:13px;font-weight:700;min-height:18px;margin:4px 0}
+
+/* App */
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0 16px}
+header.top .logoMark{width:44px;height:44px;font-size:18px;border-radius:12px;margin:0}
+header.top h1{margin:0;font-size:21px;letter-spacing:-.02em}
+header.top .spacer{flex:1}
+.houseBox{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:8px 14px;text-align:right}
+.houseBox small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+.houseBox b{color:var(--gold2);font-size:17px}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:9px 16px;font-weight:800;font-size:14px;min-height:42px}
+nav.tabs button.active{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+nav.tabs .badge{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:6px}
+nav.tabs button.active .badge{background:#1a1200;color:var(--gold2)}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.stat small{color:var(--muted);font-weight:700;font-size:12px;display:block;margin-bottom:6px}
+.stat b{font-size:24px;letter-spacing:-.02em}
+.stat .delta{font-size:12px;font-weight:700;margin-top:4px}
+.pos{color:var(--green)}.neg{color:var(--red)}.gold{color:var(--gold2)}
+h2.sec{font-size:18px;margin:0 0 4px}
+p.secSub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.formGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formGrid .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid rgba(38,49,77,.55);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px}
+.pill.active,.pill.approved{background:rgba(47,208,140,.14);color:var(--green)}
+.pill.pending{background:rgba(245,184,61,.15);color:var(--gold2)}
+.pill.rejected,.pill.blocked{background:rgba(255,93,108,.13);color:var(--red)}
+.pill.agent{background:rgba(79,140,255,.15);color:#8db4ff}
+.pill.user{background:rgba(180,140,255,.15);color:#c4a8ff}
+.mono{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:12px}
+.reqCard{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:11px}
+.reqCard .info{flex:1;min-width:200px}
+.reqCard .amt{font-size:20px;font-weight:900}
+.reqBtns{display:flex;gap:8px}
+.sliderRow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+input[type=range]{flex:1;min-width:180px;accent-color:var(--gold);padding:0;border:0;background:none;min-height:42px}
+.edgeBig{font-size:34px;font-weight:900;letter-spacing:-.02em}
+.gameRow{display:grid;grid-template-columns:1fr 92px 92px auto;gap:10px;align-items:end;padding:13px 0;border-bottom:1px solid rgba(38,49,77,.55)}
+.gameRow:last-child{border-bottom:0}
+.gameName{font-weight:800}.gameName small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
+.switch{position:relative;width:52px;height:42px;background:none;border:0;padding:0}
+.switch span{position:absolute;inset:7px 0;background:#2a3552;border-radius:99px;transition:.2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#cbd5f5;transition:.2s}
+.switch.on span{background:var(--green)}
+.switch.on span::after{left:27px;background:#fff}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input,.toolbar select{width:auto;flex:1;min-width:150px}
+.barRow{display:grid;grid-template-columns:86px 1fr 92px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.barTrack{height:14px;background:#0d1424;border-radius:99px;overflow:hidden}
+.barFill{height:100%;border-radius:99px;background:var(--green)}
+.barFill.negBar{background:var(--red)}
+#toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px);background:#1d2947;border:1px solid var(--line);color:var(--text);font-weight:700;font-size:14px;padding:12px 20px;border-radius:13px;transition:.3s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+#toast.show{transform:translate(-50%,0)}
+@media(max-width:640px){
+  .wrap{padding:14px 12px 90px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat b{font-size:20px}
+  .gameRow{grid-template-columns:1fr 78px 78px auto;gap:7px}
+  table{font-size:13px} th,td{padding:9px 5px}
+  .hideM{display:none}
+  header.top h1{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginView" class="loginWrap">
+  <div class="loginCard">
+    <div class="logoMark">NJ</div>
+    <h1>New JILI Admin<span class="beta">Beta 1.0</span></h1>
+    <p class="sub">Admin login</p>
+    <form id="loginForm">
+      <div class="field"><label for="loginUser">Username</label><input id="loginUser" autocomplete="username" placeholder="Username"></div>
+      <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+      <div class="err" id="loginErr"></div>
+      <button class="btn primary" type="submit">Login</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appView" class="wrap hidden">
+  <header class="top">
+    <div class="logoMark">NJ</div>
+    <div>
+      <h1>New JILI Admin<span class="beta">Beta 1.0</span></h1>
+      <div class="muted small">Logged in as <b style="color:var(--text)">admin</b></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="houseBox"><small>House Wallet</small><b class="mono" id="houseWallet">৳0</b></div>
+    <button class="btn small" id="logoutBtn">Logout</button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="agents">Agents</button>
+    <button data-tab="requests">Requests<span class="badge hidden" id="reqBadge">0</span></button>
+    <button data-tab="games">Games</button>
+    <button data-tab="accounts">Accounts</button>
+    <button data-tab="ledger">Ledger</button>
+    <button data-tab="sim">Simulation</button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section data-panel="dashboard">
+    <div class="grid stats" id="statGrid"></div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card">
+        <h2 class="sec">House Edge / RTP</h2>
+        <p class="secSub">Applies to all games and the simulation.</p>
+        <div class="sliderRow">
+          <div><div class="edgeBig gold"><span id="edgeVal">4</span>%</div><div class="muted small">House edge</div></div>
+          <div><div class="edgeBig"><span id="rtpVal">96</span>%</div><div class="muted small">RTP to players</div></div>
+        </div>
+        <input type="range" id="edgeSlider" min="0" max="30" step="0.5" value="4" aria-label="House edge percent">
+        <div style="display:flex;gap:10px;align-items:end">
+          <div style="flex:1"><label for="edgeInput">House edge %</label><input id="edgeInput" type="number" min="0" max="30" step="0.5"></div>
+          <button class="btn" id="edgeSave" style="background:var(--gold);color:#1a1200;border-color:var(--gold)">Save</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="sec">Pending Requests</h2>
+        <p class="secSub">Latest agent deposit / withdraw requests.</p>
+        <div id="dashRequests"></div>
+        <button class="btn small" data-goto="requests">View all requests</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2 class="sec">Recent Ledger</h2>
+      <p class="secSub">Latest balance movements.</p>
+      <div id="dashLedger"></div>
+    </div>
+  </section>
+
+  <!-- AGENTS -->
+  <section data-panel="agents" class="hidden">
+    <div class="grid two">
+      <div class="card">
+        <h2 class="sec">Create Agent</h2>
+        <p class="secSub">New agent gets their own login for the Agent page.</p>
+        <form id="createAgentForm" class="formGrid">
+          <div><label>Agent name</label><input id="naName" required placeholder="e.g. Sakib Hasan"></div>
+          <div><label>Username</label><input id="naUser" required placeholder="e.g. sakib_agent"></div>
+          <div><label>Password</label><input id="naPass" required placeholder="Set password"></div>
+          <div><label>Commission %</label><input id="naComm" type="number" min="0" max="50" step="0.5" value="10"></div>
+          <div class="full"><label>Opening balance (৳)</label><input id="naBal" type="number" min="0" step="1" value="0"></div>
+          <div class="full"><button class="btn primary" type="submit">Create Agent</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2 class="sec">Deposit to Agent</h2>
+        <p class="secSub">Add balance from the house wallet, or deduct it back.</p>
+        <form id="depositForm" class="formGrid">
+          <div class="full"><label>Agent</label><select id="depAgent"></select></div>
+          <div><label>Amount (৳)</label><input id="depAmt" type="number" min="1" step="1" required placeholder="10000"></div>
+          <div><label>Type</label><select id="depType"><option value="deposit">Deposit (+)</option><option value="deduct">Deduct (−)</option></select></div>
+          <div class="full"><label>Note (optional)</label><input id="depNote" placeholder="e.g. Bangla QR received"></div>
+          <div class="full"><button class="btn primary" type="submit">Confirm</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2 class="sec">All Agents</h2>
+      <p class="secSub" id="agentCount"></p>
+      <div id="agentTable"></div>
+    </div>
+  </section>
+
+  <!-- REQUESTS -->
+  <section data-panel="requests" class="hidden">
+    <div class="card">
+      <h2 class="sec">Agent Requests</h2>
+      <p class="secSub">Approve or reject agent deposit and withdraw requests.</p>
+      <div class="toolbar">
+        <select id="reqFilter"><option value="pending">Pending</option><option value="all">All</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+      </div>
+      <div id="reqList"></div>
+    </div>
+  </section>
+
+  <!-- GAMES -->
+  <section data-panel="games" class="hidden">
+    <div class="card">
+      <h2 class="sec">Games</h2>
+      <p class="secSub">Enable or disable each game and set its bet limits. Changes save instantly.</p>
+      <div id="gameList"></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section data-panel="accounts" class="hidden">
+    <div class="card">
+      <h2 class="sec">All Accounts</h2>
+      <p class="secSub" id="accCount"></p>
+      <div class="toolbar">
+        <input id="accSearch" placeholder="Search name or username…">
+        <select id="accFilter"><option value="all">Agents + Users</option><option value="agent">Agents only</option><option value="user">Users only</option></select>
+      </div>
+      <div id="accTable"></div>
+    </div>
+  </section>
+
+  <!-- LEDGER -->
+  <section data-panel="ledger" class="hidden">
+    <div class="card">
+      <h2 class="sec">Ledger</h2>
+      <p class="secSub">Every balance movement, newest first.</p>
+      <div class="toolbar">
+        <select id="ledFilter">
+          <option value="all">All types</option><option value="agent_deposit">Agent deposit</option>
+          <option value="agent_withdraw">Agent withdraw</option><option value="user_deposit">User deposit</option>
+          <option value="user_withdraw">User withdraw</option><option value="bet">Bets</option><option value="win">Wins</option>
+        </select>
+      </div>
+      <div id="ledgerTable"></div>
+    </div>
+  </section>
+
+  <!-- SIMULATION -->
+  <section data-panel="sim" class="hidden">
+    <div class="card">
+      <h2 class="sec">10-Player Simulation</h2>
+      <p class="secSub">10 players bet against the house at the current RTP (<b id="simRtp" style="color:var(--text)">96%</b>). Each bet pays 2× on a win.</p>
+      <form id="simForm" class="formGrid">
+        <div><label>Rounds per player</label><input id="simRounds" type="number" min="1" max="10000" value="100"></div>
+        <div><label>Bet per round (৳)</label><input id="simBet" type="number" min="1" value="100"></div>
+        <div class="full"><button class="btn primary" type="submit">Run Simulation</button></div>
+      </form>
+      <div id="simResult" style="margin-top:18px"></div>
+    </div>
+  </section>
+
+  <div style="margin-top:22px;text-align:center">
+    <button class="btn small red" id="resetBtn">Reset all data</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var KEY = 'newJiliAdminBeta1';
+var fmt = function(n){ return '৳' + Math.round(n).toLocaleString('en-IN'); };
+var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+var nowStr = function(){ return new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
+
+function seed(){
+  return {houseWallet:0,edge:5,agents:[],users:[],requests:[],games:[
+      {id:'g1',name:'Super Ace',cat:'Slot',enabled:true,min:10,max:5000},
+      {id:'g2',name:'Money Coming',cat:'Slot',enabled:true,min:10,max:5000},
+      {id:'g3',name:'Fortune Gems',cat:'Slot',enabled:true,min:5,max:2000},
+      {id:'g4',name:'Boxing King',cat:'Slot',enabled:true,min:10,max:10000},
+      {id:'g5',name:'Crazy Hunter',cat:'Fishing',enabled:true,min:10,max:5000},
+      {id:'g6',name:'Golden Empire',cat:'Slot',enabled:true,min:10,max:5000},
+      {id:'g7',name:'Charge Buffalo',cat:'Slot',enabled:false,min:20,max:10000},
+      {id:'g8',name:'Crash',cat:'Crash',enabled:true,min:10,max:20000},
+      {id:'g9',name:'Aviator',cat:'Crash',enabled:true,min:10,max:20000},
+      {id:'g10',name:'Dragon Tiger',cat:'Table',enabled:true,min:20,max:10000},
+      {id:'g11',name:'Baccarat',cat:'Table',enabled:true,min:50,max:50000},
+      {id:'g12',name:'Roulette',cat:'Table',enabled:false,min:20,max:20000}
+    ],ledger:[]};
+}
+
+var db;
+try { localStorage.removeItem(KEY); } catch(e){} db = seed(); /* real API data only */
+function save(){ try{ localStorage.removeItem(KEY); }catch(e){} }
+save();
+
+var toastTimer;
+function toast(msg){
+  var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show');},2600);
+}
+function addLedger(type,who,amount,note){
+  db.ledger.unshift({id:'l'+Date.now()+Math.floor(Math.random()*999),type:type,who:who,amount:amount,note:note||'',time:nowStr()});
+}
+function agentByUsername(u){ return db.agents.filter(function(a){return a.username===u;})[0]; }
+var TYPE_LABEL={agent_deposit:'Agent Deposit',agent_withdraw:'Agent Withdraw',user_deposit:'User Deposit',user_withdraw:'User Withdraw',bet:'Bet',win:'Win'};
+
+/* ---------- Render ---------- */
+function render(){
+  document.getElementById('houseWallet').textContent = fmt(db.houseWallet);
+  var pending = db.requests.filter(function(r){return r.status==='pending';});
+  var badge=document.getElementById('reqBadge');
+  badge.textContent=pending.length; badge.classList.toggle('hidden',pending.length===0);
+
+  var agentBal=db.agents.reduce(function(s,a){return s+a.balance;},0);
+  var userBal=db.users.reduce(function(s,u){return s+u.balance;},0);
+  var depTotal=db.ledger.filter(function(l){return l.type==='agent_deposit';}).reduce(function(s,l){return s+l.amount;},0);
+  var wdTotal=db.ledger.filter(function(l){return l.type==='agent_withdraw';}).reduce(function(s,l){return s+Math.abs(l.amount);},0);
+  var bets=db.ledger.filter(function(l){return l.type==='bet';}).reduce(function(s,l){return s+Math.abs(l.amount);},0);
+  var wins=db.ledger.filter(function(l){return l.type==='win';}).reduce(function(s,l){return s+l.amount;},0);
+
+  var stats=[
+    ['Total Agents',db.agents.length,''],
+    ['Total Users',db.users.length,''],
+    ['Agent Balance',fmt(agentBal),'gold'],
+    ['User Balance',fmt(userBal),''],
+    ['Pending Requests',pending.length,pending.length?'gold':''],
+    ['Total Agent Deposits',fmt(depTotal),'pos'],
+    ['Total Agent Withdraws',fmt(wdTotal),'neg'],
+    ['House Profit (bets − wins)',fmt(bets-wins),(bets-wins)>=0?'pos':'neg']
+  ];
+  document.getElementById('statGrid').innerHTML=stats.map(function(s){
+    return '<div class="card stat"><small>'+s[0]+'</small><b class="mono '+s[2]+'">'+s[1]+'</b></div>';
+  }).join('');
+
+  document.getElementById('edgeVal').textContent=db.edge;
+  document.getElementById('rtpVal').textContent=(100-db.edge);
+  document.getElementById('edgeSlider').value=db.edge;
+  document.getElementById('edgeInput').value=db.edge;
+  document.getElementById('simRtp').textContent=(100-db.edge)+'%';
+
+  document.getElementById('dashRequests').innerHTML = pending.length
+    ? pending.slice(0,4).map(reqCard).join('')
+    : '<p class="muted">No pending requests.</p>';
+  document.getElementById('dashLedger').innerHTML = ledgerTable(db.ledger.slice(0,6));
+
+  // Agents
+  document.getElementById('agentCount').textContent=db.agents.length+' agents · total balance '+fmt(agentBal);
+  document.getElementById('depAgent').innerHTML=db.agents.map(function(a){
+    return '<option value="'+esc(a.username)+'">'+esc(a.name)+' ('+esc(a.username)+') — '+fmt(a.balance)+'</option>';
+  }).join('');
+  document.getElementById('agentTable').innerHTML=!db.agents.length?'<p class="muted">No agents yet. Create the first agent above.</p>':
+    '<table><tr><th>Agent</th><th class="hideM">Commission</th><th>Balance</th><th>Status</th><th></th></tr>'+
+    db.agents.map(function(a){
+      var users=db.users.filter(function(u){return u.agent===a.username;}).length;
+      return '<tr><td><b>'+esc(a.name)+'</b><br><span class="muted small">'+esc(a.username)+' · '+users+' users</span></td>'+
+      '<td class="hideM mono">'+a.commission+'%</td><td class="mono"><b>'+fmt(a.balance)+'</b></td>'+
+      '<td><span class="pill '+a.status+'">'+a.status+'</span></td>'+
+      '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(a.status==='active'?'red':'green')+'" data-toggle-agent="'+esc(a.username)+'">'+(a.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-agent="'+esc(a.username)+'">Remove</button></td></tr>';
+    }).join('')+'</table>';
+
+  renderRequests(); renderGames(); renderAccounts(); renderLedger();
+}
+
+function reqCard(r){
+  var a=agentByUsername(r.agent);
+  var actions = r.status==='pending'
+    ? '<div class="reqBtns"><button class="btn small green" data-approve="'+r.id+'">Approve</button><button class="btn small red" data-reject="'+r.id+'">Reject</button></div>'
+    : '<span class="pill '+r.status+'">'+r.status+'</span>';
+  return '<div class="reqCard"><div class="info">'+
+    '<b>'+esc(a?a.name:r.agent)+'</b> <span class="muted small">('+esc(r.agent)+')</span><br>'+
+    '<span class="pill '+(r.type==='deposit'?'approved':'pending')+'">'+r.type+'</span> '+
+    '<span class="muted small">'+esc(r.method)+' · '+esc(r.time)+'</span></div>'+
+    '<div class="amt mono '+(r.type==='deposit'?'pos':'neg')+'">'+(r.type==='deposit'?'+':'−')+fmt(r.amount)+'</div>'+actions+'</div>';
+}
+function renderRequests(){
+  var f=document.getElementById('reqFilter').value;
+  var list=db.requests.filter(function(r){return f==='all'||r.status===f;});
+  document.getElementById('reqList').innerHTML=list.length?list.map(reqCard).join(''):'<p class="muted">No requests here.</p>';
+}
+function renderGames(){
+  document.getElementById('gameList').innerHTML=db.games.map(function(g){
+    return '<div class="gameRow"><div class="gameName">'+esc(g.name)+'<small>'+esc(g.cat)+' · '+(g.enabled?'Enabled':'Disabled')+'</small></div>'+
+    '<div><label>Min bet ৳</label><input type="number" min="1" value="'+g.min+'" data-game-min="'+g.id+'"></div>'+
+    '<div><label>Max bet ৳</label><input type="number" min="1" value="'+g.max+'" data-game-max="'+g.id+'"></div>'+
+    '<button class="switch '+(g.enabled?'on':'')+'" data-game-toggle="'+g.id+'" aria-label="Toggle '+esc(g.name)+'"><span></span></button></div>';
+  }).join('');
+}
+function renderAccounts(){
+  var q=(document.getElementById('accSearch').value||'').toLowerCase();
+  var f=document.getElementById('accFilter').value;
+  var rows=[];
+  if(f!=='user') db.agents.forEach(function(a){rows.push({role:'agent',ngId:a.ngId,name:a.name,username:a.username,balance:a.balance,status:a.status,extra:a.commission+'% commission'});});
+  if(f!=='agent') db.users.forEach(function(u){rows.push({role:'user',ngId:u.ngId,name:u.name,username:u.username,balance:u.balance,status:u.status,extra:'Agent: '+(u.agent||'—')});});
+  rows=rows.filter(function(r){return !q||r.name.toLowerCase().indexOf(q)>-1||r.username.toLowerCase().indexOf(q)>-1;});
+  document.getElementById('accCount').textContent=db.agents.length+' agents · '+db.users.length+' users';
+  document.getElementById('accTable').innerHTML=rows.length?
+    '<table><tr><th>Account</th><th>Role</th><th>Balance</th><th>Status</th><th></th></tr>'+
+    rows.map(function(r){
+      return '<tr><td><b>'+esc(r.name)+'</b><br><span class="muted small">'+esc(r.username)+' · ID: NG-'+String(r.ngId||'').padStart(6,'0')+' · '+esc(r.extra)+'</span></td>'+
+      '<td><span class="pill '+r.role+'">'+r.role+'</span></td><td class="mono"><b>'+fmt(r.balance)+'</b></td>'+
+      '<td><span class="pill '+r.status+'">'+r.status+'</span></td>'+
+      '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(r.status==='active'?'red':'green')+'" data-toggle-acc="'+r.role+':'+esc(r.username)+'">'+(r.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-acc="'+r.role+':'+esc(r.username)+'">Remove</button></td></tr>';
+    }).join('')+'</table>'
+    :'<p class="muted">No accounts match.</p>';
+}
+function ledgerTable(list){
+  if(!list.length) return '<p class="muted">Nothing here yet.</p>';
+  return '<table><tr><th>Type</th><th>Account</th><th class="hideM">Note</th><th class="hideM">Time</th><th style="text-align:right">Amount</th></tr>'+
+    list.map(function(l){
+      return '<tr><td>'+(TYPE_LABEL[l.type]||l.type)+'</td><td><b>'+esc(l.who)+'</b></td>'+
+      '<td class="hideM muted small">'+esc(l.note)+'</td><td class="hideM muted small">'+esc(l.time)+'</td>'+
+      '<td class="mono" style="text-align:right"><b class="'+(l.amount>=0?'pos':'neg')+'">'+(l.amount>=0?'+':'−')+fmt(Math.abs(l.amount))+'</b></td></tr>';
+    }).join('')+'</table>';
+}
+function renderLedger(){
+  var f=document.getElementById('ledFilter').value;
+  var list=db.ledger.filter(function(l){return f==='all'||l.type===f;});
+  document.getElementById('ledgerTable').innerHTML=ledgerTable(list);
+}
+
+/* ---------- Actions ---------- */
+document.getElementById('loginForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var u=document.getElementById('loginUser').value.trim();
+  var p=document.getElementById('loginPass').value;
+  if(u==='admin'&&p==='admin123'){
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    render();
+  } else {
+    document.getElementById('loginErr').textContent='Wrong username or password.';
+  }
+});
+document.getElementById('logoutBtn').addEventListener('click',function(){
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+  document.getElementById('loginPass').value='';
+});
+
+function showTab(name){
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===name);});
+  document.querySelectorAll('[data-panel]').forEach(function(p){p.classList.toggle('hidden',p.dataset.panel!==name);});
+  window.scrollTo({top:0});
+}
+document.getElementById('tabs').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-tab]'); if(b) showTab(b.dataset.tab);
+});
+document.body.addEventListener('click',function(e){
+  var go=e.target.closest('[data-goto]'); if(go){ showTab(go.dataset.goto); return; }
+
+  var ap=e.target.closest('[data-approve]'), rj=e.target.closest('[data-reject]');
+  if(ap||rj){
+    var id=(ap||rj).dataset.approve||(ap||rj).dataset.reject;
+    var r=db.requests.filter(function(x){return x.id===id;})[0];
+    if(!r||r.status!=='pending') return;
+    var agent=agentByUsername(r.agent);
+    if(rj){ r.status='rejected'; toast('Request rejected.'); }
+    else if(r.type==='deposit'){
+      agent.balance+=r.amount; db.houseWallet-=r.amount; r.status='approved';
+      addLedger('agent_deposit',r.agent,r.amount,'Deposit request approved ('+r.method+')');
+      toast(fmt(r.amount)+' deposited to '+r.agent);
+    } else {
+      if(agent.balance<r.amount){ toast('Agent balance is not enough for this withdraw.'); return; }
+      agent.balance-=r.amount; db.houseWallet+=r.amount; r.status='approved';
+      addLedger('agent_withdraw',r.agent,-r.amount,'Withdraw request approved ('+r.method+')');
+      toast(fmt(r.amount)+' withdrawn by '+r.agent);
+    }
+    save(); render(); return;
+  }
+
+  var ta=e.target.closest('[data-toggle-agent]');
+  if(ta){ var a=agentByUsername(ta.dataset.toggleAgent); a.status=a.status==='active'?'blocked':'active'; save(); render(); toast(a.username+' is now '+a.status+'.'); return; }
+
+  var tc=e.target.closest('[data-toggle-acc]');
+  if(tc){
+    var parts=tc.dataset.toggleAcc.split(':'); var role=parts[0], un=parts.slice(1).join(':');
+    var acc=(role==='agent'?db.agents:db.users).filter(function(x){return x.username===un;})[0];
+    acc.status=acc.status==='active'?'blocked':'active'; save(); render(); toast(un+' is now '+acc.status+'.'); return;
+  }
+
+  var gt=e.target.closest('[data-game-toggle]');
+  if(gt){
+    var g=db.games.filter(function(x){return x.id===gt.dataset.gameToggle;})[0];
+    g.enabled=!g.enabled; save(); renderGames(); toast(g.name+' '+(g.enabled?'enabled':'disabled')+'.'); return;
+  }
+});
+document.body.addEventListener('change',function(e){
+  var mn=e.target.closest('[data-game-min]'), mx=e.target.closest('[data-game-max]');
+  if(mn||mx){
+    var id=(mn||mx).dataset.gameMin||(mn||mx).dataset.gameMax;
+    var g=db.games.filter(function(x){return x.id===id;})[0];
+    var v=Math.max(1,parseInt(e.target.value,10)||1);
+    if(mn) g.min=v; else g.max=v;
+    if(g.max<g.min){ toast('Max bet must be at least the min bet.'); }
+    save(); toast(g.name+' limits: '+fmt(g.min)+' – '+fmt(g.max));
+  }
+});
+
+document.getElementById('createAgentForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var name=document.getElementById('naName').value.trim();
+  var user=document.getElementById('naUser').value.trim().toLowerCase().replace(/\s+/g,'_');
+  var pass=document.getElementById('naPass').value;
+  var comm=parseFloat(document.getElementById('naComm').value)||0;
+  var bal=Math.max(0,parseInt(document.getElementById('naBal').value,10)||0);
+  var taken=db.agents.concat(db.users).some(function(x){return x.username===user;})||user==='admin';
+  if(taken){ toast('Username "'+user+'" is already taken.'); return; }
+  db.agents.push({id:'a'+Date.now(),name:name,username:user,password:pass,commission:comm,balance:bal,status:'active'});
+  if(bal>0){ db.houseWallet-=bal; addLedger('agent_deposit',user,bal,'Opening balance'); }
+  save(); render(); e.target.reset(); document.getElementById('naComm').value=10; document.getElementById('naBal').value=0;
+  toast('Agent '+user+' created.');
+});
+
+document.getElementById('depositForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var agent=agentByUsername(document.getElementById('depAgent').value);
+  var amt=parseInt(document.getElementById('depAmt').value,10);
+  var type=document.getElementById('depType').value;
+  var note=document.getElementById('depNote').value.trim();
+  if(!agent||!amt||amt<1){ toast('Enter a valid amount.'); return; }
+  if(type==='deposit'){
+    agent.balance+=amt; db.houseWallet-=amt;
+    addLedger('agent_deposit',agent.username,amt,note||'Deposit by admin');
+    toast(fmt(amt)+' deposited to '+agent.username+'. New balance '+fmt(agent.balance));
+  } else {
+    if(agent.balance<amt){ toast('Agent balance is only '+fmt(agent.balance)); return; }
+    agent.balance-=amt; db.houseWallet+=amt;
+    addLedger('agent_withdraw',agent.username,-amt,note||'Deducted by admin');
+    toast(fmt(amt)+' deducted from '+agent.username+'. New balance '+fmt(agent.balance));
+  }
+  save(); render(); document.getElementById('depAmt').value=''; document.getElementById('depNote').value='';
+});
+
+var edgeSlider=document.getElementById('edgeSlider'), edgeInput=document.getElementById('edgeInput');
+function previewEdge(v){
+  v=Math.min(30,Math.max(0,parseFloat(v)||0));
+  document.getElementById('edgeVal').textContent=v;
+  document.getElementById('rtpVal').textContent=(100-v);
+  edgeSlider.value=v; edgeInput.value=v;
+}
+edgeSlider.addEventListener('input',function(){previewEdge(edgeSlider.value);});
+edgeInput.addEventListener('input',function(){previewEdge(edgeInput.value);});
+document.getElementById('edgeSave').addEventListener('click',function(){
+  db.edge=Math.min(30,Math.max(0,parseFloat(edgeInput.value)||0));
+  save(); render(); toast('House edge set to '+db.edge+'% · RTP '+(100-db.edge)+'%');
+});
+
+document.getElementById('reqFilter').addEventListener('change',renderRequests);
+document.getElementById('accSearch').addEventListener('input',renderAccounts);
+document.getElementById('accFilter').addEventListener('change',renderAccounts);
+document.getElementById('ledFilter').addEventListener('change',renderLedger);
+
+document.getElementById('resetBtn').addEventListener('click',function(){
+  db=seed(); save(); render(); document.getElementById('simResult').innerHTML='';
+  toast('Local data cleared — reloading real data.'); if(window.NG&&NG.refresh)NG.refresh();
+});
+
+/* ---------- Simulation ---------- */
+document.getElementById('simForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var rounds=Math.min(10000,Math.max(1,parseInt(document.getElementById('simRounds').value,10)||100));
+  var bet=Math.max(1,parseInt(document.getElementById('simBet').value,10)||100);
+  var rtp=(100-db.edge)/100;
+  var winChance=rtp/2; /* 2x payout */
+  var players=[], totalWagered=0, totalReturned=0;
+  for(var i=1;i<=10;i++){
+    var wins=0;
+    for(var r=0;r<rounds;r++){ if(Math.random()<winChance) wins++; }
+    var wagered=rounds*bet, returned=wins*bet*2;
+    players.push({name:'Player '+i,wins:wins,wagered:wagered,returned:returned,net:returned-wagered});
+    totalWagered+=wagered; totalReturned+=returned;
+  }
+  var house=totalWagered-totalReturned;
+  var actualRtp=totalWagered? (totalReturned/totalWagered*100):0;
+  var maxAbs=Math.max.apply(null,players.map(function(p){return Math.abs(p.net);}).concat([1]));
+  document.getElementById('simResult').innerHTML=
+    '<div class="grid stats">'+
+    '<div class="card stat"><small>Total wagered (10 players)</small><b class="mono">'+fmt(totalWagered)+'</b></div>'+
+    '<div class="card stat"><small>Returned to players</small><b class="mono">'+fmt(totalReturned)+'</b></div>'+
+    '<div class="card stat"><small>House profit</small><b class="mono '+(house>=0?'pos':'neg')+'">'+fmt(house)+'</b></div>'+
+    '<div class="card stat"><small>Actual RTP</small><b class="mono gold">'+actualRtp.toFixed(1)+'%</b><div class="delta muted">Target '+(100-db.edge)+'%</div></div>'+
+    '</div>'+
+    '<div style="margin-top:16px">'+players.map(function(p){
+      var pct=Math.round(Math.abs(p.net)/maxAbs*100);
+      return '<div class="barRow"><span><b>'+p.name+'</b></span>'+
+        '<div class="barTrack"><div class="barFill '+(p.net<0?'negBar':'')+'" style="width:'+pct+'%"></div></div>'+
+        '<span class="mono '+(p.net>=0?'pos':'neg')+'" style="text-align:right"><b>'+(p.net>=0?'+':'−')+fmt(Math.abs(p.net))+'</b></span></div>';
+    }).join('')+'</div>'+
+    '<table style="margin-top:12px"><tr><th>Player</th><th>Wins</th><th>Wagered</th><th>Returned</th><th style="text-align:right">Net</th></tr>'+
+    players.map(function(p){
+      return '<tr><td><b>'+p.name+'</b></td><td class="mono">'+p.wins+' / '+rounds+'</td><td class="mono">'+fmt(p.wagered)+'</td><td class="mono">'+fmt(p.returned)+'</td>'+
+      '<td class="mono" style="text-align:right"><b class="'+(p.net>=0?'pos':'neg')+'">'+(p.net>=0?'+':'−')+fmt(Math.abs(p.net))+'</b></td></tr>';
+    }).join('')+'</table>';
+  toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
+});
+</script>
+<script>window.NG_ROLE="admin";</script><script src="/ng-connect.js"></script></body>
+</html>

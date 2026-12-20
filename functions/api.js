@@ -8,7 +8,7 @@ async function verifyPw(pw,stored){if(!stored?.includes('$'))return false;return
 const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const RATES={agent:{deposit:5,withdraw:5},master:{deposit:8,withdraw:6}};
 const pub=u=>({id:u.id,username:u.username,role:u.role,parent_id:u.parent_id||null,promo_code:u.promo_code||null,promo_agent_id:u.promo_agent_id||null,rates:RATES[u.role]||null,unique_id:'NG-'+String(u.id).padStart(6,'0'),balance:+u.balance,commission_balance:+u.commission_balance});
-const promoFor=(username,id)=>(String(username).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)||'NG')+'-'+String(id).padStart(6,'0');
+const promoFor=(username,id)=>String(username);const legacyPromoFor=(username,id)=>(String(username).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)||'NG')+'-'+String(id).padStart(6,'0');
 const amt=v=>{const a=Math.round(+v*100)/100;return a>0?a:null};
 const clean=(v,n=80)=>String(v||'').trim().slice(0,n);
 const normSender=v=>{let x=String(v||'').replace(/[^0-9+]/g,'');if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880')&&x.length===13)x='0'+x.slice(3);return x};
@@ -49,7 +49,7 @@ async function ensure(DB){
  if(!cols.includes('promo_code'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_code TEXT`).run();
  if(!cols.includes('promo_agent_id'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_agent_id INTEGER`).run();
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_promo ON users(promo_code) WHERE promo_code IS NOT NULL`).run();
- const noPromo=(await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND (promo_code IS NULL OR promo_code='')`).all()).results;
+ const noPromo=(await DB.prepare(`SELECT id,username,promo_code FROM users WHERE role IN('agent','master') AND (promo_code IS NULL OR promo_code='' OR promo_code<>username)`).all()).results;
  for(const a of noPromo)await DB.prepare(`UPDATE users SET promo_code=? WHERE id=?`).bind(promoFor(a.username,a.id),a.id).run();
  const admin=await DB.prepare(`SELECT id FROM users WHERE role='admin'`).first();
  if(!admin)await DB.prepare(`INSERT INTO users(username,password_hash,role) VALUES('admin',?,'admin')`).bind(await hashPw('admin123')).run();
@@ -109,7 +109,7 @@ export async function onRequest({request,env}){
    case 'csrf':{ if(sess)return J({ok:true,csrf:sess.csrf}); const s=await newSess(null); return J({ok:true,csrf:s.csrf},200,{'Set-Cookie':s.header}); }
    case 'public_settings': return J({ok:true,house_edge:+await setting(DB,'house_edge','5')});
    case 'register':{csrf();let parent=null,promoAgent=null;
-     if(inp.promo_code){const a=await DB.prepare(`SELECT id FROM users WHERE UPPER(promo_code)=UPPER(?) AND role IN('agent','master') AND is_blocked=0`).bind(String(inp.promo_code).trim()).first();if(!a)return err('promo_not_found');promoAgent=a.id;parent=a.id}
+     if(inp.promo_code){const a=await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (UPPER(username)=UPPER(?) OR UPPER(promo_code)=UPPER(?))`).bind(String(inp.promo_code).trim()).first();let ag=a;if(!ag){const all=(await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0`).all()).results;ag=all.find(x=>legacyPromoFor(x.username,x.id).toUpperCase()===String(inp.promo_code).trim().toUpperCase())}if(!ag)return err('promo_not_found');promoAgent=ag.id;parent=ag.id}
      if(inp.agent){const a=await DB.prepare(`SELECT id FROM users WHERE username=? AND role IN('agent','master') AND is_blocked=0`).bind(inp.agent).first();if(!a)return err('agent_not_found');parent=a.id}
      const id=await createAccount(DB,inp.username,inp.password,'user',parent,promoAgent);const s=await newSess(id);const u=await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(id).first();
      return J({ok:true,user:pub(u),csrf:s.csrf},200,{'Set-Cookie':s.header});}
@@ -160,7 +160,7 @@ export async function onRequest({request,env}){
      return J({ok:true,promo_commission:promoCommission,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
    // AGENT
    case 'agent_create_user':{csrf();const a=await need('agent','master');
-     let promoAgent=a.id;if(inp.promo_code){const pa=await DB.prepare(`SELECT id FROM users WHERE UPPER(promo_code)=UPPER(?) AND role IN('agent','master') AND is_blocked=0`).bind(String(inp.promo_code).trim()).first();if(!pa)return err('promo_not_found');promoAgent=pa.id}
+     let promoAgent=a.id;if(inp.promo_code){const pa=await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (UPPER(username)=UPPER(?) OR UPPER(promo_code)=UPPER(?))`).bind(String(inp.promo_code).trim()).first();if(!pa)return err('promo_not_found');promoAgent=pa.id}
      const id=await createAccount(DB,inp.username,inp.password,'user',a.id,promoAgent);
      return J({ok:true,user_id:id,unique_id:'NG-'+String(id).padStart(6,'0')});}
    case 'agent_create_agent':{csrf();const a=await need('master');const id=await createAccount(DB,inp.username,inp.password,'agent',a.id);

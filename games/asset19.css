@@ -1,0 +1,136 @@
+
+/* ===== Responsive interface enhancement: PC wide + sidebar / mobile app-like ===== */
+html,body{overflow-x:clip}
+body{-webkit-tap-highlight-color:transparent}
+img,svg,canvas{max-width:100%}
+html{scroll-padding-top:96px}
+.wrap,.topbar-in,.util-in,.announce-in{width:100%}
+.game-card .thumb{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.px-fav{min-width:38px;min-height:38px}
+.side-nav{display:none}
+
+/* ---------- PC / desktop ---------- */
+@media(min-width:1024px){
+  .wrap{max-width:1440px;padding:22px 28px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .topbar-in,.util-in,.announce-in{max-width:1440px;padding-left:28px;padding-right:28px}
+  .bottom-nav{display:none}
+  body{padding-bottom:0}
+  .icon-nav button{padding:6px 16px;border-radius:12px;transition:background .15s,color .15s}
+  .icon-nav button:hover{background:#232323;color:#ffd900}
+  .lobby-shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:26px;align-items:start}
+  .lobby-main{min-width:0}
+  .side-nav{display:block;position:sticky;top:88px;background:linear-gradient(180deg,#232323,#1b1b1b);border:1px solid #3a3a3a;border-radius:16px;padding:14px 10px;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+  .side-nav h3{margin:2px 10px 10px;font-size:12px;letter-spacing:.16em;color:#ffd900}
+  .side-nav button{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;padding:0 12px;margin:2px 0;border:0;border-radius:11px;background:transparent;color:#e8e8e8;font-weight:700;font-size:15px;cursor:pointer;text-align:left;transition:background .15s,color .15s,transform .12s}
+  .side-nav button .sic{font-size:20px;line-height:1;width:26px;text-align:center;flex:none}
+  .side-nav button:hover{background:#2e2e2e;color:#fff;transform:translateX(3px)}
+  .side-nav button.on{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;box-shadow:0 6px 16px rgba(245,196,0,.3)}
+  .side-nav .side-sep{height:1px;background:#383838;margin:11px 6px}
+  #view-lobby .cat-bar{display:none}
+  .hot-grid{grid-template-columns:repeat(8,1fr);gap:20px 14px}
+  .lobby-grid{grid-template-columns:repeat(6,1fr);gap:20px 14px}
+  .gc-name{font-size:14px}
+  .tile-emoji{font-size:58px}
+  .search-row input{min-height:50px;font-size:16px}
+  .sec-head{font-size:23px}
+  /* larger, centered game screens */
+  .view:not(#view-lobby){max-width:1260px;margin:0 auto}
+  .layout{grid-template-columns:minmax(0,1fr) 370px;gap:20px}
+  :root{--stage-h:430px}
+  .big-mult{font-size:104px}
+  #planeSvg{width:128px}
+  .ace-grid,.oly-grid{max-width:660px}
+  #wheelSvg,#moneyWheelSvg{width:360px}
+  .reel,.oly-reel{width:112px;height:132px;font-size:62px}
+  .playcard{width:138px;height:192px}
+  .fish2-pond{min-height:420px}
+  .jetx2-stage{min-height:380px}
+  #jetxCanvas{height:320px}
+  .pf-login-in{max-width:900px}
+  .pf-stats{grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:1500px){
+  .hot-grid{grid-template-columns:repeat(10,1fr)}
+  .lobby-grid{grid-template-columns:repeat(7,1fr)}
+}
+@media (hover:hover) and (pointer:fine){
+  .game-card:hover .thumb{transform:translateY(-5px);border-color:#ffd900;box-shadow:0 16px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,217,0,.5)}
+  .game-card:hover .gc-name{color:#ffd900}
+  .btn:hover,.cat:hover,.chip:hover{filter:brightness(1.1)}
+  .bnav:hover{color:#ffd900}
+}
+
+/* ---------- Tablet ---------- */
+@media(min-width:641px) and (max-width:1023px){
+  .wrap{max-width:960px;padding:16px 18px calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .hot-grid{grid-template-columns:repeat(5,1fr);gap:16px 12px}
+  .lobby-grid{grid-template-columns:repeat(4,1fr);gap:16px 12px}
+  .icon-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .icon-nav::-webkit-scrollbar{display:none}
+  .layout{grid-template-columns:minmax(0,1fr) 320px}
+  :root{--stage-h:330px}
+}
+
+/* ---------- Mobile: app-like ---------- */
+@media(max-width:860px){
+  html{scroll-padding-top:128px}
+  .util-in{padding:5px 10px}
+  .lang-toggle button{min-height:38px;padding:0 16px}
+  /* compact sticky header: logo row only, categories live in cat-bar + bottom nav */
+  .topbar-in{flex-wrap:nowrap;padding:7px 12px}
+  .icon-nav{display:none}
+  .logo b{font-size:25px}
+  /* sticky balance bar under the header */
+  .announce{position:sticky;top:var(--header-h,54px);z-index:29;background:rgba(16,16,16,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+  .announce-in{padding:7px 10px}
+  .head-wallet{flex-wrap:nowrap;width:100%}
+  .head-wallet .mypl-pill{flex:1 1 42%;min-height:44px}
+  .head-wallet .balance-pill{flex:1 1 58%;order:0;min-height:44px}
+  .head-wallet .balance-pill b{color:#5ff5b0}
+  /* category chips: one swipeable row, big tap targets */
+  .cat-bar{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:16px;padding:6px}
+  .cat-bar::-webkit-scrollbar{display:none}
+  .cat{flex:none;scroll-snap-align:start;min-height:46px;padding:0 18px;font-size:14.5px}
+  .search-row input{min-height:50px;font-size:16px;border-radius:14px}
+  /* big tap targets everywhere */
+  button,input,select{min-height:46px}
+  .chip{min-height:44px}
+  .back-btn{min-height:48px;padding:0 18px}
+  .action-btn{min-height:60px;font-size:17px;border-radius:16px}
+  .px-quickbar button{min-height:54px}
+  .px-rail-row button{min-height:46px}
+  input[type=number],input[type=text],select{font-size:16px;min-height:50px}
+  .game-card{min-height:44px}
+  .gc-name{font-size:12.5px}
+  .sec-head{font-size:18px}
+  /* app bottom nav */
+  .bottom-nav{background:rgba(10,10,10,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #3a3a3a;box-shadow:0 -10px 28px rgba(0,0,0,.55)}
+  .bottom-nav-in{max-width:560px}
+  .bnav{min-height:62px;font-size:12px;gap:4px;padding:9px 4px 11px;border-radius:14px 14px 0 0}
+  .bnav span{font-size:23px}
+  .bnav.on{color:#ffd900;background:rgba(255,217,0,.08)}
+  .bnav.center span{width:56px;height:56px;margin-top:-28px;font-size:25px;border-width:5px}
+  .float-btns{bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .toast{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 96px)}
+  .wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  /* game screens fill the phone nicely */
+  :root{--stage-h:252px}
+  .layout{gap:10px}
+  .game-head{margin:0 -8px 10px;padding:9px 10px}
+  .betpanels{grid-template-columns:1fr}
+  .ace-grid,.oly-grid{padding:10px 8px 4px}
+  .pf-login{padding:18px 12px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .pf-auth-tabs button{min-height:52px}
+}
+@media(max-width:400px){
+  .hot-grid,.lobby-grid{grid-template-columns:repeat(3,1fr);gap:12px 7px}
+  .gc-name{font-size:11.5px}
+  .tile-emoji{font-size:34px}
+  .logo b{font-size:22px}
+  .head-wallet .mypl-pill small{display:none}
+  .bnav{font-size:11px}
+}
+@media (prefers-reduced-motion: reduce){
+  .game-card .thumb,.side-nav button{transition:none}
+  html{scroll-behavior:auto}
+}

@@ -48,3 +48,5 @@ document.querySelectorAll(".result-banner").forEach(function(el){
   }).observe(el,{childList:true,subtree:true});
 });
 })();
+/* press haptics + tile press glow */
+(function(){document.addEventListener('pointerdown',function(e){var t=e.target.closest&&e.target.closest('.game-card,.btn,.spin-gold,.bet-chip-btn,.spot,.tile');if(!t)return;try{if(navigator.vibrate)navigator.vibrate(12)}catch(_){} },true);})();

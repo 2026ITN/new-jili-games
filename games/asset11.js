@@ -155,13 +155,13 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
   var meta=ENG[engine];
   if(meta) view.style.setProperty("--hue",String(meta.hue));
   var tools=document.createElement("div"); tools.className="px-head-tools";
-  tools.innerHTML='<span class="px-bal mono"><small>BALANCE</small><span class="px-bal-val">৳1,000.00</span></span>'+
+  tools.innerHTML='<button type="button" class="px-tool px-menu">☰</button><span class="px-bal mono"><small>BALANCE</small><span class="px-bal-val">৳1,000.00</span></span>'+
    '<button type="button" class="px-tool px-music" aria-label="Toggle background music">🎵</button>'+
    '<button type="button" class="px-tool px-sound" aria-label="Toggle sound">🔊</button>'+
    '<button type="button" class="px-tool px-full" aria-label="Toggle fullscreen">⛶</button>'+
    '<button type="button" class="px-tool px-info" aria-label="How to play">ⓘ</button>';
   head.appendChild(tools);
-  tools.querySelector(".px-music").addEventListener("click",toggleMusic);
+  tools.querySelector(".px-menu").addEventListener("click",function(){tools.classList.toggle("open")});tools.querySelector(".px-music").addEventListener("click",toggleMusic);
   tools.querySelector(".px-sound").addEventListener("click",toggleSound);
   tools.querySelector(".px-full").addEventListener("click",function(){
     try{

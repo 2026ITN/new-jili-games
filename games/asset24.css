@@ -1,0 +1,133 @@
+
+/* ===== Compact one-screen games: slim chrome, thin borders, no heavy glow.
+   Bet + cashout/spin controls fit the first screen; secondary info
+   (paytables, how-to text, compare strip, notes) no longer eats space. ===== */
+body.px-in-game .wrap{padding:6px 8px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.px-in-game .view.active{min-height:0}
+body.px-in-game .game-head{margin:0 -8px 6px;padding:6px 8px;gap:8px;border-bottom:1px solid var(--line-soft,#2c2c2c);flex-wrap:nowrap}
+body.px-in-game .game-head h1{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.px-in-game .game-head p{display:none}
+body.px-in-game .back-btn{min-height:38px;padding:0 12px;border-radius:10px;flex:none}
+body.px-in-game .px-head-tools{gap:5px;flex-wrap:nowrap}
+body.px-in-game .px-tool{width:36px;height:36px;min-height:36px;font-size:15px}
+body.px-in-game .px-bal{padding:4px 9px;font-size:12px}
+body.px-in-game .px-history{margin:0 0 6px;min-height:0;flex-wrap:nowrap;overflow:hidden}
+body.px-in-game .px-chip{padding:2px 7px;font-size:10.5px;white-space:nowrap}
+body.px-in-game .px-note{display:none}
+body.px-in-game .layout{gap:8px}
+body.px-in-game .card{border-radius:12px;box-shadow:none}
+body.px-in-game .card-h{padding:8px 12px}
+body.px-in-game .controls{padding:10px;gap:9px}
+body.px-in-game label{margin-bottom:3px;font-size:10.5px}
+body.px-in-game input[type=number],body.px-in-game input[type=text],body.px-in-game select{min-height:42px;font-size:16px;border-radius:10px}
+body.px-in-game .chip-row{margin-top:6px;gap:5px}
+body.px-in-game .chip{min-height:36px;font-size:13px;border-radius:9px;padding:0 4px}
+body.px-in-game .action-btn{min-height:50px;font-size:16.5px;margin-top:8px;border-radius:12px;box-shadow:none}
+body.px-in-game .bet-opt{min-height:46px;padding:7px 4px;font-size:14px}
+body.px-in-game .payout-box{padding:8px 10px;border-radius:10px}
+body.px-in-game .howto,body.px-in-game .paytable{display:none}
+body.px-in-game .result-banner{padding:8px 10px;border-radius:10px;font-size:14px}
+body.px-in-game .px-betquick{margin-top:6px;gap:5px}
+body.px-in-game .px-betquick button{min-height:36px}
+body.px-in-game .px-autorow{margin-top:7px;gap:5px}
+body.px-in-game .px-autorow button,body.px-in-game .px-autorow select{min-height:38px}
+/* Aviator / Jet */
+body.px-in-game{--stage-h:min(300px,34dvh)}
+body.px-in-game .history{padding:6px 10px;flex-wrap:nowrap}
+body.px-in-game .pill{padding:3px 8px;font-size:11.5px}
+body.px-in-game .big-mult{font-size:clamp(42px,8vw,64px);text-shadow:none}
+body.px-in-game .stage-sub{margin-top:3px;font-size:11.5px}
+body.px-in-game .countdown-ring{margin-top:6px;padding:5px 10px;font-size:12.5px}
+body.px-in-game #planeSvg{width:80px}
+body.px-in-game .compare-strip{display:none}
+body.px-in-game .betpanels{grid-template-columns:1fr 1fr}
+body.px-in-game .betpanel{padding:9px;border-bottom:0}
+body.px-in-game .betpanel h3{margin:0 0 6px;font-size:11px}
+body.px-in-game .switch-row{padding:6px 9px;margin-top:7px;border-radius:10px}
+body.px-in-game .switch-row span{font-size:11.5px}
+body.px-in-game .bets{max-height:180px}
+body.px-in-game .jetx2-stage{min-height:0}
+body.px-in-game #jetxCanvas{height:min(240px,30dvh)}
+body.px-in-game .jetx-hist{padding:7px 10px 0}
+body.px-in-game .jetx-live{padding:4px 10px 8px}
+/* Ace / Olympus stages */
+body.px-in-game .wood-frame{border-top-width:3px;border-bottom-width:3px;box-shadow:none}
+body.px-in-game .stage-title{min-height:0;padding:7px 104px 0;font-size:16px;text-shadow:none}
+body.px-in-game .buy-badge{border-width:1px;padding:5px 7px;box-shadow:none;min-height:38px}
+body.px-in-game .jack-row{padding:5px 8px 0;gap:5px}
+body.px-in-game .jack{min-width:78px;padding:3px 7px;border-radius:8px}
+body.px-in-game .jack b{font-size:13px}
+body.px-in-game .combo-bar{padding:5px 6px 0;gap:4px}
+body.px-in-game .combo-bar span.cb{padding:3px 10px;font-size:13px}
+body.px-in-game .combo-bar span.cb.on{box-shadow:none;transform:none}
+body.px-in-game .ticker{display:none}
+body.px-in-game .ace-grid{max-width:min(440px,47dvh);gap:5px;padding:8px 10px 2px}
+body.px-in-game .oly-grid{max-width:min(460px,52dvh);gap:5px;padding:8px 10px 2px}
+body.px-in-game .ace-cell,body.px-in-game .oly-cell{border-radius:8px;box-shadow:none}
+body.px-in-game .ace-cell.golden,body.px-in-game .ace-cell.wild,body.px-in-game .ace-cell.scat{border-width:1px}
+body.px-in-game .ace-cell.win-cell,body.px-in-game .oly-cell.win-cell{outline-width:2px;box-shadow:none}
+body.px-in-game .fs-banner{min-height:0;padding-top:2px;font-size:13.5px}
+body.px-in-game .win-line{min-height:0;padding:4px 8px 0;font-size:19px;text-shadow:none}
+body.px-in-game .stage-bottom{padding:6px 10px 9px;gap:7px}
+body.px-in-game .spin-gold{width:64px;height:64px;border-width:2px;font-size:15px;box-shadow:none}
+body.px-in-game .mini-ctl{gap:5px}
+body.px-in-game .mini-ctl button{min-height:34px;padding:0 10px}
+body.px-in-game .bet-chip-btn{min-height:44px;border-width:1px;padding:4px 11px}
+body.px-in-game .bal-lvl{font-size:12px;line-height:1.35}
+body.px-in-game .bal-lvl b{font-size:14px}
+/* other stages */
+body.px-in-game .mines-grid{gap:6px;padding:10px;max-width:min(440px,52dvh);margin:0 auto}
+body.px-in-game .tile{border-radius:10px;box-shadow:none}
+body.px-in-game .tile.open{box-shadow:none}
+body.px-in-game .slots-stage{padding:14px 10px 8px;gap:8px}
+body.px-in-game .reel,body.px-in-game .oly-reel{width:78px;height:92px;font-size:42px;border-radius:12px;box-shadow:none}
+body.px-in-game .reel.win{box-shadow:none}
+body.px-in-game .dice-stage{padding:14px 10px 6px}
+body.px-in-game .dice-num{font-size:54px;text-shadow:none}
+body.px-in-game .dice-facts{gap:6px;padding:0 10px 10px}
+body.px-in-game .dice-fact{padding:7px;border-radius:10px}
+body.px-in-game .hilo-stage{padding:12px 10px 8px;gap:9px}
+body.px-in-game .playcard{width:92px;height:128px;font-size:44px;box-shadow:none}
+body.px-in-game .hilo-btns .btn{min-height:50px}
+body.px-in-game .mini-card{width:48px;height:66px;font-size:17px;box-shadow:none}
+body.px-in-game .felt,body.px-in-game .tp-table,body.px-in-game .bacc-table{border-radius:12px;padding:10px 8px}
+body.px-in-game .spot-row{gap:6px;margin-top:8px}
+body.px-in-game .spot{border-width:1px;border-radius:10px;padding:8px 4px;min-height:48px}
+body.px-in-game .spot.sel{box-shadow:none}
+body.px-in-game .road{margin-top:7px}
+body.px-in-game .tp-actions{margin-top:9px}
+body.px-in-game .tp-actions button{min-height:46px}
+body.px-in-game .pot-line{margin:6px 0;font-size:16px}
+body.px-in-game .wheel-wrap,body.px-in-game .wheel2-wrap{padding:10px 8px 6px}
+body.px-in-game #wheelSvg,body.px-in-game #moneyWheelSvg{width:min(270px,34dvh,80vw);filter:none}
+body.px-in-game .roul-table{gap:3px;padding:8px 8px 2px}
+body.px-in-game .roul-num{min-height:32px;font-size:12px;border-radius:6px}
+body.px-in-game .roul-num.sel{outline-width:2px;box-shadow:none}
+body.px-in-game .roul-out{gap:5px;padding:6px 8px 9px}
+body.px-in-game .roul-out button{min-height:42px}
+body.px-in-game .roul-hist,body.px-in-game .hist-strip{padding:7px 10px 0}
+body.px-in-game .fish2-pond,body.px-in-game .fish-pond{min-height:min(300px,38dvh);border-radius:12px}
+body.px-in-game .ofish{border-width:1px;padding:5px 9px}
+body.px-in-game .sic-spots{gap:5px;padding:8px 10px 10px}
+body.px-in-game .sic-spots button{min-height:48px}
+body.px-in-game .seg2 button{min-height:44px}
+body.px-in-game .prize-ladder{padding:8px 10px 0}
+body.px-in-game .plinko-wrap{padding:8px}
+body.px-in-game #plinkoCanvas{width:min(440px,46dvh,92vw)}
+body.px-in-game .scratch-wrap{width:min(300px,40dvh,92vw);margin:10px auto}
+body.px-in-game .andar-grid{padding:10px;gap:7px}
+@media(max-width:860px){
+  body.px-in-game{--stage-h:min(205px,29dvh)}
+  body.px-in-game .ace-grid{max-width:min(92vw,40dvh)}
+  body.px-in-game .oly-grid{max-width:min(94vw,44dvh)}
+  body.px-in-game .jetx-live{display:none}
+  body.px-in-game .px-bal small{display:none}
+  body.px-in-game .game-head h1{font-size:17px}
+  body.px-in-game .back-btn{padding:0 9px;font-size:13.5px}
+  body.px-in-game .spin-gold{width:58px;height:58px}
+  body.px-in-game .stage-title{padding-right:92px;font-size:14.5px}
+  body.px-in-game .win-line small{display:inline;margin-right:7px}
+}
+@media(max-width:480px){
+  body.px-in-game .px-bal{display:none}
+}

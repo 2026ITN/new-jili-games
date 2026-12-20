@@ -419,3 +419,13 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 .px-hist .lbl{display:none!important}
 
 .stat:has(>#anaTheoRtp),.stat:has(>#anaActRtp),.stat:has(>#anaWagered),.stat:has(>#anaRounds){display:none!important}
+
+.bet-row{display:grid!important;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 10px;font-size:13px}.bet-row .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#view-crash .px-hist{display:none!important}#historyEl>span:first-child{display:none!important}
+
+#historyEl{display:flex;flex-wrap:wrap;gap:4px}
+
+#historyEl{max-height:30px;overflow:hidden;cursor:pointer}#historyEl.expanded{max-height:none}
+
+@media(max-width:900px){.betpanels{grid-template-columns:1fr!important}}

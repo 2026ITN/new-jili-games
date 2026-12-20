@@ -31,7 +31,7 @@ function errText(e){return {'invalid_login':'Username বা password মেল�
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক Unique ID দিন (NG-000123)','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন'}[e.message]||e.message}
+ 'login_required':'আবার login করুন','promo_not_found':'Promo code পাওয়া যায়নি','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই'}[e.message]||e.message}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function capture(el,ev,fn){ if(!el)return;
   /* Clone to strip the page's old local-demo handlers (they ran first and
@@ -55,7 +55,7 @@ if(ROLE==='user'){
       window.S.requests=mine.concat(window.S.requests.filter(function(r){return String(r.id).indexOf('ngr')!==0&&r.from!==window.S.session}));
     }).catch(function(){});
   }
-  function enter(u,pw){ NG.user=u; var a=shadow(u,pw); window.PF.loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='Unique ID: '+(u.unique_id||window.NGID(u.id)); syncRequests().then(function(){window.PF.save();window.PF.renderAll()}); }
+  function enter(u,pw){ NG.user=u; var a=shadow(u,pw); window.PF.loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='Unique ID: '+(u.unique_id||window.NGID(u.id)); loadWdAgents();syncRequests().then(function(){window.PF.save();window.PF.renderAll()}); }
   function doLogin(){
     var un=$('pfUser').value.trim(), pw=$('pfPass').value;
     api('login',{username:un,password:pw,role:'user'}).then(function(j){$('pfErr').textContent='';enter(j.user,pw)})
@@ -64,9 +64,17 @@ if(ROLE==='user'){
   function doCreate(){
     var un=$('pfNewUser').value.trim(), pw=$('pfNewPass').value, pw2=$('pfNewPass2').value;
     if(pw!==pw2){$('pfCreateErr').textContent='✖ দুইটা password মেলেনি';return}
-    api('register',{username:un,password:pw}).then(function(j){enter(j.user,pw)})
+    api('register',{username:un,password:pw,promo_code:($('pfPromo')?$('pfPromo').value.trim():'')||undefined}).then(function(j){enter(j.user,pw)})
     .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)});
   }
+  var ngAgents=[];
+  function fillWdAgents(q){var sel=$('uWdAgent');if(!sel)return;var cur=sel.value;q=(q||'').toLowerCase();
+    var list=ngAgents.filter(function(a){return !q||a.username.toLowerCase().indexOf(q)>-1||String(a.promo_code||'').toLowerCase().indexOf(q)>-1||a.role.indexOf(q)>-1});
+    sel.innerHTML=list.length?list.map(function(a){return '<option value="'+a.id+'">'+a.username+' ('+(a.role==='master'?'Master Agent':'Agent')+')</option>'}).join(''):'<option value="">No agent found</option>';
+    if(cur&&list.some(function(a){return String(a.id)===cur}))sel.value=cur;
+    else if(NG.user&&NG.user.parent_id&&list.some(function(a){return a.id===NG.user.parent_id}))sel.value=NG.user.parent_id;}
+  function loadWdAgents(){return api('agents_list').then(function(j){ngAgents=j.agents||[];fillWdAgents($('uWdAgentSearch')?$('uWdAgentSearch').value:'')}).catch(function(){})}
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='uWdAgentSearch')fillWdAgents(e.target.value)});
   capture($('pfLoginBtn'),'click',doLogin);
   capture($('pfCreateBtn'),'click',doCreate);
   capture($('uDepBtn'),'click',function(){
@@ -87,8 +95,10 @@ if(ROLE==='user'){
     if(!/^01[3-9][0-9]{8}$/.test(number)){$('uWdErr').textContent='✖ সঠিক 11 ডিজিট নম্বর দিন';return}
     if(!(amount>0)){$('uWdErr').textContent='✖ সঠিক amount দিন';return}
     if(m&&pass!==m.password){$('uWdErr').textContent='✖ Account password মেলেনি';return}
+    var selAgent=$('uWdAgent')?parseInt($('uWdAgent').value,10):0;
+    if(!selAgent){$('uWdErr').textContent='✖ Agent বেছে নিন';loadWdAgents();return}
     var sendWd=function(agentId){return api('user_request',{type:'withdraw',amount:amount,sender:number,agent_id:agentId||undefined})};
-    (NG.user&&NG.user.parent_id?sendWd(null):api('agents_list').then(function(j){return sendWd(j.agents.length?j.agents[0].id:null)})).then(function(){
+    sendWd(selAgent).then(function(){
       return api('me');
     }).then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
     .then(function(){window.PF.save();window.PF.renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');ok.style.display='block';alert('✅ Withdraw PENDING');$('uWdAmt').value='';$('uWdPass').value='';})
@@ -116,8 +126,8 @@ if(ROLE==='admin'){
   function refresh(){
     return Promise.all([api('admin_agents'),api('admin_users'),api('admin_requests'),api('admin_ledger'),api('admin_settings')])
     .then(function(r){
-      db.agents=r[0].agents.map(function(a){return{id:String(a.id),ngId:a.id,name:a.username,username:a.username,commission:10,balance:parseFloat(a.balance),status:a.is_blocked?'blocked':'active'}});
-      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',status:u.is_blocked?'blocked':'active'}});
+      db.agents=r[0].agents.map(function(a){return{id:String(a.id),ngId:a.id,name:a.username,username:a.username,role:a.role,parent:a.parent||'',parentId:a.parent_id,promo:a.promo_code||'',subAgents:a.sub_agents||0,directUsers:a.direct_users||0,commission:a.role==='master'?'8/6':'5/5',balance:parseFloat(a.balance),commissionBalance:parseFloat(a.commission_balance||0),status:a.is_blocked?'blocked':'active'}});
+      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.is_blocked?'blocked':'active'}});
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,type:x.type,amount:parseFloat(x.amount),method:x.method,status:x.status,time:x.created_at||''}});
       db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:l.ref||'',time:l.created_at||''}});
       db.edge=r[4].settings.house_edge; save(); render();
@@ -165,9 +175,11 @@ if(ROLE==='admin'){
   capture($('createAgentForm'),'submit',function(){
     var user=$('naUser').value.trim().toLowerCase().replace(/\s+/g,'_'), pass=$('naPass').value,
         bal=Math.max(0,parseInt($('naBal').value,10)||0);
-    api('admin_create_agent',{username:user,password:pass}).then(function(j){
+    var roleEl=$('naRole'),parEl=$('naParent');
+    api('admin_create_agent',{username:user,password:pass,role:roleEl?roleEl.value:'agent',parent_id:parEl&&parEl.value?parseInt(parEl.value,10):undefined}).then(function(j){
+      window.__ngPromo=j.promo_code;
       if(bal>0)return api('admin_deposit_agent',{agent_id:j.agent_id,amount:bal});
-    }).then(function(){toast('Agent '+user+' created.');return refresh()})
+    }).then(function(){toast((roleEl&&roleEl.value==='master'?'Master Agent ':'Agent ')+user+' created. Promo: '+(window.__ngPromo||''));return refresh()})
     .catch(function(e){toast(errText(e))});
   });
   capture($('depositForm'),'submit',function(){
@@ -196,14 +208,35 @@ if(ROLE==='admin'){
 /* ---------------- AGENT ---------------- */
 if(ROLE==='agent'){
   function refresh(){
-    return Promise.all([api('me'),api('agent_users'),api('agent_requests'),api('my_ledger')]).then(function(r){
+    return Promise.all([api('me'),api('agent_users'),api('agent_requests'),api('my_ledger'),api('agent_hierarchy')]).then(function(r){
       var st=window.NGAgent.state();
       st.agentBalance=r[0].user.balance; st.commissionWallet=r[0].user.commission_balance; st.commissionTotal=r[0].user.commission_balance;
-      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,name:u.username,username:u.username,passwordSet:true,balance:parseFloat(u.balance),status:u.is_blocked?'blocked':'active',joined:Date.parse(u.created_at)||Date.now()}});
+      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,name:u.username,username:u.username,agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),status:u.is_blocked?'blocked':'active',joined:Date.parse(u.created_at)||Date.now()}});
+      NG.user=r[0].user; st.team=r[4].team||[];
       st.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,userId:String(x.user_id),type:x.type,amount:parseFloat(x.amount),method:x.method+(x.trxid?' · '+x.trxid:''),status:x.status,time:Date.parse(x.created_at)||Date.now()}});
       st.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,title:l.kind+(l.ref?' — '+l.ref:''),amount:parseFloat(l.delta),time:Date.parse(l.created_at)||Date.now()}});
-      window.NGAgent.save(); window.NGAgent.renderAll();
+      window.NGAgent.save(); window.NGAgent.renderAll(); renderTeam();
     });
+  }
+  function esc2(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function renderTeam(){
+    var u=NG.user||{},st=window.NGAgent.state(),rates=u.rates||{deposit:5,withdraw:5};
+    var set=function(id,v){var e=$(id);if(e)e.textContent=v};
+    set('myPromoCode',u.promo_code||'—');set('myRoleLabel',u.role==='master'?'Master Agent':'Agent');
+    set('heroRate','Deposit '+rates.deposit+'% · Withdraw '+rates.withdraw+'%');
+    set('rateDep',rates.deposit+'%');set('rateWd',rates.withdraw+'%');
+    set('commRateCap','Deposit '+rates.deposit+'% / Withdraw '+rates.withdraw+'%');
+    var chip=document.querySelector('.agent-chip .who');if(chip)chip.textContent=u.username||'agent';
+    var chipR=document.querySelector('.agent-chip .role');if(chipR)chipR.textContent=(u.role==='master'?'Master Agent':'Agent')+' · Promo '+(u.promo_code||'—');
+    var ca=$('createAgentForm');if(ca)ca.style.display=u.role==='master'?'':'none';
+    var da=$('depositAgentForm');if(da)da.style.display=u.role==='master'?'':'none';
+    var sel=$('depSubAgent');if(sel)sel.innerHTML=(st.team||[]).filter(function(t){return t.role==='agent'&&t.parent_id===u.id}).map(function(t){return '<option value="'+t.id+'">'+esc2(t.username)+' — ৳'+t.balance+'</option>'}).join('')||'<option value="">No sub-agent</option>';
+    var list=$('teamList');if(!list)return;
+    list.innerHTML=(st.team&&st.team.length)?st.team.map(function(t){
+      return '<div class="user-row" style="margin-left:'+((t.depth-1)*18)+'px"><div class="avatar">'+(t.role==='master'?'👑':t.role==='agent'?'🤝':'👤')+'</div>'+
+      '<div class="row-main"><div class="row-title">'+esc2(t.username)+' <span class="pill pill-method">'+(t.role==='master'?'Master Agent':t.role)+'</span></div>'+
+      '<div class="row-sub">Under: '+esc2(t.parent||u.username||'—')+' · Balance ৳'+t.balance+(t.promo_code?' · Promo '+esc2(t.promo_code):'')+'</div></div></div>'}).join('')
+      :'<div class="empty">No team yet. Create users'+(u.role==='master'?' or agents':'')+' to build your hierarchy.</div>';
   }
   NG.refresh=refresh;
   function clearLocal(){try{var st=window.NGAgent.state();st.agentBalance=0;st.commissionWallet=0;st.commissionTotal=0;st.users=[];st.requests=[];st.ledger=[];st.commission=[];try{localStorage.removeItem('newJiliAgentBeta1_v2')}catch(e){}window.NGAgent.renderAll();}catch(e){}}
@@ -251,6 +284,21 @@ if(ROLE==='agent'){
     .then(function(){window.NGAgent.closeDeposit();toast('Deposit sent.');return refresh()})
     .catch(function(e){toast(errText(e),true)});
   });
+  capture($('createAgentForm'),'submit',function(){
+    var username=$('newAgentUsername').value.trim().toLowerCase().replace(/\s+/g,''),password=$('newAgentPassword').value.trim(),
+        first=Math.max(0,Math.floor(Number($('newAgentDeposit').value)||0));
+    api('agent_create_agent',{username:username,password:password}).then(function(j){
+      window.__ngPromo=j.promo_code;
+      if(first>0)return api('agent_deposit_agent',{agent_id:j.agent_id,amount:first});
+    }).then(function(){toast('Agent '+username+' created. Promo: '+(window.__ngPromo||''));return refresh()})
+    .catch(function(e){toast(errText(e),true)});
+  });
+  capture($('depositAgentForm'),'submit',function(){
+    var amt=Math.floor(Number($('depSubAmt').value)||0),aid=parseInt($('depSubAgent').value,10);
+    if(!aid||amt<=0){toast('Sub-agent ও amount বেছে নিন',true);return}
+    api('agent_deposit_agent',{agent_id:aid,amount:amt}).then(function(){toast('Deposit sent to agent.');return refresh()})
+    .catch(function(e){toast(errText(e),true)});
+  });
   document.addEventListener('click',function(e){
     var ap=e.target.closest&&e.target.closest('[data-approve]'), rj=e.target.closest&&e.target.closest('[data-reject]');
     if(!ap&&!rj)return;
@@ -259,7 +307,7 @@ if(ROLE==='agent'){
     .then(function(j){toast(ap?('Approved. Commission +৳'+(j.commission||0)):'Rejected.');return refresh()})
     .catch(function(err){toast(errText(err),true)});
   },true);
-  api('me').then(function(j){if(j.user.role==='agent'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
+  api('me').then(function(j){if(j.user.role==='agent'||j.user.role==='master'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
 }
 })();
 setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);

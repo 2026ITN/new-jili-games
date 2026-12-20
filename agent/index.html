@@ -902,8 +902,8 @@
   function refreshDepositQr(){
     var amt = Math.floor(Number($("depositAmount").value) || 0);
     var u = userById(String(($("depositUserId")||{}).value||"").replace(/\D/g,"").replace(/^0+/,""));
-    $("depositQr").innerHTML = qrSvg(depositMethod + (u?u.username:"") + amt, 104);
-    $("depositQrCap").textContent = depositMethod;
+    if($("depositQr"))$("depositQr").innerHTML = qrSvg(depositMethod + (u?u.username:"") + amt, 104);
+    if($("depositQrCap"))$("depositQrCap").textContent = depositMethod;
     $("depositSummary").innerHTML = amt > 0 && u
       ? "Scan the QR code to pay <b>" + fmt(amt) + "</b>. It is taken from your agent balance and added to <b>" + esc(u.username) + "</b>. You earn <b>" + fmt(amt*DEPOSIT_RATE) + " commission (10%)</b>."
       : "Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>5% commission</b>.";
@@ -931,7 +931,7 @@
     $("depositAmount").value = chip.dataset.amt;
     refreshDepositQr();
   });
-  $("methodBtns").addEventListener("click", function(e){
+  if($("methodBtns"))$("methodBtns").addEventListener("click", function(e){
     var btn = e.target.closest(".method-btn");
     if(!btn) return;
     depositMethod = btn.dataset.method;
@@ -1061,5 +1061,5 @@
   renderAll();
 })();
 </script>
-<script>window.NG_ROLE="agent";</script><script src="ng-connect.js?v=20261220h"></script></body>
+<script>window.NG_ROLE="agent";</script><script src="ng-connect.js?v=20261220i"></script></body>
 </html>

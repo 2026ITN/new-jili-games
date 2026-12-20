@@ -40,7 +40,7 @@ function transfer(fromId,toId,amount,type,note){
   log(type,fromId,toId,amount,note);
   return null;
 }
-/* restore persisted beta state (accounts, requests, ledger, settings, session) */
+/* restore persisted state (accounts, requests, ledger, settings, session) */
 try{
   var saved=JSON.parse(localStorage.getItem(LS_KEY)||"null");
   if(saved){ S.settings=saved.settings||null; seq=saved.seq||seq; }
@@ -193,7 +193,7 @@ var login=document.createElement("div"); login.className="pf-login"; login.id="p
 login.dataset.role="user";
 login.innerHTML=
  '<div class="pf-login-in" style="max-width:440px">'+
- '<div style="text-align:center;margin:18px 0 10px"><h1 class="cond" style="margin:0"><span class="ly">New JILI</span> Games</h1></div>'+
+ '<div style="text-align:center;margin:18px 0 10px"><h1 class="cond nj-brand nj-brand-lg" style="margin:0"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGL)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span><span class="nj-games">Games</span></span></h1></div>'+
  '<div style="text-align:center;margin:0 0 14px"><span class="lang-toggle" role="group" aria-label="Language"><button type="button" class="lang-en-btn on">EN</button><button type="button" class="lang-bn-btn">বাংলা</button></span></div>'+
  '<div class="pf-hero" aria-hidden="true"></div>'+
  '<div class="pf-login-card">'+
@@ -223,7 +223,7 @@ login.innerHTML=
  '<label>EMAIL</label><input type="email" class="pf-input" id="pfNewEmail" autocomplete="email" placeholder="your@email.com (OTP যাবে)">'+
  '<label>NEW PASSWORD</label><input type="password" class="pf-input" id="pfNewPass" aria-label="New password" autocomplete="new-password" placeholder="••••••••">'+
  '<label>CONFIRM PASSWORD</label><input type="password" class="pf-input" id="pfNewPass2" aria-label="Confirm password" autocomplete="new-password" placeholder="••••••••">'+
- '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent promo code (optional)"><p class="pf-promo-hint bn">Agent-এর promo code থাকলে এখানে দিন — account ওই agent-এর under-এ sync হবে।</p>'+
+ '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent username / promo code (optional)"><p class="pf-promo-hint">Enter the agent username as promo code — your account will sync under that agent.</p>'+
  '<div class="pf-err" id="pfCreateErr"></div>'+
  '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">📧 OTP পাঠিয়ে Create Account</button>'+
  '<div id="pfOtpWrap" hidden><label>EMAIL OTP CODE</label><input type="text" class="pf-input" id="pfOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">'+
@@ -684,7 +684,7 @@ if(S.settings){
   }
 }
 window.PF={state:S,loginAs:loginAs,switchAccount:switchAccount,renderAll:renderAll,save:save,showLoginPage:showLoginPage,applyHashRoute:applyHashRoute,refreshBalance:refreshBalance,goDeposit:goDeposit,goWithdraw:goWithdraw,submitWithdraw:submitWithdraw};
-/* restore previous beta session */
+/* restore previous session */
 var savedAcc=S.session?acc(S.session):null;
 if(savedAcc&&savedAcc.role==="user")loginAs(savedAcc);
 else{S.session=null;save()}

@@ -87,7 +87,7 @@ sheet.innerHTML='<div class="sheet-card" style="position:relative"><button class
  '<button class="sheet-play bn" id="sheetPlay">▶ Play</button></div>';
 document.body.appendChild(sheet);
 var load=document.createElement("div"); load.className="load-wrap"; load.id="gameLoad";
-load.innerHTML='<div class="load-coins" id="loadCoins"></div><div class="load-card"><div class="load-logo" id="loadLogo">New JILI<small>ORIGINAL GAMES</small></div>'+
+load.innerHTML='<div class="load-coins" id="loadCoins"></div><div class="load-card"><div class="load-logo nj-brand nj-brand-lg" id="loadLogo"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGS)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span></span><small>ORIGINAL GAMES</small></div>'+
  '<div class="load-promo"><span id="loadPromo">🔥 LIVE BETTING — Bet ৳10 to ৳20,000</span></div>'+
  '<div class="load-title bn" id="loadTitle">Game</div>'+
  '<div class="load-vol" id="loadVol">🌶️🌶️🌶️<small>VOLATILITY</small></div>'+

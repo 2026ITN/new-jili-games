@@ -7,7 +7,9 @@ async function hashPw(pw,salt=rand(16)){const k=await crypto.subtle.importKey('r
 async function verifyPw(pw,stored){if(!stored?.includes('$'))return false;return await hashPw(pw,stored.split('$')[0])===stored}
 const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const RATES={agent:{deposit:5,withdraw:5},master:{deposit:8,withdraw:6}};
-const pub=u=>({id:u.id,username:u.username,role:u.role,parent_id:u.parent_id||null,promo_code:u.promo_code||null,promo_agent_id:u.promo_agent_id||null,rates:RATES[u.role]||null,unique_id:'NG-'+String(u.id).padStart(6,'0'),balance:+u.balance,commission_balance:+u.commission_balance});
+const fmtUid=n=>n?String(n).padStart(5,'0'):null;
+const pub=u=>({id:u.id,uid:fmtUid(u.uid),uid_num:u.uid||null,username:u.username,role:u.role,parent_id:u.parent_id||null,promo_code:u.promo_code||null,promo_agent_id:u.promo_agent_id||null,rates:RATES[u.role]||null,unique_id:fmtUid(u.uid),balance:+u.balance,commission_balance:+u.commission_balance});
+const parseUid=v=>{const s=String(v??'').trim();return /^\d{1,15}$/.test(s)?parseInt(s,10):null};
 const promoFor=(username,id)=>String(username);const legacyPromoFor=(username,id)=>(String(username).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)||'NG')+'-'+String(id).padStart(6,'0');
 const amt=v=>{const a=Math.round(+v*100)/100;return a>0?a:null};
 const clean=(v,n=80)=>String(v||'').trim().slice(0,n);
@@ -48,6 +50,12 @@ async function ensure(DB){
  const cols=(await DB.prepare(`PRAGMA table_info(users)`).all()).results.map(c=>c.name);
  if(!cols.includes('promo_code'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_code TEXT`).run();
  if(!cols.includes('promo_agent_id'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_agent_id INTEGER`).run();
+ if(!cols.includes('uid'))await DB.prepare(`ALTER TABLE users ADD COLUMN uid INTEGER`).run();
+ await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_uid ON users(uid) WHERE uid IS NOT NULL`).run();
+ const noUid=(await DB.prepare(`SELECT id FROM users WHERE role<>'admin' AND uid IS NULL ORDER BY id`).all()).results;
+ if(noUid.length){let next=((await DB.prepare(`SELECT COALESCE(MAX(uid),0) m FROM users`).first()).m)||0;
+  for(const r of noUid)await DB.prepare(`UPDATE users SET uid=? WHERE id=? AND uid IS NULL`).bind(++next,r.id).run();}
+ await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ledger_topup_idem ON ledger(user_id,kind,ref) WHERE kind IN('topup_to_user','admin_topup') AND ref LIKE 'topup:%'`).run();
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_promo ON users(promo_code) WHERE promo_code IS NOT NULL`).run();
  const noPromo=(await DB.prepare(`SELECT id,username,promo_code FROM users WHERE role IN('agent','master') AND (promo_code IS NULL OR promo_code='' OR promo_code<>username)`).all()).results;
  for(const a of noPromo)await DB.prepare(`UPDATE users SET promo_code=? WHERE id=?`).bind(promoFor(a.username,a.id),a.id).run();
@@ -87,7 +95,7 @@ async function createAccount(DB,username,password,role,parent,promoAgent=null){
  if(!/^[A-Za-z0-9_.-]{3,60}$/.test(username))throw['bad_username',422];
  if(String(password||'').length<6)throw['password_too_short',422];
  if(await DB.prepare(`SELECT id FROM users WHERE username=?`).bind(username).first())throw['username_taken',409];
- const r=await DB.prepare(`INSERT INTO users(username,password_hash,role,parent_id,promo_agent_id) VALUES(?,?,?,?,?)`).bind(username,await hashPw(password),role,parent,promoAgent).run();
+ const r=await DB.prepare(`INSERT INTO users(username,password_hash,role,parent_id,promo_agent_id,uid) VALUES(?,?,?,?,?,(SELECT COALESCE(MAX(uid),0)+1 FROM users))`).bind(username,await hashPw(password),role,parent,promoAgent).run();
  const id=r.meta.last_row_id;
  if(role==='agent'||role==='master')await DB.prepare(`UPDATE users SET promo_code=? WHERE id=?`).bind(promoFor(username,id),id).run();
  return id;
@@ -121,7 +129,7 @@ export async function onRequest({request,env}){
      return J({ok:true},200,{'Set-Cookie':'ngsess=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'});}
    case 'me':{const u=await need();return J({ok:true,user:pub(u),settings:{house_edge:+await setting(DB,'house_edge','5'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5')}});}
    case 'agents_list':{await need('user');const q='%'+String(url.searchParams.get('q')||inp.q||'').trim()+'%';
-     const{results}=await DB.prepare(`SELECT id,username,role,promo_code FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (username LIKE ? OR promo_code LIKE ?) ORDER BY role DESC,username`).bind(q,q).all();return J({ok:true,agents:results});}
+     const{results}=await DB.prepare(`SELECT id,uid,username,role,promo_code FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (username LIKE ? OR promo_code LIKE ?) ORDER BY role DESC,username`).bind(q,q).all();return J({ok:true,agents:results});}
    case 'user_request':{csrf();const u=await need('user');const type=inp.type==='withdraw'?'withdraw':'deposit';const a=amt(inp.amount);if(!a)return err('bad_amount');
      const agentId=+inp.agent_id||u.parent_id||0;if(!agentId)return err('choose_agent');
      if(!await DB.prepare(`SELECT id FROM users WHERE id=? AND role IN('agent','master') AND is_blocked=0`).bind(agentId).first())return err('choose_agent');
@@ -141,12 +149,12 @@ export async function onRequest({request,env}){
      if(type==='withdraw'){if(!await adjust(DB,u.id,-a,'withdraw_hold','req:'+rid+':'+method,agentId,rid)){await DB.prepare(`DELETE FROM requests WHERE id=?`).bind(rid).run();return err('insufficient_balance')}}
      else await adjust(DB,u.id,0,'deposit_request','req:'+rid+':'+trxid+':sender:'+sender,agentId,rid);
      return J({ok:true,request_id:rid,status:'pending',method,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
-   case 'my_requests':{const u=await need();const{results}=await DB.prepare(`SELECT * FROM requests WHERE user_id=? ORDER BY id DESC LIMIT 100`).bind(u.id).all();return J({ok:true,requests:results});}
+   case 'my_requests':{const u=await need();const{results}=await DB.prepare(`SELECT r.*,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.user_id=? ORDER BY r.id DESC LIMIT 100`).bind(u.id).all();return J({ok:true,requests:results});}
    case 'my_ledger':{const u=await need();const{results}=await DB.prepare(`SELECT l.*,c.username AS counterparty FROM ledger l LEFT JOIN users c ON c.id=l.counterparty_id WHERE l.user_id=? ORDER BY l.id DESC LIMIT 300`).bind(u.id).all();return J({ok:true,ledger:results});}
    case 'sync':{const u=await need();
      const reqWhere=u.role==='admin'?`1=1`:u.role==='user'?`r.user_id=${u.id}`:`r.agent_id=${u.id} OR r.user_id=${u.id}`;
      const ledWhere=u.role==='admin'?`1=1`:`l.user_id=${u.id}`;
-     const reqs=(await DB.prepare(`SELECT r.*,u.username,a.username AS agent_username FROM requests r JOIN users u ON u.id=r.user_id LEFT JOIN users a ON a.id=r.agent_id WHERE ${reqWhere} ORDER BY r.id DESC LIMIT 200`).all()).results;
+     const reqs=(await DB.prepare(`SELECT r.*,u.username,u.uid AS user_uid,a.username AS agent_username,a.uid AS agent_uid FROM requests r JOIN users u ON u.id=r.user_id LEFT JOIN users a ON a.id=r.agent_id WHERE ${reqWhere} ORDER BY r.id DESC LIMIT 200`).all()).results;
      const led=(await DB.prepare(`SELECT l.*,u.username,c.username AS counterparty FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id WHERE ${ledWhere} ORDER BY l.id DESC LIMIT 300`).all()).results;
      const sig=[u.balance,u.commission_balance,led[0]?.id||0,reqs.map(r=>r.id+':'+r.status).join(',')].join('|');
      return J({ok:true,user:pub(u),requests:reqs,ledger:led,sync:sig,server_time:new Date().toISOString()});}
@@ -162,13 +170,14 @@ export async function onRequest({request,env}){
    case 'agent_create_user':{csrf();const a=await need('agent','master');
      let promoAgent=a.id;if(inp.promo_code){const pa=await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (UPPER(username)=UPPER(?) OR UPPER(promo_code)=UPPER(?))`).bind(String(inp.promo_code).trim()).first();if(!pa)return err('promo_not_found');promoAgent=pa.id}
      const id=await createAccount(DB,inp.username,inp.password,'user',a.id,promoAgent);
-     return J({ok:true,user_id:id,unique_id:'NG-'+String(id).padStart(6,'0')});}
+     const row=await DB.prepare(`SELECT uid FROM users WHERE id=?`).bind(id).first();
+     return J({ok:true,user_id:id,uid:fmtUid(row.uid),unique_id:fmtUid(row.uid)});}
    case 'agent_create_agent':{csrf();const a=await need('master');const id=await createAccount(DB,inp.username,inp.password,'agent',a.id);
-     const row=await DB.prepare(`SELECT promo_code FROM users WHERE id=?`).bind(id).first();
-     return J({ok:true,agent_id:id,unique_id:'NG-'+String(id).padStart(6,'0'),promo_code:row.promo_code});}
+     const row=await DB.prepare(`SELECT uid,promo_code FROM users WHERE id=?`).bind(id).first();
+     return J({ok:true,agent_id:id,uid:fmtUid(row.uid),unique_id:fmtUid(row.uid),promo_code:row.promo_code});}
    case 'agent_hierarchy':{const a=await need('agent','master');
      const{results}=await DB.prepare(`WITH RECURSIVE tree(id,depth) AS(SELECT id,1 FROM users WHERE parent_id=? UNION ALL SELECT u.id,t.depth+1 FROM users u JOIN tree t ON u.parent_id=t.id)
-       SELECT u.id,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.is_blocked,u.created_at,t.depth FROM tree t JOIN users u ON u.id=t.id LEFT JOIN users p ON p.id=u.parent_id ORDER BY t.depth,u.role DESC,u.username`).bind(a.id).all();
+       SELECT u.id,u.uid,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.is_blocked,u.created_at,t.depth FROM tree t JOIN users u ON u.id=t.id LEFT JOIN users p ON p.id=u.parent_id ORDER BY t.depth,u.role DESC,u.username`).bind(a.id).all();
      return J({ok:true,me:pub(a),team:results});}
    case 'agent_deposit_agent':{csrf();const a=await need('master');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
      const target=await DB.prepare(`SELECT id,username FROM users WHERE id=? AND role='agent' AND parent_id=?`).bind(+inp.agent_id,a.id).first();if(!target)return err('agent_not_found',404);
@@ -177,8 +186,8 @@ export async function onRequest({request,env}){
      return J({ok:true,username:target.username});}
    case 'agent_users':{const a=await need('agent','master');
      const{results}=await DB.prepare(`WITH RECURSIVE tree(id) AS(SELECT id FROM users WHERE parent_id=? UNION ALL SELECT u.id FROM users u JOIN tree t ON u.parent_id=t.id)
-       SELECT u.id,u.username,u.balance,u.is_blocked,u.created_at,u.parent_id,p.username AS agent FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role='user' AND u.id IN(SELECT id FROM tree) ORDER BY u.id DESC`).bind(a.id).all();return J({ok:true,users:results});}
-   case 'agent_requests':{const a=await need('agent','master');const{results}=await DB.prepare(`SELECT r.*,u.username FROM requests r JOIN users u ON u.id=r.user_id WHERE r.agent_id=? ORDER BY r.id DESC LIMIT 200`).bind(a.id).all();return J({ok:true,requests:results});}
+       SELECT u.id,u.uid,u.username,u.balance,u.is_blocked,u.created_at,u.parent_id,p.username AS agent FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role='user' AND u.id IN(SELECT id FROM tree) ORDER BY u.id DESC`).bind(a.id).all();return J({ok:true,users:results});}
+   case 'agent_requests':{const a=await need('agent','master');const{results}=await DB.prepare(`SELECT r.*,u.username,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.agent_id=? ORDER BY r.id DESC LIMIT 200`).bind(a.id).all();return J({ok:true,requests:results});}
    case 'agent_decide':{csrf();const a=await need('agent','master');const r=await DB.prepare(`SELECT * FROM requests WHERE id=? AND agent_id=? AND status='pending'`).bind(+inp.request_id,a.id).first();
      if(!r)return err('request_not_found',404);const approve=!!inp.approve,aAmt=+r.amount;
      let commission=0;
@@ -192,12 +201,32 @@ export async function onRequest({request,env}){
      else if(!approve)await adjust(DB,r.user_id,0,'deposit_rejected','req:'+r.id,a.id,r.id);
      if(approve)commission=await creditCommission(DB,a,aAmt,r.type,'req:'+r.id);
      return J({ok:true,status:approve?'approved':'rejected',commission:approve?commission:0,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});}
+   case 'uid_lookup':{await need('agent','master','admin');const n=parseUid(inp.uid??inp.unique_id);if(!n)return err('bad_uid');
+     const t=await DB.prepare(`SELECT uid,username,is_blocked FROM users WHERE uid=? AND role='user'`).bind(n).first();
+     if(!t)return err('user_not_found',404);
+     return J({ok:true,uid:fmtUid(t.uid),username:t.username,blocked:!!t.is_blocked});}
+   case 'topup_by_uid':{csrf();const a=await need('agent','master','admin');const aAmt=amt(inp.amount);
+     if(!aAmt)return err('bad_amount');if(aAmt>1000000)return err('amount_too_large');
+     const n=parseUid(inp.uid??inp.unique_id);if(!n)return err('bad_uid');
+     const idem=clean(inp.idem,80);if(idem&&!/^[A-Za-z0-9_-]{8,80}$/.test(idem))return err('bad_idem');
+     const t=await DB.prepare(`SELECT * FROM users WHERE uid=? AND role='user'`).bind(n).first();
+     if(!t)return err('user_not_found',404);if(t.is_blocked)return err('user_blocked',403);if(t.id===a.id)return err('bad_uid');
+     const ref=idem?'topup:'+idem:'uid:'+fmtUid(t.uid);
+     if(idem&&await DB.prepare(`SELECT id FROM ledger WHERE user_id=? AND kind IN('topup_to_user','admin_topup') AND ref=?`).bind(a.id,ref).first())
+       return J({ok:true,duplicate:true,uid:fmtUid(t.uid),username:t.username,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});
+     if(a.role==='admin'){await adjust(DB,t.id,aAmt,'topup',ref,a.id);
+       await adjust(DB,a.id,0,'admin_topup',ref,t.id);}
+     else{if(a.balance<aAmt)return err('insufficient_balance');
+       if(!await transfer(DB,a.id,t.id,aAmt,'topup_to_user','topup',ref))return err('insufficient_balance');}
+     return J({ok:true,uid:fmtUid(t.uid),username:t.username,amount:aAmt,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});}
    case 'agent_deposit_user':{csrf();const a=await need('agent','master');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
-     const uid=parseInt(String(inp.unique_id||inp.user_id||'').replace(/\D/g,''),10);if(!uid)return err('bad_unique_id');
-     if(!await DB.prepare(`SELECT id FROM users WHERE id=? AND role='user'`).bind(uid).first())return err('user_not_found',404);
+     let t=null;const n=parseUid(inp.uid??inp.unique_id);
+     if(n)t=await DB.prepare(`SELECT id,uid,username FROM users WHERE uid=? AND role='user'`).bind(n).first();
+     else if(+inp.user_id)t=await DB.prepare(`SELECT id,uid,username FROM users WHERE id=? AND role='user'`).bind(+inp.user_id).first();
+     if(!t)return err(n||inp.user_id?'user_not_found':'bad_uid',n||inp.user_id?404:422);
      if(a.balance<aAmt)return err('insufficient_balance');
-     if(!await transfer(DB,a.id,uid,aAmt,'deposit_to_user','deposit'))return err('insufficient_balance');
-     return J({ok:true,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});}
+     if(!await transfer(DB,a.id,t.id,aAmt,'topup_to_user','topup','uid:'+fmtUid(t.uid)))return err('insufficient_balance');
+     return J({ok:true,uid:fmtUid(t.uid),username:t.username,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});}
    case 'agent_block':{csrf();const a=await need('agent','master');if(!(await descendants(DB,a.id)).includes(+inp.user_id))return err('forbidden',403);
      await DB.prepare(`UPDATE users SET is_blocked=? WHERE id=? AND role<>'admin'`).bind(inp.blocked?1:0,+inp.user_id).run();return J({ok:true,blocked:!!inp.blocked});}
    case 'agent_delete_user':{csrf();const a=await need('agent','master');const uid=+inp.user_id;
@@ -213,24 +242,27 @@ export async function onRequest({request,env}){
    case 'admin_create_agent':{csrf();await need('admin');const role=inp.role==='master'?'master':'agent';let parent=null;
      if(role==='agent'&&inp.parent_id){const m=await DB.prepare(`SELECT id FROM users WHERE id=? AND role='master'`).bind(+inp.parent_id).first();if(!m)return err('master_not_found',404);parent=m.id}
      const id=await createAccount(DB,inp.username,inp.password,role,parent);
-     const row=await DB.prepare(`SELECT promo_code FROM users WHERE id=?`).bind(id).first();
-     return J({ok:true,agent_id:id,role,parent_id:parent,unique_id:'NG-'+String(id).padStart(6,'0'),promo_code:row.promo_code});}
+     const row=await DB.prepare(`SELECT uid,promo_code FROM users WHERE id=?`).bind(id).first();
+     return J({ok:true,agent_id:id,role,parent_id:parent,uid:fmtUid(row.uid),unique_id:fmtUid(row.uid),promo_code:row.promo_code});}
    case 'admin_agents':{await need('admin');
-     const{results}=await DB.prepare(`SELECT u.id,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.is_blocked,u.created_at,
+     const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.is_blocked,u.created_at,
        (SELECT COUNT(*) FROM users c WHERE c.parent_id=u.id AND c.role='agent') AS sub_agents,(SELECT COUNT(*) FROM users c WHERE c.parent_id=u.id AND c.role='user') AS direct_users
        FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role IN('agent','master') ORDER BY u.role DESC,u.id DESC`).all();return J({ok:true,agents:results});}
    case 'admin_hierarchy':{await need('admin');
-     const{results}=await DB.prepare(`SELECT u.id,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.promo_agent_id,pa.username AS promo_agent,u.is_blocked,u.created_at FROM users u LEFT JOIN users p ON p.id=u.parent_id LEFT JOIN users pa ON pa.id=u.promo_agent_id WHERE u.role<>'admin' ORDER BY COALESCE(u.parent_id,0),u.role DESC,u.username`).all();
+     const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.promo_agent_id,pa.username AS promo_agent,u.is_blocked,u.created_at FROM users u LEFT JOIN users p ON p.id=u.parent_id LEFT JOIN users pa ON pa.id=u.promo_agent_id WHERE u.role<>'admin' ORDER BY COALESCE(u.parent_id,0),u.role DESC,u.username`).all();
      return J({ok:true,team:results});}
-   case 'admin_users':{await need('admin');const{results}=await DB.prepare(`SELECT u.id,u.username,u.role,u.parent_id,u.balance,u.commission_balance,u.promo_code,u.promo_agent_id,u.is_blocked,u.created_at,p.username AS agent,pa.username AS promo_agent FROM users u LEFT JOIN users p ON p.id=u.parent_id LEFT JOIN users pa ON pa.id=u.promo_agent_id ORDER BY u.id DESC LIMIT 500`).all();return J({ok:true,users:results});}
+   case 'admin_users':{await need('admin');const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.parent_id,u.balance,u.commission_balance,u.promo_code,u.promo_agent_id,u.is_blocked,u.created_at,p.username AS agent,pa.username AS promo_agent FROM users u LEFT JOIN users p ON p.id=u.parent_id LEFT JOIN users pa ON pa.id=u.promo_agent_id ORDER BY u.id DESC LIMIT 500`).all();return J({ok:true,users:results});}
    case 'admin_deposit_agent':{csrf();await need('admin');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
      if(!await DB.prepare(`SELECT id FROM users WHERE id=? AND role IN('agent','master')`).bind(+inp.agent_id).first())return err('agent_not_found',404);
      await adjust(DB,+inp.agent_id,aAmt,'admin_deposit','admin',null);return J({ok:true});}
-   case 'admin_deposit_user':{csrf();await need('admin');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
-     const uid=+inp.user_id||parseInt(String(inp.unique_id||'').replace(/\D/g,''),10);
-     const row=await DB.prepare(`SELECT id,username FROM users WHERE id=? AND role='user'`).bind(uid).first();if(!row)return err('user_not_found',404);
-     await adjust(DB,uid,aAmt,'deposit','admin_direct');return J({ok:true,username:row.username});}
-   case 'admin_requests':{await need('admin');const{results}=await DB.prepare(`SELECT r.*,u.username FROM requests r JOIN users u ON u.id=r.user_id WHERE r.agent_id IS NULL ORDER BY r.id DESC LIMIT 200`).all();return J({ok:true,requests:results});}
+   case 'admin_deposit_user':{csrf();const ad=await need('admin');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
+     const n=parseUid(inp.uid??inp.unique_id);
+     const row=n?await DB.prepare(`SELECT id,uid,username FROM users WHERE uid=? AND role='user'`).bind(n).first()
+       :(+inp.user_id?await DB.prepare(`SELECT id,uid,username FROM users WHERE id=? AND role='user'`).bind(+inp.user_id).first():null);
+     if(!row)return err('user_not_found',404);
+     await adjust(DB,row.id,aAmt,'topup','uid:'+fmtUid(row.uid),ad.id);
+     return J({ok:true,uid:fmtUid(row.uid),username:row.username});}
+   case 'admin_requests':{await need('admin');const{results}=await DB.prepare(`SELECT r.*,u.username,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.agent_id IS NULL ORDER BY r.id DESC LIMIT 200`).all();return J({ok:true,requests:results});}
    case 'admin_decide':{csrf();await need('admin');const r=await DB.prepare(`SELECT * FROM requests WHERE id=? AND agent_id IS NULL AND status='pending'`).bind(+inp.request_id).first();
      if(!r)return err('request_not_found',404);const approve=!!inp.approve;
      if(!await claim(DB,r.id,approve?'approved':'rejected'))return err('request_not_found',404);

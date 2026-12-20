@@ -42,7 +42,7 @@ async function ensure(DB){
   DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER,csrf TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS bets(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,game TEXT NOT NULL,stake REAL NOT NULL,payout REAL,status TEXT NOT NULL DEFAULT 'open',client_ref TEXT,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,settled_at INTEGER)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sms_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_hash TEXT UNIQUE,trxid TEXT,method TEXT,amount REAL,sender TEXT,request_id INTEGER,result TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
-  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('legacy_game_result','1')`)
+  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('upd_games_min',''),('upd_games_latest',''),('upd_games_changelog_en',''),('upd_games_changelog_bn',''),('upd_games_force','0'),('upd_games_url',''),('upd_agent_min',''),('upd_agent_latest',''),('upd_agent_changelog_en',''),('upd_agent_changelog_bn',''),('upd_agent_force','0'),('upd_agent_url',''),('upd_admin_min',''),('upd_admin_latest',''),('upd_admin_changelog_en',''),('upd_admin_changelog_bn',''),('upd_admin_force','0'),('upd_admin_url',''),('upd_pay_min',''),('upd_pay_latest',''),('upd_pay_changelog_en',''),('upd_pay_changelog_bn',''),('upd_pay_force','0'),('upd_pay_url',''),('legacy_game_result','1')`)
  ]);
  const lcols=(await DB.prepare(`PRAGMA table_info(ledger)`).all()).results.map(c=>c.name);
  if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
@@ -67,10 +67,19 @@ async function ensure(DB){
  if(!admin)await DB.prepare(`INSERT INTO users(username,password_hash,role) VALUES('admin',?,'admin')`).bind(await hashPw('admin123')).run();
 }
 async function setting(DB,k,d=''){const r=await DB.prepare(`SELECT v FROM settings WHERE k=?`).bind(k).first();return r?r.v:d}
+const APP_KEYS=['games','agent','admin','pay'];
+const VER_RE=/^[0-9]+(\.[0-9]+){0,3}$/;
+function verCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<4;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0}
 async function remoteConfig(DB){const g=async(k,d='')=>await setting(DB,k,d);const b=async(k,d='1')=>(await g(k,d))==='1';
+ const apps={};
+ for(const a of APP_KEYS)apps[a]={min_version:await g(`upd_${a}_min`),latest_version:await g(`upd_${a}_latest`),
+  changelog_en:await g(`upd_${a}_changelog_en`),changelog_bn:await g(`upd_${a}_changelog_bn`),
+  force:await b(`upd_${a}_force`,'0'),download_url:await g(`upd_${a}_url`)};
  return{banner_en:await g('remote_banner_en'),banner_bn:await g('remote_banner_bn'),notice_en:await g('remote_notice_en'),notice_bn:await g('remote_notice_bn'),
  maintenance:await b('maintenance','0'),maintenance_msg_en:await g('maintenance_msg_en'),maintenance_msg_bn:await g('maintenance_msg_bn'),
  features:{ads:await b('feat_ads'),deposit:await b('feat_deposit'),withdraw:await b('feat_withdraw'),registration:await b('feat_registration')},
+ apps,
+ /* Legacy single-version fields: only old installed apps (pre per-app) read these. */
  min_app_version:await g('min_app_version'),force_update_url:await g('force_update_url')};}
 const r2=v=>Math.round(v*100)/100;
 function logStmt(DB,uid,delta,kind,ref='',cp=null,req=null,wallet='balance'){
@@ -328,7 +337,25 @@ async function handle({request,env}){
        for(const k of['remote_banner_en','remote_banner_bn','remote_notice_en','remote_notice_bn','maintenance_msg_en','maintenance_msg_bn'])if(inp[k]!==undefined)await put(k,clean(inp[k],300));
        for(const k of['maintenance','feat_ads','feat_deposit','feat_withdraw','feat_registration'])if(inp[k]!==undefined)await put(k,inp[k]?'1':'0');
        if(inp.min_app_version!==undefined){const v=clean(inp.min_app_version,20);if(v&&!/^[0-9]+(\.[0-9]+){0,3}$/.test(v))return err('bad_version');await put('min_app_version',v);}
-       if(inp.force_update_url!==undefined){const v=clean(inp.force_update_url,300);if(v&&!/^https:\/\//.test(v))return err('bad_url');await put('force_update_url',v);}}
+       if(inp.force_update_url!==undefined){const v=clean(inp.force_update_url,300);if(v&&!/^https:\/\//.test(v))return err('bad_url');await put('force_update_url',v);}
+      if(inp.apps&&typeof inp.apps==='object'){
+        /* Validate everything first so a bad field never half-saves. */
+        const staged=[];
+        for(const a of APP_KEYS){const c=inp.apps[a];if(!c||typeof c!=='object')continue;
+          const cur={min:await setting(DB,`upd_${a}_min`),latest:await setting(DB,`upd_${a}_latest`)};
+          const next={min:cur.min,latest:cur.latest};
+          for(const f of['min_version','latest_version']){if(c[f]!==undefined){const v=clean(c[f],20);
+            if(v&&!VER_RE.test(v))return err('bad_version');next[f==='min_version'?'min':'latest']=v;
+            staged.push([`upd_${a}_${f==='min_version'?'min':'latest'}`,v]);}}
+          if(next.min&&next.latest&&verCmp(next.latest,next.min)<0)return err('latest_below_min');
+          if(c.download_url!==undefined){const v=clean(c.download_url,500);
+            if(v&&!/^https:\/\/[^\s]+$/.test(v))return err('bad_url');staged.push([`upd_${a}_url`,v]);}
+          if(c.force!==undefined)staged.push([`upd_${a}_force`,c.force?'1':'0']);
+          for(const f of['changelog_en','changelog_bn'])if(c[f]!==undefined)
+            staged.push([`upd_${a}_${f}`,String(c[f]||'').replace(/\r\n?/g,'\n').trim().slice(0,1000)]);
+        }
+        for(const[k,v]of staged)await put(k,v);
+      }}
      return J({ok:true,settings:{house_edge:+await setting(DB,'house_edge','5'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!=='',remote:await remoteConfig(DB)}});}
    case 'admin_block':{csrf();const ad=await need('admin');if(+inp.user_id===ad.id)return err('cannot_block_self');
      await DB.prepare(`UPDATE users SET is_blocked=? WHERE id=? AND role<>'admin'`).bind(inp.blocked?1:0,+inp.user_id).run();return J({ok:true,blocked:!!inp.blocked});}

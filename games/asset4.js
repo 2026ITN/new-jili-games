@@ -844,6 +844,7 @@ function updatePanelBtns(){
   });
 }
 panels.forEach(function(p){
+  if(p.toggle&&!p.toggle.querySelector(".toggle-knob")){var kb=document.createElement("span");kb.className="toggle-knob";p.toggle.appendChild(kb);}
   p.btn.addEventListener("click",function(){
     if(cState==="waiting"&&!p.bet) placePanelBet(p,false);
     else if(cState==="flying") cashOutPanel(p,false);
@@ -866,7 +867,7 @@ panels.forEach(function(p,idx){
   var lbl=p.auto.previousElementSibling;
   if(lbl&&lbl.tagName==="LABEL")lbl.style.display="none";
   var row=document.createElement("div"); row.className="switch-row auto-cash-row";
-  row.innerHTML='<span data-en="Auto cash-out" data-bn="অটো ক্যাশ-আউট">'+(bn?"অটো ক্যাশ-আউট":"Auto cash-out")+'</span><button type="button" class="toggle" aria-label="Toggle auto cash-out '+(idx+1)+'"></button>';
+  row.innerHTML='<span data-en="Auto cash-out" data-bn="অটো ক্যাশ-আউট">'+(bn?"অটো ক্যাশ-আউট":"Auto cash-out")+'</span><button type="button" class="toggle" aria-label="Toggle auto cash-out '+(idx+1)+'"><span class="toggle-knob"></span></button>';
   p.auto.parentNode.insertBefore(row,p.auto);
   var ct=row.querySelector(".toggle");
   var presets=document.createElement("div"); presets.className="odds-presets";

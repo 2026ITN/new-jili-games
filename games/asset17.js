@@ -319,7 +319,7 @@ function renderProfile(){
   var loggedIn=!!(m&&m.role==="user");
   $("profName").textContent=loggedIn?m.username:"Guest";
   $("profAvatar").textContent=loggedIn?"👤":"👤";
-  $("profSub").textContent=loggedIn?("Unique ID: "+(m.uniqueId||(m.ngId?"NG-"+String(m.ngId).padStart(6,"0"):"—"))):"লগইন করা নেই";
+  $("profSub").textContent=loggedIn?("UID: "+(m.uid||m.uniqueId||"—")):"লগইন করা নেই";
   $("profBal").textContent=loggedIn?money(PX.getBalance()):"৳0.00";
   $("profWager").textContent=loggedIn?(money(m.wagered)+" / "+money(m.returned)):"—";
   $("profPend").textContent=loggedIn?S.requests.filter(function(r){return r.from===m.id&&r.status==="pending"}).length:"—";

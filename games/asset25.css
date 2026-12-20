@@ -596,3 +596,10 @@ body.px-in-game .action-btn,body.px-in-game .bet-opt,body.px-in-game .spot{min-h
   body.px-in-game .betpanel{padding:11px 9px 13px!important}
   .gc-name{font-size:12.5px!important}
 }
+
+/* menu popup fixed to body: always visible under ☰, never clipped */
+.px-menu-pop{position:fixed!important;z-index:9999!important;width:224px;max-width:calc(100vw - 16px)}
+.px-menu-pop:not(.open){display:none!important}
+.px-menu-pop.open{display:block!important}
+.px-menu-row{min-height:52px!important;touch-action:manipulation}
+.px-menu{position:relative;z-index:90;touch-action:manipulation}

@@ -165,19 +165,35 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
    '</div>';
   head.appendChild(tools);
   var menuBtn=tools.querySelector(".px-menu");
-  menuBtn.addEventListener("click",function(ev){ev.stopPropagation();syncMenuRows();var open=tools.classList.toggle("open");menuBtn.setAttribute("aria-expanded",open?"true":"false");});
-  tools.querySelector(".px-menu-pop").addEventListener("click",function(ev){ev.stopPropagation();});
-  document.addEventListener("click",function(){tools.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");});
-  tools.querySelector(".px-menu-music").addEventListener("click",function(){toggleMusic();syncMenuRows();});
-  tools.querySelector(".px-menu-sound").addEventListener("click",function(){toggleSound();syncMenuRows();});
-  tools.querySelector(".px-menu-full").addEventListener("click",function(){
-    tools.classList.remove("open");
+  var pop=tools.querySelector(".px-menu-pop");
+  document.body.appendChild(pop); /* fixed popup: never clipped by view/game-head overflow */
+  function closePop(){pop.classList.remove("open");tools.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");}
+  menuBtn.addEventListener("click",function(ev){
+    ev.stopPropagation();ev.preventDefault();syncMenuRows();
+    var was=pop.classList.contains("open");
+    document.querySelectorAll(".px-menu-pop.open").forEach(function(x){x.classList.remove("open")});
+    document.querySelectorAll(".px-head-tools.open").forEach(function(x){x.classList.remove("open")});
+    if(was){menuBtn.setAttribute("aria-expanded","false");return;}
+    var r=menuBtn.getBoundingClientRect();
+    pop.style.top=Math.round(r.bottom+6)+"px";
+    pop.style.right=Math.max(8,Math.round(window.innerWidth-r.right))+"px";
+    pop.style.left="auto";
+    pop.classList.add("open");tools.classList.add("open");
+    menuBtn.setAttribute("aria-expanded","true");
+  });
+  pop.addEventListener("click",function(ev){ev.stopPropagation();});
+  document.addEventListener("click",closePop);
+  window.addEventListener("resize",closePop);
+  pop.querySelector(".px-menu-music").addEventListener("click",function(){toggleMusic();syncMenuRows();});
+  pop.querySelector(".px-menu-sound").addEventListener("click",function(){toggleSound();syncMenuRows();});
+  pop.querySelector(".px-menu-full").addEventListener("click",function(){
+    closePop();
     try{
       if(document.fullscreenElement) document.exitFullscreen();
       else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
     }catch(e){}
   });
-  tools.querySelector(".px-menu-info").addEventListener("click",function(){ tools.classList.remove("open"); openInfo(engine); });
+  pop.querySelector(".px-menu-info").addEventListener("click",function(){ closePop(); openInfo(engine); });
   var hist=document.createElement("div"); hist.className="px-history"; hist.id="pxHist-"+engine;
   hist.innerHTML='';
   head.parentNode.insertBefore(hist,head.nextSibling);
@@ -207,7 +223,7 @@ function toggleSound(){
   window.__pxMuted=!window.__pxMuted;try{localStorage.setItem("ng_sound",window.__pxMuted?"off":"on");}catch(e){}
   document.querySelectorAll(".px-sound").forEach(function(b){ b.textContent=window.__pxMuted?"🔇":"🔊"; });
   var sb=$("pxSoundBtn"); if(sb) sb.textContent=window.__pxMuted?"🔇 Sound OFF":"🔊 Sound ON";
-  if(window.__bgmRefresh)window.__bgmRefresh();
+  if(window.__pxMuted&&window.__sfxStopLoops)window.__sfxStopLoops();
   if(!window.__pxMuted) tone(880,.12,"triangle");
   PX.toast(window.__pxMuted?"🔇 Sound muted":"🔊 Sound on");
 }

@@ -214,7 +214,7 @@ function sfx(game,event,opt){
     if(event==="lose"){ sfxThud(t); return; }
   }
   /* generic fallback, still event-shaped */
-  if(event==="win"||event==="cashout"){ sfxCoin(t,6); return; }
+  if(event==="win"||event==="cashout"){ [523,659,784,1047].forEach(function(f,i){sfxOsc("triangle",f,f,t+i*0.09,0.34,0.05)}); sfxCoin(t+0.3,6); return; }
   if(event==="lose"){ sfxThud(t); return; }
   sfxTick(t,2100);
 }
@@ -240,13 +240,13 @@ function beep(freq,dur,type){
    you switch games, and obeys the 🔊 sound toggle plus its own 🎵 toggle. */
 function mf(m){return 440*Math.pow(2,(m-69)/12)}
 var BGM_THEMES={
- lobby:   {bpm:92, vol:.50,wave:"triangle",padVol:.018,arp:[0,1,2,3,2,1],arpEvery:2,arpVol:.026,bass:[0,8],bassVol:.06,mel:[4,-1,5,-1,6,-1,5,-1],melVol:.030,
+ lobby:   {bpm:84, vol:.42,wave:"triangle",padVol:.018,arp:[0,1,2,3,2,1],arpEvery:2,arpVol:.026,bass:[0,8],bassVol:.06,mel:[4,-1,5,-1,6,-1,5,-1],melVol:.030,
            chords:[[48,52,55,59],[45,48,52,55],[41,45,48,52],[43,47,50,52]]},
- crash:   {bpm:116,vol:.85,wave:"sawtooth",padVol:.011,arp:[0,1,2,3,4,3,2,1],arpEvery:1,arpVol:.030,bass:[0,2,4,6,8,10,12,14],bassOct:[4,12],bassVol:.10,bassWave:"triangle",kick:[0,4,8,12],kickVol:.10,hatEvery:2,hatOff:1,hatVol:.016,mel:[6,-1,5,4,-1,4,5,-1],melVol:.045,melWave:"triangle",
+ crash:   {bpm:112,vol:.62,wave:"sawtooth",padVol:.011,arp:[0,1,2,3,4,3,2,1],arpEvery:1,arpVol:.030,bass:[0,2,4,6,8,10,12,14],bassOct:[4,12],bassVol:.10,bassWave:"triangle",kick:[0,4,8,12],kickVol:.10,hatEvery:2,hatOff:1,hatVol:.016,mel:[6,-1,5,4,-1,4,5,-1],melVol:.045,melWave:"triangle",
            chords:[[45,48,52],[41,45,48],[48,52,55],[43,47,50]]},
  jetx:    {bpm:128,vol:.80,wave:"sawtooth",padVol:.010,arp:[0,2,1,3,0,2,4,3],arpEvery:1,arpVol:.020,arpWave:"sawtooth",bass:[0,2,4,6,8,10,12,14],bassOct:[2,6,10,14],bassVol:.095,bassWave:"triangle",kick:[0,4,8,12],kickVol:.11,hatEvery:2,hatOff:1,hatVol:.015,mel:[4,4,-1,5,6,-1,5,4],melVol:.035,
            chords:[[50,53,57],[46,50,53],[41,45,48],[48,52,55]]},
- slots:   {bpm:108,vol:.85,swing:.18,wave:"triangle",padVol:.016,arp:[0,1,2,3,2,3,1,2],arpEvery:2,arpVol:.040,arpHarm:1,bass:[0,4,8,12],bassOct:[8],bassVol:.085,kick:[0,8],kickVol:.06,hatEvery:2,hatOff:0,hatVol:.011,mel:[7,-1,6,5,6,-1,4,-1],melVol:.050,melHarm:1,
+ slots:   {bpm:104,vol:.62,swing:.18,wave:"triangle",padVol:.016,arp:[0,1,2,3,2,3,1,2],arpEvery:2,arpVol:.040,arpHarm:1,bass:[0,4,8,12],bassOct:[8],bassVol:.085,kick:[0,8],kickVol:.06,hatEvery:2,hatOff:0,hatVol:.011,mel:[7,-1,6,5,6,-1,4,-1],melVol:.050,melHarm:1,
            chords:[[48,52,55],[45,48,52],[41,45,48],[43,47,50]]},
  olympus: {bpm:80, vol:.65,wave:"sawtooth",padVol:.020,arp:[2,-1,-1,3],arpEvery:4,arpVol:.030,bass:[0],bassDur:2.6,bassVol:.10,kick:[0],kickVol:.13,mel:[6,-1,-1,5,-1,-1,4,-1],melVol:.045,
            chords:[[45,48,52],[41,45,48],[48,52,55],[40,44,47]]},
@@ -364,12 +364,18 @@ function bgmStop(){
 }
 function bgmTick(){
   try{
-    var can=sfxUnlocked&&!window.__pxMuted&&!window.__bgmOff&&!document.hidden;
+    var can=sfxUnlocked&&!window.__bgmOff&&!document.hidden; /* music independent of SFX toggle */
     if(!can){bgmStop();return}
     if(!sfxInit())return;
     if(sfxCtx.state==="suspended")sfxCtx.resume();
     if(sfxCtx.state!=="running"&&sfxCtx.state!=="interrupted")return;
-    if(!bgmGain){bgmGain=sfxCtx.createGain();bgmGain.gain.value=0.0001;bgmGain.connect(sfxMaster)}
+    if(!bgmGain){bgmGain=sfxCtx.createGain();bgmGain.gain.value=0.0001;
+      var lp=sfxCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=5200;
+      bgmGain.connect(lp);lp.connect(sfxMaster);
+      var dly=sfxCtx.createDelay(1);dly.delayTime.value=0.28;
+      var fb=sfxCtx.createGain();fb.gain.value=0.28;
+      var wet=sfxCtx.createGain();wet.gain.value=0.16;
+      lp.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(sfxMaster);}
     var active=document.querySelector(".view.active");
     var name=active?active.id.replace("view-",""):"lobby";
     if(!BGM_THEMES[name])name="lobby";
@@ -381,6 +387,7 @@ function bgmTick(){
 }
 setInterval(bgmTick,120);
 window.__bgmRefresh=bgmTick;
+window.__sfxStopLoops=function(){Object.keys(sfxLoops).forEach(sfxLoopStop)};
 
 /* ============ SHARED STATE (all games, one balance) ============ */
 var balance=1000;

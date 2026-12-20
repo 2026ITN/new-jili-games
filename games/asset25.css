@@ -878,3 +878,64 @@ button.toggle::before,button.toggle::after,
 .toggle.on .toggle-knob{transform:translateX(22px)!important}
 body.px-in-game .betpanel .toggle{transform:none!important}
 .toggle:focus-visible{outline:2px solid #ffd54a!important;outline-offset:2px!important}
+
+/* ===== Mobile login animation mismatch fix (2026-12-21) =====
+   Mismatches at 360px were: hero glow animated box-shadow (paint
+   every frame), sprite stretched by background-size:400% 400% on a
+   non-square banner, JILI gold shine animated background-position
+   (repaint) + drop-shadow filters, backdrop blur over the animated
+   hero, wordmark double-scaled (h1 clamp x inner clamp) clipping
+   the plate, hero caption wrapping, generic button shine spilling
+   on tabs/toggle, and no coordinated entrance (elements popped in
+   as font/sprite loaded). All motion below is transform/opacity. */
+.pf-login{overflow-x:hidden!important;overscroll-behavior:contain;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+.pf-login-in{width:100%;max-width:440px;margin:0 auto}
+@keyframes pfLoginIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.pf-login-in>*{animation:pfLoginIn .45s cubic-bezier(.22,.8,.32,1) both;will-change:transform,opacity}
+.pf-login-in>*:nth-child(2){animation-delay:.06s}
+.pf-login-in>*:nth-child(3){animation-delay:.12s}
+.pf-login-in>*:nth-child(4){animation-delay:.18s}
+/* wordmark plate: one scale only, fits 360px, rule inside plate */
+.pf-login-in h1.nj-brand-lg{width:fit-content;max-width:calc(100vw - 24px);
+  margin:0 auto!important;padding:12px 16px 18px!important;overflow:hidden}
+.pf-login-in .nj-wordmark{font-size:clamp(26px,7.8vw,34px)!important;max-width:100%}
+.pf-login-in h1.nj-brand-lg::after{bottom:7px;width:min(200px,70%)}
+.pf-login .nj-jili{animation:none!important;background-position:50% 50%}
+.pf-login .nj-crown,.pf-login .nj-games{filter:none}
+/* EN | বাংলা toggle: static, centered, no shine spill */
+.pf-login .lang-toggle{position:static!important;display:inline-flex!important;
+  align-items:center;gap:3px;padding:3px!important;margin:0 auto}
+.pf-login .lang-toggle button{min-height:40px!important;padding:0 16px!important;
+  font-size:13px;white-space:nowrap;position:relative;overflow:hidden}
+.pf-login .lang-toggle button::after,.pf-login .pf-auth-tabs button::after{
+  content:none!important;display:none!important}
+/* hero banner: true aspect, undistorted sprite cell, transform shine */
+.pf-hero{width:100%;height:auto;aspect-ratio:21/9;max-height:160px;
+  margin:2px 0 14px;border-radius:20px;
+  background-size:400% auto;background-position:66.666% 16%;
+  animation:none!important;
+  box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,217,0,.5)}
+.pf-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,246,201,.28) 50%,transparent 65%);
+  transform:translateX(-110%);animation:pfHeroShine 3.6s ease-in-out infinite}
+@keyframes pfHeroShine{0%,55%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
+.pf-hero::after{white-space:nowrap;font-size:clamp(10.5px,3.4vw,13px);
+  letter-spacing:1.6px;padding:20px 6px 8px;z-index:2}
+/* glass card: no backdrop blur repaint on mobile, steady spacing */
+.pf-login-card{width:100%;padding:18px 16px!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:linear-gradient(165deg,rgba(24,50,110,.96),rgba(7,20,52,.97) 55%,rgba(4,38,30,.97))!important}
+.pf-login-card label{display:block;margin:12px 0 6px}
+.pf-login .pf-input{width:100%;box-sizing:border-box;min-height:52px}
+.pf-auth-tabs{gap:8px;margin:14px 0 2px}
+.pf-auth-tabs button{min-height:48px;padding:0 8px;font-size:14px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.pf-login .action-btn{width:100%;position:relative;overflow:hidden}
+.pf-role-head{gap:12px}
+.pf-role-head .ic{font-size:38px}
+.pf-role-head h2{font-size:24px}
+@media(prefers-reduced-motion:reduce){
+  .pf-login-in>*,.pf-hero::before{animation:none!important}
+  .pf-login-in>*{opacity:1;transform:none}
+}

@@ -87,18 +87,20 @@ sheet.innerHTML='<div class="sheet-card" style="position:relative"><button class
  '<button class="sheet-play bn" id="sheetPlay">▶ Play</button></div>';
 document.body.appendChild(sheet);
 var load=document.createElement("div"); load.className="load-wrap"; load.id="gameLoad";
-load.innerHTML='<div class="load-coins" id="loadCoins"></div><div class="load-card"><div class="load-logo nj-brand nj-brand-lg" id="loadLogo"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGS)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span></span><small>ORIGINAL GAMES</small></div>'+
- '<div class="load-promo"><span id="loadPromo">🔥 LIVE BETTING — Bet ৳10 to ৳20,000</span></div>'+
+load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true"></div><div class="load-card">'+
+ '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221bp" alt="" decoding="async">'+
+ '<div class="load-logo nj-brand nj-brand-lg" id="loadLogo"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGS)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span></span><small>ORIGINAL GAMES</small></div>'+
  '<div class="load-title bn" id="loadTitle">Game</div>'+
- '<div class="load-vol" id="loadVol">🌶️🌶️🌶️<small>VOLATILITY</small></div>'+
- '<div class="load-feat"><div><div class="lf-ic" id="loadFeatIc">🃏</div><p id="loadFeatTx"></p><div class="load-dots" id="loadDots"></div></div></div>'+
- '<div class="load-bar"><i id="loadBarFill"></i></div><div class="load-pct mono" id="loadPct">0%</div>'+
- '<label class="load-skip"><input type="checkbox" id="loadDontShow"> Don\'t show next time</label>'+
- '<div class="load-hint">Tap anywhere to skip</div></div>';
-(function(){var c=load.querySelector("#loadCoins"),icons=["🪙","💰","⭐","🪙","💎"];for(var i=0;i<16;i++){var s=document.createElement("i");s.textContent=icons[i%icons.length];s.style.left=(Math.random()*96)+"%";s.style.fontSize=(15+Math.random()*17)+"px";s.style.animationDuration=(2.6+Math.random()*2.8)+"s";s.style.animationDelay=(-Math.random()*4)+"s";c.appendChild(s);}})();
+ '<div class="load-featline"><span id="loadFeatIc">🃏</span><span id="loadFeatTx"></span></div>'+
+ '<div class="load-bar"><i id="loadBarFill"></i></div>'+
+ '<div class="load-row"><span class="load-promo" id="loadPromo"></span><span class="load-pct mono" id="loadPct">0%</span></div>'+
+ '<label class="load-skip"><input type="checkbox" id="loadDontShow"> <span data-en="Don\'t show next time" data-bn="পরের বার দেখাবেন না">Don\'t show next time</span></label>'+
+ '<div class="load-hint" data-en="Tap anywhere to skip" data-bn="স্কিপ করতে যেকোনো জায়গায় ট্যাপ করুন">Tap anywhere to skip</div></div>';
+(function(){var c=load.querySelector("#loadParticles");for(var i=0;i<12;i++){var s=document.createElement("i");s.className=i%3===0?"chip":"coin";s.style.left=(4+((i*83)%92))+"%";s.style.animationDuration=(2.4+(i%5)*0.55)+"s";s.style.animationDelay=(-(i*0.37)%3)+"s";c.appendChild(s);}})();
 var PROMOS=["🔥 LIVE BETTING — Bet ৳10 to ৳20,000","💸 Instant cash-out, anytime","⚡ Fast deposit & withdraw via agent","🏆 159+ games — slots, crash, cards & more","🎯 Big multipliers on every game"];
+(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221bp";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
 document.body.appendChild(load);
-var skipLoading=false, pendingGame=null, loadTimer=null, featTimer=null, promoTimer=null, loadDone=false;
+var skipLoading=false, pendingGame=null, loadRaf=null, loadHardTimer=null, loadFadeTimer=null, loadDone=false;
 function openGame(engine,title,trial){
   var view=$("view-"+engine); if(!view) return;
   var head=view.querySelector(".game-head");
@@ -121,48 +123,45 @@ function openGame(engine,title,trial){
 function startLoading(engine,title,trial){
   if(skipLoading){ openGame(engine,title,trial); return; }
   pendingGame={engine:engine,title:title,trial:trial};
-  $("loadLogo").firstChild.textContent=provider(engine);
   $("loadTitle").textContent=title;
-  var vol=VOL[engine]||3, chilis="";
-  for(var i=0;i<5;i++) chilis+=i<vol?"🌶️":"▫️";
-  $("loadVol").firstChild.textContent=chilis;
-  var feats=FEATURES[engine]||FEATURES.slots, fi=0;
-  var dots=$("loadDots"); dots.innerHTML=feats.map(function(){return "<i></i>"}).join("");
-  function showFeat(){
-    $("loadFeatIc").textContent=feats[fi][0];
-    $("loadFeatTx").textContent=feats[fi][1];
-    Array.prototype.forEach.call(dots.children,function(d,i){d.classList.toggle("on",i===fi)});
-    fi=(fi+1)%feats.length;
-  }
-  showFeat();
+  var feats=FEATURES[engine]||FEATURES.slots;
+  $("loadFeatIc").textContent=feats[0][0];
+  $("loadFeatTx").textContent=feats[0][1];
+  $("loadPromo").textContent=PROMOS[Math.floor(Math.random()*PROMOS.length)];
   loadDone=false;
-  $("loadBarFill").style.width="0%"; $("loadPct").textContent="0%";
-  var pi=0,promoEl=$("loadPromo"); promoEl.textContent=PROMOS[0]; promoEl.classList.remove("swap");
-  clearInterval(promoTimer);
-  promoTimer=setInterval(function(){ promoEl.classList.add("swap"); setTimeout(function(){ pi=(pi+1)%PROMOS.length; promoEl.textContent=PROMOS[pi]; promoEl.classList.remove("swap"); },250); },1400);
+  var fill=$("loadBarFill"), pctEl=$("loadPct"), lastPct=-1;
+  fill.style.transform="scaleX(0)"; pctEl.textContent="0%";
   load.classList.remove("leaving");
   load.classList.add("open");
-  var pct=0;
-  clearInterval(loadTimer); clearInterval(featTimer);
-  featTimer=setInterval(showFeat,650);
-  loadTimer=setInterval(function(){
-    pct+=4+Math.random()*7;
-    if(pct>=100){ pct=100; finishLoading(); }
-    $("loadBarFill").style.width=pct+"%";
-    $("loadPct").textContent=Math.floor(pct)+"%";
-  },90);
+  if(loadRaf) cancelAnimationFrame(loadRaf);
+  clearTimeout(loadHardTimer); clearTimeout(loadFadeTimer);
+  /* hard guarantee: overlay can never stay stuck */
+  loadHardTimer=setTimeout(finishLoading,2500);
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var dur=reduced?250:1100, t0=performance.now();
+  function step(now){
+    if(loadDone) return;
+    var t=Math.min(1,(now-t0)/dur);
+    var eased=1-Math.pow(1-t,3);
+    fill.style.transform="scaleX("+eased+")";
+    var p=Math.floor(eased*100);
+    if(p!==lastPct){ lastPct=p; pctEl.textContent=p+"%"; }
+    if(t>=1){ finishLoading(); return; }
+    loadRaf=requestAnimationFrame(step);
+  }
+  loadRaf=requestAnimationFrame(step);
 }
 function finishLoading(){
   if(loadDone) return; loadDone=true;
-  clearInterval(loadTimer); clearInterval(featTimer); clearInterval(promoTimer);
-  if($("loadDontShow").checked) skipLoading=true;
-  $("loadBarFill").style.width="100%"; $("loadPct").textContent="100%";
+  if(loadRaf) cancelAnimationFrame(loadRaf);
+  clearTimeout(loadHardTimer);
+  try{ if($("loadDontShow").checked) skipLoading=true; }catch(e){}
+  $("loadBarFill").style.transform="scaleX(1)"; $("loadPct").textContent="100%";
   var p=pendingGame; pendingGame=null;
-  if(p) openGame(p.engine,p.title,p.trial);
-  requestAnimationFrame(function(){requestAnimationFrame(function(){
-    load.classList.add("leaving");
-    setTimeout(function(){ load.classList.remove("open"); load.classList.remove("leaving"); },380);
-  });});
+  load.classList.add("leaving");
+  clearTimeout(loadFadeTimer);
+  loadFadeTimer=setTimeout(function(){ load.classList.remove("open"); load.classList.remove("leaving"); },320);
+  if(p){ try{ openGame(p.engine,p.title,p.trial); }catch(e){ if(window.showView) window.showView(p.engine); } }
 }
 load.addEventListener("click",function(e){
   if(e.target.id==="loadDontShow"||e.target.closest(".load-skip")) return;

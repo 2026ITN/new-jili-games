@@ -16,41 +16,34 @@
 .sheet-play{width:100%;min-height:54px;border:0;border-radius:12px;background:linear-gradient(180deg,#2f9bff,#0b6fd6);color:#fff;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(11,111,214,.45)}
 .sheet-close-btn{width:100%;min-height:50px;border-radius:12px;background:transparent;border:2px solid #2f9bff;color:#7cc4ff;font-size:16px;font-weight:800;cursor:pointer;margin-top:9px}
 .sheet-close{position:absolute;top:12px;right:14px;background:none;border:0;color:#bbb;font-size:22px;cursor:pointer;min-height:40px}
-/* loading overlay — rebuilt: betting promo + animation */
-.load-wrap{position:fixed;inset:0;z-index:200;display:none;place-items:center;overflow:hidden;background:radial-gradient(900px 520px at 50% -10%,#14532d,#052e16 55%,#010b05);padding:18px;opacity:1;transition:opacity .35s ease}
+/* loading overlay — AI hero, GPU-only animation (transform/opacity), never stuck */
+.load-wrap{position:fixed;inset:0;z-index:200;display:none;place-items:center;overflow:hidden;background:radial-gradient(900px 560px at 50% -10%,#123a5e,#071a30 55%,#020a16);padding:16px;opacity:1;transition:opacity .3s ease}
 .load-wrap.open{display:grid}
 .load-wrap.leaving{opacity:0;pointer-events:none}
-.load-wrap::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 40deg,rgba(255,217,0,.07) 50deg 70deg,transparent 80deg 160deg,rgba(43,245,152,.06) 170deg 190deg,transparent 200deg 360deg);animation:loadSpin 14s linear infinite}
-@keyframes loadSpin{to{transform:rotate(360deg)}}
-.load-coins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.load-coins i{position:absolute;top:-40px;font-style:normal;animation:coinFall linear infinite;opacity:.9}
-@keyframes coinFall{to{transform:translateY(115vh) rotate(340deg)}}
-.load-card{position:relative;width:min(460px,94vw);text-align:center;color:#fff;animation:loadIn .45s cubic-bezier(.2,.9,.3,1.2) both}
-@keyframes loadIn{from{transform:translateY(26px) scale(.96);opacity:0}to{transform:none;opacity:1}}
-.load-logo{font-size:42px;font-weight:900;font-style:italic;background:linear-gradient(90deg,#b8860b,#ffd900,#fff3a3,#ffd900);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:loadShine 1.6s linear infinite;letter-spacing:.02em;filter:drop-shadow(0 4px 14px rgba(255,217,0,.35))}
-@keyframes loadShine{to{background-position:200% 0}}
-.load-logo small{display:block;font-size:12px;font-style:normal;letter-spacing:.3em;color:#ffe9a8;-webkit-text-fill-color:#ffe9a8}
-.load-promo{margin:14px auto 0;max-width:400px;background:linear-gradient(90deg,#b30d2e,#e4053c,#f59e0b);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:9px 16px;font-weight:900;font-size:15px;box-shadow:0 8px 24px rgba(228,5,60,.45);animation:promoPulse 1.1s ease-in-out infinite alternate}
-.load-promo span{display:inline-block;transition:opacity .25s ease,transform .25s ease}
-.load-promo span.swap{opacity:0;transform:translateY(8px)}
-@keyframes promoPulse{from{transform:scale(1)}to{transform:scale(1.045)}}
-.load-title{font-size:27px;font-weight:800;margin:14px 0 4px;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.load-vol{font-size:19px;letter-spacing:3px}
-.load-vol small{display:block;font-size:11px;letter-spacing:.18em;color:#b7e4c7;font-weight:800}
-.load-feat{margin:16px auto;background:rgba(0,0,0,.38);border:1px solid rgba(255,217,0,.5);border-radius:16px;padding:16px;min-height:104px;display:grid;place-items:center;backdrop-filter:blur(4px)}
-.load-feat .lf-ic{font-size:38px;line-height:1;animation:featBob .9s ease-in-out infinite alternate}
-@keyframes featBob{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.08)}}
-.load-feat p{margin:8px 0 0;font-size:15px;line-height:1.5;color:#fef9c3;font-weight:600;transition:opacity .2s ease}
-.load-dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
-.load-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3);display:block;transition:.2s}
-.load-dots i.on{background:#ffd900;transform:scale(1.35)}
-.load-bar{height:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,217,0,.55);border-radius:999px;overflow:hidden;margin-top:16px}
-.load-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#16a34a,#2bf598,#ffd900);background-size:200% 100%;animation:loadShine 1s linear infinite;transition:width .12s linear;border-radius:999px}
-.load-pct{font-weight:900;color:#ffd900;margin-top:7px;font-size:17px}
+.load-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.load-particles i{position:absolute;bottom:-26px;width:16px;height:16px;border-radius:50%;opacity:0;will-change:transform,opacity;animation:loadFloat linear infinite}
+.load-particles i.coin{background:radial-gradient(circle at 35% 32%,#fff3a3,#ffd34d 55%,#c47f02);box-shadow:0 0 10px rgba(255,211,77,.55)}
+.load-particles i.chip{width:20px;height:20px;background:radial-gradient(circle,#0e7a45 0 52%,#f5f5f5 53% 62%,#0e7a45 63%);box-shadow:0 0 10px rgba(43,245,152,.4)}
+@keyframes loadFloat{0%{transform:translateY(0) rotate(0deg);opacity:0}12%{opacity:.95}88%{opacity:.9}100%{transform:translateY(-108vh) rotate(300deg);opacity:0}}
+.load-card{position:relative;width:min(440px,94vw);text-align:center;color:#fff;animation:loadIn .38s cubic-bezier(.2,.9,.3,1.15) both;will-change:transform,opacity}
+@keyframes loadIn{from{transform:translateY(18px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.load-hero{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);mask-image:linear-gradient(180deg,#000 78%,transparent);animation:loadHeroIn .5s ease both;will-change:transform,opacity}
+@keyframes loadHeroIn{from{transform:scale(1.05);opacity:0}to{transform:scale(1);opacity:1}}
+.load-card .load-logo{margin-top:-26px}
+.load-title{font-size:27px;font-weight:900;margin:10px 0 4px;line-height:1.25;background:linear-gradient(90deg,#ffe94d,#fff3a3,#2bf598,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+.load-featline{display:flex;gap:8px;align-items:center;justify-content:center;color:#d7f5e3;font-size:14px;font-weight:600;line-height:1.45;padding:0 8px;min-height:40px}
+.load-featline #loadFeatIc{font-size:22px}
+.load-bar{height:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,217,0,.55);border-radius:999px;overflow:hidden;margin-top:14px}
+.load-bar i{position:relative;display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#16a34a,#2bf598,#ffd900);border-radius:999px;will-change:transform;overflow:hidden}
+.load-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:loadShimmer .85s linear infinite;will-change:transform}
+@keyframes loadShimmer{to{transform:translateX(100%)}}
+.load-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+.load-promo{color:#ffe9a8;font-weight:800;font-size:13px;text-align:left}
+.load-pct{font-weight:900;color:#ffd900;font-size:18px;min-width:52px;text-align:right}
 .load-skip{margin-top:12px;color:#d9f99d;font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center;cursor:pointer}
 .load-skip input{width:19px;height:19px;accent-color:#ffd900;min-height:0}
-.load-hint{color:rgba(255,255,255,.55);font-size:12px;margin-top:9px}
-@media (prefers-reduced-motion: reduce){.load-wrap::before,.load-coins i,.load-logo,.load-promo,.load-feat .lf-ic,.load-bar i{animation:none}}
+.load-hint{color:rgba(255,255,255,.55);font-size:12px;margin-top:8px}
+@media (prefers-reduced-motion: reduce){.load-particles i,.load-card,.load-hero,.load-bar i::after{animation:none}}
 /* bet popup */
 .betpop-wrap{position:fixed;inset:0;z-index:96;background:rgba(2,4,9,.68);display:none;align-items:flex-end;justify-content:center}
 .betpop-wrap.open{display:flex}

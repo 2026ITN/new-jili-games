@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>New JILI Agent — Beta 1.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f5; --surface:#ffffff; --surface2:#f6f8fa; --ink:#131a24; --muted:#687386;
+    --line:#dde3ea; --navy:#101826; --navy2:#182338; --gold:#f2b705; --gold-ink:#7a5b00;
+    --green:#0e9f6e; --green-bg:#e2f6ec; --red:#d64545; --red-bg:#fdecec;
+    --amber:#b7791f; --amber-bg:#fdf3d7; --blue:#2563eb; --blue-bg:#e4ecfd;
+    --shadow:0 10px 30px rgba(16,24,38,.08); --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1119; --surface:#151d2a; --surface2:#1a2434; --ink:#eef2f8; --muted:#93a1b5;
+      --line:#263244; --navy:#0a0f18; --navy2:#141e30; --gold:#f5bc1a; --gold-ink:#ffd34d;
+      --green:#2fce8f; --green-bg:#123527; --red:#ff7b7b; --red-bg:#3a1d22;
+      --amber:#f5c04e; --amber-bg:#38300f; --blue:#7aa7ff; --blue-bg:#1c2c4d;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  button,input,select{min-height:44px}
+  h1,h2,h3{margin:0;line-height:1.2}
+  p{margin:0}
+  .hidden{display:none!important}
+
+  /* ---------- Login ---------- */
+  .login-wrap{min-height:100dvh;display:grid;grid-template-columns:1.05fr 1fr}
+  .login-brand{background:var(--navy);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;position:relative;overflow:hidden}
+  .login-brand::after{content:"";position:absolute;right:-120px;bottom:-120px;width:340px;height:340px;border:44px solid rgba(242,183,5,.14);border-radius:50%}
+  .brand-row{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+  .logo{width:52px;height:52px;border-radius:14px;background:var(--gold);color:#171106;display:grid;place-items:center;font-weight:800;font-size:26px;flex:none}
+  .brand-name{font-size:22px;font-weight:800;letter-spacing:.2px}
+  .brand-sub{color:#aeb9ca;font-size:13px;font-weight:600;margin-top:2px}
+  .beta-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(242,183,5,.16);color:var(--gold);border:1px solid rgba(242,183,5,.45);font-size:12px;font-weight:800;letter-spacing:.4px;white-space:nowrap;flex:none}
+  .login-brand h1{font-size:clamp(32px,4.4vw,52px);font-weight:800;max-width:520px;position:relative;z-index:1}
+  .login-brand h1 span{color:var(--gold)}
+  .brand-points{display:grid;gap:14px;position:relative;z-index:1}
+  .brand-point{display:flex;gap:12px;align-items:center;color:#d5dce8;font-weight:600;font-size:15px}
+  .brand-point svg{flex:none;color:var(--gold)}
+  .login-side{display:grid;place-items:center;padding:32px 20px}
+  .login-card{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:34px 30px}
+  .login-card h2{font-size:26px;font-weight:800}
+  .login-card .sub{color:var(--muted);margin:8px 0 26px;font-size:14.5px;line-height:1.55}
+  label.field{display:block;margin-bottom:16px}
+  label.field span{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+  .input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);outline:none}
+  .input:focus{border-color:var(--gold);background:var(--surface)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px;transition:transform .08s ease,opacity .15s ease;text-decoration:none}
+  .btn:active{transform:scale(.98)}
+  .btn-gold{background:var(--gold);color:#1a1302}
+  .btn-gold:hover{filter:brightness(1.05)}
+  .btn-dark{background:var(--navy);color:#fff}
+  .btn-ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-red-ghost{background:var(--red-bg);color:var(--red)}
+  .btn-block{width:100%}
+  .btn-sm{padding:8px 14px;font-size:13.5px;border-radius:10px;min-height:40px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .login-error{display:none;background:var(--red-bg);color:var(--red);font-weight:700;font-size:14px;border-radius:12px;padding:12px 14px;margin-bottom:16px}
+  .login-error.show{display:block}
+
+  /* ---------- App shell ---------- */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100dvh}
+  .sidebar{background:var(--navy);color:#fff;padding:26px 18px;display:flex;flex-direction:column;gap:30px;position:sticky;top:0;height:100dvh}
+  .sidebar .brand-row{gap:11px;padding:0 6px}
+  .sidebar .logo{width:44px;height:44px;font-size:22px;border-radius:12px}
+  .sidebar .brand-name{font-size:18px}
+  .nav{display:grid;gap:6px}
+  .nav-btn{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:transparent;color:#b9c4d6;font-weight:700;font-size:15px;text-align:left;position:relative}
+  .nav-btn svg{flex:none}
+  .nav-btn:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-btn.active{background:var(--gold);color:#1a1302}
+  .nav-count{margin-left:auto;background:var(--red);color:#fff;font-size:11.5px;font-weight:800;min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center}
+  .nav-btn.active .nav-count{background:#1a1302;color:var(--gold)}
+  .sidebar-foot{margin-top:auto;display:grid;gap:12px}
+  .agent-chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px}
+  .agent-chip .who{font-weight:800}
+  .agent-chip .role{color:#aeb9ca;font-size:12.5px;font-weight:600;margin-top:2px}
+  .logout-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#e6ecf5;font-weight:700}
+
+  .content{min-width:0}
+  .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:16px 28px;display:flex;align-items:center;gap:14px}
+  .topbar h1{font-size:21px;font-weight:800}
+  .topbar .date{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+  .top-balance{margin-left:auto;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 16px 8px 10px;font-weight:800}
+  .top-balance .dot{width:30px;height:30px;border-radius:50%;background:var(--gold);color:#1a1302;display:grid;place-items:center;font-weight:800}
+  main{padding:26px 28px 60px;max-width:1180px;margin:0 auto;width:100%}
+  .view{display:none}
+  .view.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.view.active{animation:none}.btn{transition:none}}
+
+  .hero{background:var(--navy);color:#fff;border-radius:22px;padding:28px;display:grid;grid-template-columns:1.4fr 1fr;gap:24px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:260px;height:260px;border:36px solid rgba(242,183,5,.13);border-radius:50%}
+  .hero .label{color:#aeb9ca;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+  .hero .amount{font-size:clamp(34px,5vw,48px);font-weight:800;margin:8px 0 4px}
+  .hero .amount small{color:var(--gold)}
+  .hero .note{color:#c3cede;font-size:14px;font-weight:600}
+  .hero-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;position:relative;z-index:1}
+  .hero-side{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px;position:relative;z-index:1;align-self:start}
+  .hero-side .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14.5px}
+  .hero-side .row:last-child{border-bottom:0}
+  .hero-side .k{color:#aeb9ca;font-weight:600}
+  .hero-side .v{font-weight:800}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .stat .icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px}
+  .icon-gold{background:var(--amber-bg);color:var(--amber)}
+  .icon-green{background:var(--green-bg);color:var(--green)}
+  .icon-blue{background:var(--blue-bg);color:var(--blue)}
+  .icon-red{background:var(--red-bg);color:var(--red)}
+  .stat .num{font-size:27px;font-weight:800}
+  .stat .cap{color:var(--muted);font-size:13.5px;font-weight:600;margin-top:3px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .card-head h2{font-size:17.5px;font-weight:800}
+  .card-head .spacer{margin-left:auto}
+  .link-btn{border:0;background:transparent;color:var(--gold-ink);font-weight:800;font-size:14px;padding:8px 4px;min-height:40px}
+  .empty{color:var(--muted);font-weight:600;font-size:14.5px;text-align:center;padding:26px 10px}
+
+  .req-row,.ledger-row,.user-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .req-row:last-child,.ledger-row:last-child,.user-row:last-child{border-bottom:0;padding-bottom:2px}
+  .req-row:first-of-type,.ledger-row:first-of-type,.user-row:first-of-type{padding-top:2px}
+  .avatar{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:16px;background:var(--navy2);color:var(--gold)}
+  .avatar.green{background:var(--green-bg);color:var(--green)}
+  .avatar.red{background:var(--red-bg);color:var(--red)}
+  .row-main{min-width:0;flex:1}
+  .row-title{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+  .row-amt{font-weight:800;font-size:16px;white-space:nowrap}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+  .pill-pending{background:var(--amber-bg);color:var(--amber)}
+  .pill-approved,.pill-active{background:var(--green-bg);color:var(--green)}
+  .pill-rejected,.pill-blocked{background:var(--red-bg);color:var(--red)}
+  .pill-method{background:var(--blue-bg);color:var(--blue)}
+  .row-actions{display:flex;gap:8px;flex:none}
+
+  .section-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .section-head h2{font-size:23px;font-weight:800}
+  .section-head .sub{color:var(--muted);font-size:14px;font-weight:600;margin-top:3px;width:100%}
+  .search{margin-left:auto;width:min(300px,100%);position:relative}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .search .input{padding-left:42px;border-radius:999px;background:var(--surface)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .filter-btn{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:800;font-size:14px;padding:9px 18px;border-radius:999px;min-height:42px}
+  .filter-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  .users-layout{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+  .form-note{color:var(--muted);font-size:13.5px;font-weight:600;line-height:1.55;margin-top:12px}
+
+  .qr-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;flex:none}
+  .qr-box svg{display:block;margin:0 auto}
+  .qr-box .qr-cap{color:#33405a;font-size:12px;font-weight:800;margin-top:8px}
+  .req-card{display:flex;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+  .req-card:last-child{border-bottom:0;padding-bottom:2px}
+  .req-card:first-of-type{padding-top:2px}
+  .req-info{flex:1;min-width:0}
+  .req-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .req-amt{font-size:21px;font-weight:800}
+  .req-meta{color:var(--muted);font-size:13.5px;font-weight:600;margin-top:6px;line-height:1.6}
+  .req-btns{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
+
+  .rate-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .rate-row:last-child{border-bottom:0}
+  .rate-row .pct{margin-left:auto;font-size:20px;font-weight:800;color:var(--gold-ink)}
+
+  /* ---------- Modal / toast ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(8,12,20,.62);z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+  .overlay.open{display:flex}
+  .sheet{background:var(--surface);color:var(--ink);width:min(460px,100%);max-height:92dvh;overflow:auto;border-radius:22px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .sheet-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .sheet-head h2{font-size:20px;font-weight:800}
+  .close-btn{margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);display:grid;place-items:center}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}
+  .chip{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:800;border-radius:999px;padding:8px 16px;min-height:42px;font-size:14px}
+  .chip.active{border-color:var(--gold);background:var(--amber-bg);color:var(--gold-ink)}
+  .methods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+  .method-btn{border:1.5px solid var(--line);background:var(--surface2);color:var(--muted);font-weight:800;font-size:13.5px;border-radius:12px;padding:11px 4px;min-height:48px}
+  .method-btn.active{border-color:var(--gold);background:var(--amber-bg);color:var(--gold-ink)}
+  .deposit-qr{display:flex;gap:16px;align-items:center;background:var(--surface2);border:1px dashed var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
+  .deposit-qr .txt{font-size:14px;font-weight:600;color:var(--muted);line-height:1.6}
+  .deposit-qr .txt b{color:var(--ink)}
+  .modal-note{color:var(--muted);font-size:14px;font-weight:600;line-height:1.6;margin:-6px 0 18px}
+  .modal-note b{color:var(--ink)}
+  .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--navy);color:#fff;font-weight:700;font-size:14.5px;padding:14px 22px;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:all .25s ease;z-index:80;max-width:min(92vw,480px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.error{background:#8c2323}
+
+  @media (max-width:960px){
+    .login-wrap{grid-template-columns:1fr}
+    .login-brand{padding:30px 24px;gap:22px}
+    .login-brand h1{font-size:30px}
+    .brand-points{display:none}
+    .login-side{padding:24px 16px 40px;align-items:start}
+    .app{grid-template-columns:1fr}
+    .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:50;padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid rgba(255,255,255,.1)}
+    .sidebar .brand-row,.sidebar-foot{display:none}
+    .nav{grid-template-columns:repeat(5,1fr);gap:2px}
+    .nav-btn{flex-direction:column;gap:3px;padding:8px 2px;font-size:11px;border-radius:12px;text-align:center}
+    .nav-count{position:absolute;top:2px;right:calc(50% - 24px);margin:0}
+    main{padding:20px 16px 110px}
+    .topbar{padding:14px 16px}
+    .hero{grid-template-columns:1fr;padding:24px 20px}
+    .stats{grid-template-columns:repeat(3,1fr);gap:10px}
+    .stat{padding:16px 12px}
+    .stat .num{font-size:20px}
+    .stat .cap{font-size:12px}
+    .grid-2,.users-layout{grid-template-columns:1fr}
+    .search{margin-left:0;width:100%}
+    .top-balance .lbl{display:none}
+    .req-card{flex-direction:column}
+    .req-card .qr-box{align-self:flex-start}
+    .req-row,.user-row{flex-wrap:wrap}
+    .req-row .row-actions,.user-row .row-actions{flex-direction:row;flex-wrap:wrap;width:100%}
+    .req-row .row-actions .btn,.user-row .row-actions .btn{flex:1 1 96px}
+    .topbar{gap:9px}
+    .topbar .date{font-size:12px}
+    .toast{bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .overlay{align-items:flex-end;padding:0}
+    .sheet{width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginView" class="login-wrap">
+  <div class="login-brand">
+    <div class="brand-row">
+      <div class="logo">J</div>
+      <div>
+        <div class="brand-name">New JILI</div>
+        <div class="brand-sub">Agent Panel</div>
+      </div>
+      <span class="beta-badge" style="margin-left:auto">Beta 1.0</span>
+    </div>
+    <h1>Manage your users, deposits &amp; <span>commission</span> in one place.</h1>
+    <div class="brand-points">
+      <div class="brand-point"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Create users and deposit balance to them</div>
+      <div class="brand-point"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M21 21v.01"/></svg>Approve deposit &amp; withdraw requests with Bangla QR</div>
+      <div class="brand-point"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3 1-3 2.2 0 3 6 1.6 6 4.1 0 1.2-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.7M12 6v12"/></svg>Track commission and full ledger</div>
+    </div>
+  </div>
+  <div class="login-side">
+    <form class="login-card" id="loginForm" autocomplete="off">
+      <h2>Agent Login</h2>
+      <p class="sub">Sign in with your agent account to open the panel.</p>
+      <div class="login-error" id="loginError">Wrong agent ID or password. Try again.</div>
+      <label class="field"><span>Agent ID</span>
+        <input class="input" id="loginUser" type="text" placeholder="Enter agent ID" autocapitalize="none" autocomplete="username" required>
+      </label>
+      <label class="field"><span>Password</span>
+        <input class="input" id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-gold btn-block" type="submit">Login to Agent Panel</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand-row">
+      <div class="logo">J</div>
+      <div>
+        <div class="brand-name">New JILI</div>
+        <div class="brand-sub">Agent Panel</div>
+      </div>
+    </div>
+    <nav class="nav" id="mainNav">
+      <button class="nav-btn active" data-view="dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+      <button class="nav-btn" data-view="users"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</button>
+      <button class="nav-btn" data-view="requests"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg>Requests<span class="nav-count hidden" id="navPending">0</span></button>
+      <button class="nav-btn" data-view="commission"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3 1-3 2.2 0 3 6 1.6 6 4.1 0 1.2-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.7M12 6v12"/></svg>Commission</button>
+      <button class="nav-btn" data-view="ledger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Ledger</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="agent-chip">
+        <div class="who">agent</div>
+        <div class="role">Agent · Beta 1.0</div>
+      </div>
+      <button class="logout-btn" id="logoutBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="date" id="pageDate"></div>
+      </div>
+      <span class="beta-badge">Beta 1.0</span>
+      <div class="top-balance"><span class="dot">৳</span><span class="lbl">Balance</span><span id="topBalance">৳0</span></div>
+    </header>
+
+    <main>
+      <!-- ===== Dashboard ===== -->
+      <section class="view active" id="view-dashboard">
+        <div class="hero">
+          <div>
+            <div class="label">Agent Balance</div>
+            <div class="amount"><small>৳</small> <span id="heroBalance">0</span></div>
+            <p class="note">Deposit this balance to your users. Users cannot deposit by themselves.</p>
+            <div class="hero-actions">
+              <button class="btn btn-gold" data-action="open-deposit">+ Deposit to User</button>
+              <button class="btn btn-ghost" data-goto="users">Create User</button>
+              <button class="btn btn-ghost" data-goto="requests">Requests</button>
+            </div>
+          </div>
+          <div class="hero-side">
+            <div class="row"><span class="k">Commission wallet</span><span class="v" id="heroCommission">৳0</span></div>
+            <div class="row"><span class="k">Total users</span><span class="v" id="heroUsers">0</span></div>
+            <div class="row"><span class="k">Pending requests</span><span class="v" id="heroPending">0</span></div>
+            <div class="row"><span class="k">Pending withdraws</span><span class="v" id="heroWithdraw">0</span></div>
+            <div class="row"><span class="k">Commission rate</span><span class="v">10%</span></div>
+            <div class="row"><span class="k">Payment method</span><span class="v">Bangla QR</span></div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="icon icon-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div class="num" id="statUsers">0</div><div class="cap">Total Users</div>
+          </div>
+          <div class="stat">
+            <div class="icon icon-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div class="num" id="statPending">0</div><div class="cap">Pending Requests</div>
+          </div>
+          <div class="stat">
+            <div class="icon icon-gold"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+            <div class="num" id="statCommission">৳0</div><div class="cap">Commission Earned (10%)</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Pending Requests</h2><span class="spacer"></span><button class="link-btn" data-goto="requests">View all</button></div>
+            <div id="dashRequests"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Recent Activity</h2><span class="spacer"></span><button class="link-btn" data-goto="ledger">Ledger</button></div>
+            <div id="dashLedger"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Users ===== -->
+      <section class="view" id="view-users">
+        <div class="section-head">
+          <div><h2>Users</h2><p class="sub">Create users and deposit balance to them from your agent balance. User passwords are private and are never shown here — use Reset Password to set a new one.</p></div>
+          <div class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input class="input" id="userSearch" type="search" placeholder="Search user...">
+          </div>
+        </div>
+        <div class="users-layout">
+          <form class="card" id="createUserForm" autocomplete="off">
+            <div class="card-head"><h2>Create New User</h2></div>
+            <label class="field"><span>Full name</span><input class="input" id="newName" type="text" placeholder="e.g. Rahim Uddin" required></label>
+            <label class="field"><span>Username</span><input class="input" id="newUsername" type="text" placeholder="e.g. rahim01" autocapitalize="none" required></label>
+            <label class="field"><span>Password</span><input class="input" id="newPassword" type="password" placeholder="Set a password" autocomplete="new-password" required></label>
+            <label class="field"><span>First deposit (৳) — optional</span><input class="input" id="newDeposit" type="number" min="0" step="1" placeholder="0"></label>
+            <button class="btn btn-gold btn-block" type="submit">Create User</button>
+            <p class="form-note">First deposit is taken from your agent balance and added to the user. You earn 10% commission on every deposit and withdraw. The password stays private — it is never shown in this panel after creation.</p>
+          </form>
+          <div class="card">
+            <div class="card-head"><h2>All Users</h2><span class="spacer"></span><span class="pill pill-method" id="userCountPill">0 users</span></div>
+            <div id="userList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Requests ===== -->
+      <section class="view" id="view-requests">
+        <div class="section-head">
+          <div><h2>Deposit &amp; Withdraw Requests</h2><p class="sub">User deposit &amp; <b>withdraw requests come to you, the agent</b>. Payment method: <b>Bangla QR</b> — QR code only. Approve to move the balance and earn <b>10% commission</b>.</p></div>
+        </div>
+        <div class="filters" id="requestFilters">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="deposit">Deposit</button>
+          <button class="filter-btn" data-filter="withdraw">Withdraw</button>
+          <button class="filter-btn" data-filter="approved">Approved</button>
+          <button class="filter-btn" data-filter="rejected">Rejected</button>
+        </div>
+        <div class="card"><div id="requestList"></div></div>
+      </section>
+
+      <!-- ===== Commission ===== -->
+      <section class="view" id="view-commission">
+        <div class="section-head">
+          <div><h2>Commission</h2><p class="sub">You earn a flat 10% commission on every deposit and withdraw you approve. It is added to your commission wallet automatically.</p></div>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="icon icon-gold"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div>
+            <div class="num" id="commWallet">৳0</div><div class="cap">Commission Wallet</div>
+          </div>
+          <div class="stat">
+            <div class="icon icon-green"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+            <div class="num" id="commTotal">৳0</div><div class="cap">Total Earned</div>
+          </div>
+          <div class="stat">
+            <div class="icon icon-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div>
+            <div class="num">10%</div><div class="cap">Flat Commission Rate</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Commission Rate</h2></div>
+            <div class="rate-row">
+              <div class="avatar green">↓</div>
+              <div class="row-main"><div class="row-title">User Deposit</div><div class="row-sub">On every deposit you approve or send</div></div>
+              <div class="pct">10%</div>
+            </div>
+            <div class="rate-row">
+              <div class="avatar red">↑</div>
+              <div class="row-main"><div class="row-title">User Withdraw</div><div class="row-sub">On every withdraw you approve</div></div>
+              <div class="pct">10%</div>
+            </div>
+            <button class="btn btn-gold btn-block" id="transferCommissionBtn" style="margin-top:18px">Transfer Commission to Balance</button>
+            <p class="form-note">Transferred commission is added to your agent balance and can be deposited to users.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Commission History</h2></div>
+            <div id="commissionList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Ledger ===== -->
+      <section class="view" id="view-ledger">
+        <div class="section-head">
+          <div><h2>Ledger</h2><p class="sub">Every balance movement in your agent account.</p></div>
+          <div class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input class="input" id="ledgerSearch" type="search" placeholder="Search ledger...">
+          </div>
+        </div>
+        <div class="filters" id="ledgerFilters">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="deposit">Deposits</button>
+          <button class="filter-btn" data-filter="withdraw">Withdraws</button>
+          <button class="filter-btn" data-filter="commission">Commission</button>
+          <button class="filter-btn" data-filter="transfer">Transfers</button>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Transactions</h2><span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" id="exportBtn">Export CSV</button>
+            <button class="btn btn-red-ghost btn-sm" id="resetBtn">Reset Data</button>
+          </div>
+          <div id="ledgerList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ================= DEPOSIT MODAL ================= -->
+<div class="overlay" id="depositOverlay" role="dialog" aria-modal="true" aria-labelledby="depositTitle">
+  <form class="sheet" id="depositForm" autocomplete="off">
+    <div class="sheet-head">
+      <h2 id="depositTitle">Deposit to User</h2>
+      <button type="button" class="close-btn" id="depositClose" aria-label="Close">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <label class="field"><span>User Unique ID</span><input class="input" id="depositUserId" placeholder="NG-000123" autocapitalize="characters" autocomplete="off" required></label>
+    <label class="field"><span>Amount (৳)</span><input class="input" id="depositAmount" type="number" min="10" step="1" placeholder="Enter amount" required></label>
+    <div class="chips" id="amountChips">
+      <button type="button" class="chip" data-amt="100">৳100</button>
+      <button type="button" class="chip" data-amt="500">৳500</button>
+      <button type="button" class="chip" data-amt="1000">৳1,000</button>
+      <button type="button" class="chip" data-amt="2000">৳2,000</button>
+      <button type="button" class="chip" data-amt="5000">৳5,000</button>
+    </div>
+    <label class="field"><span>Payment method</span></label>
+    <div class="methods" id="methodBtns">
+      <button type="button" class="method-btn active" data-method="Bangla QR">Bangla QR</button>
+      <button type="button" class="method-btn" data-method="bKash">bKash</button>
+      <button type="button" class="method-btn" data-method="Nagad">Nagad</button>
+      <button type="button" class="method-btn" data-method="Rocket">Rocket</button>
+    </div>
+    <div class="deposit-qr">
+      <div class="qr-box"><div id="depositQr"></div><div class="qr-cap" id="depositQrCap">Bangla QR</div></div>
+      <div class="txt" id="depositSummary">Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>10% commission</b>.</div>
+    </div>
+    <button class="btn btn-gold btn-block" type="submit">Confirm Deposit</button>
+  </form>
+</div>
+
+<!-- ================= RESET PASSWORD MODAL ================= -->
+<div class="overlay" id="resetOverlay" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+  <form class="sheet" id="resetForm" autocomplete="off">
+    <div class="sheet-head">
+      <h2 id="resetTitle">Reset Password</h2>
+      <button type="button" class="close-btn" id="resetClose" aria-label="Close">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p class="modal-note">Set a new password for <b id="resetUserLabel"></b>. The current password is private and cannot be viewed — resetting replaces it.</p>
+    <label class="field"><span>New password</span><input class="input" id="resetNewPass" type="password" placeholder="Enter new password" autocomplete="new-password" required></label>
+    <label class="field"><span>Confirm new password</span><input class="input" id="resetConfirmPass" type="password" placeholder="Enter it again" autocomplete="new-password" required></label>
+    <button class="btn btn-gold btn-block" type="submit">Set New Password</button>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORE_KEY = "newJiliAgentBeta1_v2";
+  var COMMISSION_RATE = 0.10; var DEPOSIT_RATE = COMMISSION_RATE, WITHDRAW_RATE = COMMISSION_RATE;
+  var AGENT_SALT = "nj-agent-v1";
+  var AGENT_HASHES = [
+    "sha256$nj-agent-v1$425f5a701487412711258d3b247dba5b7a93c20164fa22effbab29fc8caa4910",
+    "cyrb53$nj-agent-v1$3260d01ec368"
+  ];
+
+  function now(){ return Date.now(); }
+  function hoursAgo(h){ return now() - h*3600*1000; }
+  function uid(p){ return p + Math.random().toString(36).slice(2,9); }
+
+  /* Passwords are only ever stored as salted hashes — never shown, never plain. */
+  function randomSalt(){
+    var bytes = new Uint8Array(16), out = "", i;
+    if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for(i=0;i<16;i++) bytes[i] = Math.floor(Math.random()*256);
+    for(i=0;i<16;i++) out += ("0" + bytes[i].toString(16)).slice(-2);
+    return out;
+  }
+  function fallbackHash(text){
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, ch;
+    for(i=0;i<text.length;i++){
+      ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1>>>0)).toString(16);
+  }
+  function hashWithSalt(password, salt){
+    if(window.crypto && crypto.subtle && window.TextEncoder){
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + password)).then(function(buf){
+        var hex = "", bytes = new Uint8Array(buf), i;
+        for(i=0;i<bytes.length;i++) hex += ("0" + bytes[i].toString(16)).slice(-2);
+        return "sha256$" + salt + "$" + hex;
+      }).catch(function(){ return "cyrb53$" + salt + "$" + fallbackHash(salt + ":" + password); });
+    }
+    return Promise.resolve("cyrb53$" + salt + "$" + fallbackHash(salt + ":" + password));
+  }
+  function hashPassword(password){ return hashWithSalt(password, randomSalt()); }
+
+  function seed(){
+    return {agentBalance:0,commissionWallet:0,commissionTotal:0,users:[],requests:[],ledger:[],commission:[]};
+  }
+
+  var state;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){} state = seed(); /* real API data only */
+
+  /* Passwords are private: never keep or show a user's password in this panel.
+     Any plain password saved by an older version is converted to a hash. */
+  var legacyPasswords = [];
+  state.users.forEach(function(u){
+    if("password" in u){
+      if(typeof u.password === "string" && u.password) legacyPasswords.push({user:u, value:u.password, updatedAt:u.passwordUpdatedAt});
+      delete u.password;
+      u.passwordSet = true;
+    }
+  });
+  function save(){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} }
+  save();
+  legacyPasswords.forEach(function(item){
+    hashPassword(item.value).then(function(hash){
+      if(!item.user.passwordHash && item.user.passwordUpdatedAt === item.updatedAt){
+        item.user.passwordHash = hash;
+        save();
+      }
+    });
+  });
+
+  /* ---------- helpers ---------- */
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){ return "৳" + Math.round(n).toLocaleString("en-IN"); }
+  function fmtSigned(n){ return (n >= 0 ? "+" : "−") + fmt(Math.abs(n)); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function userById(id){ for(var i=0;i<state.users.length;i++) if(state.users[i].id===id) return state.users[i]; return null; }
+  function initials(name){ return name.split(/\s+/).map(function(w){return w[0];}).join("").slice(0,2).toUpperCase(); }
+  function timeText(t){
+    var d = new Date(t), diff = now() - t;
+    if(diff < 3600*1000) return Math.max(1, Math.round(diff/60000)) + " min ago";
+    if(diff < 24*3600*1000) return Math.round(diff/3600000) + " hr ago";
+    return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}) + ", " +
+           d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  }
+  var toastTimer = null;
+  function toast(msg, isError){
+    var el = $("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.className = "toast"; }, 3200);
+  }
+
+  /* Deterministic QR-style code (visual only, carries no number) */
+  function qrSvg(seedText, size){
+    var n = 21, cell = size / n, hash = 0, i, x, y;
+    for(i=0;i<seedText.length;i++){ hash = ((hash<<5)-hash + seedText.charCodeAt(i))|0; }
+    function rnd(){ hash = (hash*1103515245 + 12345)|0; return ((hash>>>16)&1) === 1; }
+    function inFinder(x,y){
+      return (x<8&&y<8)||(x>=n-8&&y<8)||(x<8&&y>=n-8);
+    }
+    function finder(x,y,ox,oy){
+      var dx=x-ox, dy=y-oy;
+      if(dx<0||dy<0||dx>6||dy>6) return false;
+      if(dx===0||dx===6||dy===0||dy===6) return true;
+      return dx>=2&&dx<=4&&dy>=2&&dy<=4;
+    }
+    var rects = "";
+    for(y=0;y<n;y++) for(x=0;x<n;x++){
+      var on;
+      if(inFinder(x,y)) on = finder(x,y,0,0)||finder(x,y,n-7,0)||finder(x,y,0,n-7);
+      else on = rnd();
+      if(on) rects += '<rect x="'+(x*cell).toFixed(1)+'" y="'+(y*cell).toFixed(1)+'" width="'+cell.toFixed(1)+'" height="'+cell.toFixed(1)+'"/>';
+    }
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" fill="#101826" role="img" aria-label="Bangla QR code"><rect width="'+size+'" height="'+size+'" fill="#ffffff"/>'+rects+'</svg>';
+  }
+
+  /* ---------- money moves ---------- */
+  function addLedger(type, title, amount){
+    state.ledger.unshift({id:uid("l"), type:type, title:title, amount:amount, time:now()});
+  }
+  function addCommission(title, base, amount){
+    amount = Math.round(amount);
+    if(amount <= 0) return 0;
+    state.commissionWallet += amount;
+    state.commissionTotal += amount;
+    state.commission.unshift({id:uid("c"), title:title, base:base, amount:amount, time:now()});
+    addLedger("commission", "Commission — " + title.replace(/ commission/i,""), amount);
+    return amount;
+  }
+  function depositToUser(user, amount, method, viaRequest){
+    if(user.status === "blocked"){ toast(user.username + " is blocked. Unblock the user first.", true); return false; }
+    if(amount > state.agentBalance){ toast("Not enough agent balance. Your balance is " + fmt(state.agentBalance) + ".", true); return false; }
+    state.agentBalance -= amount;
+    user.balance += amount;
+    addLedger("deposit", (viaRequest ? "Deposit approved — " : "Deposit sent — ") + user.username + " (" + method + ")", -amount);
+    var comm = addCommission("Deposit commission — " + user.username, amount, amount * DEPOSIT_RATE);
+    save(); renderAll();
+    toast(fmt(amount) + " deposited to " + user.username + ". Commission +" + fmt(comm) + ".");
+    return true;
+  }
+
+  /* ---------- rendering ---------- */
+  var requestFilter = "all", ledgerFilter = "all";
+
+  function pendingRequests(){ return state.requests.filter(function(r){ return r.status==="pending"; }); }
+
+  function requestRowHtml(r, compact){
+    var u = userById(r.userId);
+    var name = u ? u.name : "Unknown user";
+    var uname = u ? u.username : "—";
+    var isDep = r.type === "deposit";
+    var actions = r.status === "pending"
+      ? '<div class="row-actions"><button class="btn btn-green btn-sm" data-approve="'+r.id+'">Approve</button><button class="btn btn-red-ghost btn-sm" data-reject="'+r.id+'">Reject</button></div>'
+      : '<span class="pill pill-'+r.status+'">'+r.status.charAt(0).toUpperCase()+r.status.slice(1)+'</span>';
+    if(compact){
+      return '<div class="req-row"><div class="avatar '+(isDep?"green":"red")+'">'+(isDep?"↓":"↑")+'</div>'+
+        '<div class="row-main"><div class="row-title">'+(isDep?"Deposit":"Withdraw")+' — '+esc(uname)+'</div>'+
+        '<div class="row-sub">'+esc(r.method)+' · '+timeText(r.time)+' · 10% commission '+fmt(r.amount*COMMISSION_RATE)+'</div></div>'+
+        '<div style="text-align:right"><div class="row-amt">'+fmt(r.amount)+'</div></div>'+actions+'</div>';
+    }
+    return '<div class="req-card">'+
+      '<div class="qr-box">'+qrSvg(r.id+r.method+r.amount, 96)+'<div class="qr-cap">'+esc(r.method)+'</div></div>'+
+      '<div class="req-info"><div class="req-top"><span class="req-amt">'+fmt(r.amount)+'</span>'+
+      '<span class="pill '+(isDep?"pill-approved":"pill-rejected")+'">'+(isDep?"Deposit":"Withdraw")+'</span>'+
+      '<span class="pill pill-method">'+esc(r.method)+'</span>'+
+      '<span class="pill pill-'+r.status+'">'+r.status.charAt(0).toUpperCase()+r.status.slice(1)+'</span></div>'+
+      '<div class="req-meta">'+esc(name)+' (@'+esc(uname)+') · '+timeText(r.time)+'<br>'+
+      (isDep ? "User paid by QR. Approve to add this amount to the user balance."
+             : "User withdraw request. Approve to take this amount from the user balance to your agent balance.")+
+      '<br>Your commission on approve: <b>'+fmt(r.amount*COMMISSION_RATE)+' (10%)</b></div>'+
+      (r.status==="pending" ? '<div class="req-btns"><button class="btn btn-green" data-approve="'+r.id+'">Approve</button><button class="btn btn-red-ghost" data-reject="'+r.id+'">Reject</button></div>' : '')+
+      '</div></div>';
+  }
+
+  function ledgerRowHtml(l){
+    var icons = {deposit:"↓", withdraw:"↑", commission:"%", transfer:"⇄"};
+    var cls = l.type==="deposit" ? "red" : "green";
+    return '<div class="ledger-row"><div class="avatar '+cls+'">'+(icons[l.type]||"•")+'</div>'+
+      '<div class="row-main"><div class="row-title">'+esc(l.title)+'</div>'+
+      '<div class="row-sub">'+timeText(l.time)+'</div></div>'+
+      '<div class="row-amt '+(l.amount>=0?"pos":"neg")+'">'+fmtSigned(l.amount)+'</div></div>';
+  }
+
+  function renderAll(){
+    var pending = pendingRequests().length;
+    $("topBalance").textContent = fmt(state.agentBalance);
+    $("heroBalance").textContent = Math.round(state.agentBalance).toLocaleString("en-IN");
+    $("heroCommission").textContent = fmt(state.commissionWallet);
+    $("heroUsers").textContent = state.users.length;
+    $("heroPending").textContent = pending;
+    $("heroWithdraw").textContent = state.requests.filter(function(r){return r.status==="pending"&&r.type==="withdraw";}).length;
+    $("statUsers").textContent = state.users.length;
+    $("statPending").textContent = pending;
+    $("statCommission").textContent = fmt(state.commissionTotal);
+    var badge = $("navPending");
+    badge.textContent = pending;
+    badge.classList.toggle("hidden", pending === 0);
+
+    var dashReq = pendingRequests().slice(0,3);
+    $("dashRequests").innerHTML = dashReq.length
+      ? dashReq.map(function(r){ return requestRowHtml(r, true); }).join("")
+      : '<div class="empty">No pending requests. New user requests will show here.</div>';
+    $("dashLedger").innerHTML = state.ledger.length
+      ? state.ledger.slice(0,5).map(ledgerRowHtml).join("")
+      : '<div class="empty">No activity yet.</div>';
+
+    renderUsers(); renderRequests(); renderCommission(); renderLedger(); fillDepositUsers();
+  }
+
+  function renderUsers(){
+    var q = ($("userSearch").value || "").trim().toLowerCase();
+    var list = state.users.filter(function(u){
+      return !q || u.name.toLowerCase().indexOf(q) > -1 || u.username.toLowerCase().indexOf(q) > -1;
+    });
+    $("userCountPill").textContent = state.users.length + (state.users.length===1 ? " user" : " users");
+    $("userList").innerHTML = list.length ? list.map(function(u){
+      return '<div class="user-row"><div class="avatar">'+esc(initials(u.name))+'</div>'+
+        '<div class="row-main"><div class="row-title">'+esc(u.name)+' <span class="pill pill-'+u.status+'">'+u.status+'</span></div>'+
+        '<div class="row-sub">@'+esc(u.username)+' · Balance '+fmt(u.balance)+'</div></div>'+
+        '<div class="row-actions"><button class="btn btn-gold btn-sm" data-deposit-user="'+u.id+'">Deposit</button>'+
+        '<button class="btn btn-ghost btn-sm" data-reset-user="'+u.id+'">Reset Password</button>'+
+        '<button class="btn btn-ghost btn-sm" data-toggle-user="'+u.id+'">'+(u.status==="active"?"Block":"Unblock")+'</button>'+
+        '<button class="btn btn-red-ghost btn-sm" data-delete-user="'+u.id+'">Remove</button></div></div>';
+    }).join("") : '<div class="empty">No users found. Create your first user from the form.</div>';
+  }
+
+  function renderRequests(){
+    var list = state.requests.filter(function(r){
+      if(requestFilter === "all") return true;
+      if(requestFilter === "deposit" || requestFilter === "withdraw") return r.type === requestFilter;
+      return r.status === requestFilter;
+    });
+    $("requestList").innerHTML = list.length
+      ? list.map(function(r){ return requestRowHtml(r, false); }).join("")
+      : '<div class="empty">No requests in this list.</div>';
+  }
+
+  function renderCommission(){
+    $("commWallet").textContent = fmt(state.commissionWallet);
+    $("commTotal").textContent = fmt(state.commissionTotal);
+    $("transferCommissionBtn").disabled = state.commissionWallet <= 0;
+    $("commissionList").innerHTML = state.commission.length ? state.commission.slice(0,12).map(function(c){
+      return '<div class="ledger-row"><div class="avatar green">%</div>'+
+        '<div class="row-main"><div class="row-title">'+esc(c.title)+'</div>'+
+        '<div class="row-sub">On '+fmt(c.base)+' · '+timeText(c.time)+'</div></div>'+
+        '<div class="row-amt pos">+'+fmt(c.amount)+'</div></div>';
+    }).join("") : '<div class="empty">No commission yet. Approve a deposit to earn.</div>';
+  }
+
+  function renderLedger(){
+    var q = ($("ledgerSearch").value || "").trim().toLowerCase();
+    var list = state.ledger.filter(function(l){
+      if(ledgerFilter !== "all" && l.type !== ledgerFilter) return false;
+      return !q || l.title.toLowerCase().indexOf(q) > -1;
+    });
+    $("ledgerList").innerHTML = list.length
+      ? list.map(ledgerRowHtml).join("")
+      : '<div class="empty">No transactions found.</div>';
+  }
+
+  /* ---------- navigation ---------- */
+  var titles = {dashboard:"Dashboard", users:"Users", requests:"Requests", commission:"Commission", ledger:"Ledger"};
+  function goto(view){
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-"+view); });
+    document.querySelectorAll(".nav-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.view === view); });
+    $("pageTitle").textContent = titles[view] || "Dashboard";
+    window.scrollTo({top:0,left:0});
+  }
+  $("mainNav").addEventListener("click", function(e){
+    var btn = e.target.closest(".nav-btn");
+    if(btn) goto(btn.dataset.view);
+  });
+  document.addEventListener("click", function(e){
+    var go = e.target.closest("[data-goto]");
+    if(go) goto(go.dataset.goto);
+    var act = e.target.closest("[data-action='open-deposit']");
+    if(act) openDeposit(null);
+    var dep = e.target.closest("[data-deposit-user]");
+    if(dep) openDeposit(dep.dataset.depositUser);
+    var rst = e.target.closest("[data-reset-user]");
+    if(rst) openReset(rst.dataset.resetUser);
+    var tog = e.target.closest("[data-toggle-user]");
+    if(tog){
+      var u = userById(tog.dataset.toggleUser);
+      if(u){
+        u.status = u.status === "active" ? "blocked" : "active";
+        save(); renderAll();
+        toast(u.username + " is now " + u.status + ".");
+      }
+    }
+    var ap = e.target.closest("[data-approve]");
+    if(ap) approveRequest(ap.dataset.approve);
+    var rj = e.target.closest("[data-reject]");
+    if(rj) rejectRequest(rj.dataset.reject);
+  });
+
+  /* ---------- requests ---------- */
+  function findRequest(id){
+    for(var i=0;i<state.requests.length;i++) if(state.requests[i].id===id) return state.requests[i];
+    return null;
+  }
+  function approveRequest(id){
+    var r = findRequest(id);
+    if(!r || r.status !== "pending") return;
+    var u = userById(r.userId);
+    if(!u){ toast("This user no longer exists.", true); return; }
+    if(r.type === "deposit"){
+      if(u.status === "blocked"){ toast(u.username + " is blocked. Unblock the user first.", true); return; }
+      if(r.amount > state.agentBalance){ toast("Not enough agent balance to approve " + fmt(r.amount) + ".", true); return; }
+      r.status = "approved";
+      depositToUser(u, r.amount, r.method, true);
+    }else{
+      if(r.amount > u.balance){ toast(u.username + " has only " + fmt(u.balance) + ". Cannot approve withdraw.", true); return; }
+      r.status = "approved";
+      u.balance -= r.amount;
+      state.agentBalance += r.amount;
+      addLedger("withdraw", "Withdraw approved — " + u.username + " (" + r.method + ")", r.amount);
+      var comm = addCommission("Withdraw commission — " + u.username, r.amount, r.amount * WITHDRAW_RATE);
+      save(); renderAll();
+      toast("Withdraw approved. " + fmt(r.amount) + " added to your balance. Commission +" + fmt(comm) + ".");
+    }
+  }
+  function rejectRequest(id){
+    var r = findRequest(id);
+    if(!r || r.status !== "pending") return;
+    r.status = "rejected";
+    save(); renderAll();
+    toast("Request rejected.");
+  }
+  $("requestFilters").addEventListener("click", function(e){
+    var btn = e.target.closest(".filter-btn");
+    if(!btn) return;
+    requestFilter = btn.dataset.filter;
+    document.querySelectorAll("#requestFilters .filter-btn").forEach(function(b){ b.classList.toggle("active", b===btn); });
+    renderRequests();
+  });
+  $("ledgerFilters").addEventListener("click", function(e){
+    var btn = e.target.closest(".filter-btn");
+    if(!btn) return;
+    ledgerFilter = btn.dataset.filter;
+    document.querySelectorAll("#ledgerFilters .filter-btn").forEach(function(b){ b.classList.toggle("active", b===btn); });
+    renderLedger();
+  });
+  $("userSearch").addEventListener("input", renderUsers);
+  $("ledgerSearch").addEventListener("input", renderLedger);
+
+  /* ---------- create user ---------- */
+  $("createUserForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("newName").value.trim();
+    var username = $("newUsername").value.trim().toLowerCase().replace(/\s+/g,"");
+    var password = $("newPassword").value.trim();
+    var first = Math.max(0, Math.floor(Number($("newDeposit").value) || 0));
+    if(!name || !username || password.length < 4){ toast("Fill name, username and a password of 4+ characters.", true); return; }
+    if(state.users.some(function(u){ return u.username === username; })){ toast("Username " + username + " is already taken.", true); return; }
+    if(first > state.agentBalance){ toast("Not enough agent balance for the first deposit.", true); return; }
+    var form = e.target;
+    hashPassword(password).then(function(hash){
+      var user = {id:uid("u"), name:name, username:username, passwordSet:true, passwordHash:hash, passwordUpdatedAt:now(), balance:0, status:"active", joined:now()};
+      state.users.unshift(user);
+      addLedger("transfer", "User created — " + username, 0);
+      save(); renderAll();
+      form.reset();
+      if(first > 0) depositToUser(user, first, "Bangla QR", false);
+      else toast("User " + username + " created. Share the password with the user privately — it is not shown here.");
+      goto("users");
+    });
+  });
+
+  /* ---------- deposit modal ---------- */
+  var depositMethod = "Bangla QR";
+  function fillDepositUsers(){ return; var sel = $("depositUserId"); var current = sel.value;
+    sel.innerHTML = state.users.map(function(u){
+      return '<option value="'+u.id+'">'+esc(u.name)+' (@'+esc(u.username)+') — '+fmt(u.balance)+(u.status==="blocked"?" · blocked":"")+'</option>';
+    }).join("");
+    if(current && userById(current)) sel.value = current;
+  }
+  function refreshDepositQr(){
+    var amt = Math.floor(Number($("depositAmount").value) || 0);
+    var u = userById(String(($("depositUserId")||{}).value||"").replace(/\D/g,"").replace(/^0+/,""));
+    $("depositQr").innerHTML = qrSvg(depositMethod + (u?u.username:"") + amt, 104);
+    $("depositQrCap").textContent = depositMethod;
+    $("depositSummary").innerHTML = amt > 0 && u
+      ? "Scan the QR code to pay <b>" + fmt(amt) + "</b>. It is taken from your agent balance and added to <b>" + esc(u.username) + "</b>. You earn <b>" + fmt(amt*DEPOSIT_RATE) + " commission (10%)</b>."
+      : "Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>10% commission</b>.";
+    document.querySelectorAll("#amountChips .chip").forEach(function(c){
+      c.classList.toggle("active", Number(c.dataset.amt) === amt);
+    });
+  }
+  function openDeposit(userId){
+    if(!state.users.length){ toast("Create a user first, then deposit.", true); goto("users"); return; }
+    fillDepositUsers();
+    if(userId) $("depositUserId").value = "NG-"+String(userId).padStart(6,"0");
+    $("depositOverlay").classList.add("open");
+    refreshDepositQr();
+    setTimeout(function(){ $("depositAmount").focus(); }, 60);
+  }
+  function closeDeposit(){ $("depositOverlay").classList.remove("open"); }
+  $("depositClose").addEventListener("click", closeDeposit);
+  $("depositOverlay").addEventListener("click", function(e){ if(e.target === this) closeDeposit(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeDeposit(); closeReset(); } });
+  $("depositAmount").addEventListener("input", refreshDepositQr);
+  $("depositUserId").addEventListener("input", refreshDepositQr);
+  $("amountChips").addEventListener("click", function(e){
+    var chip = e.target.closest(".chip");
+    if(!chip) return;
+    $("depositAmount").value = chip.dataset.amt;
+    refreshDepositQr();
+  });
+  $("methodBtns").addEventListener("click", function(e){
+    var btn = e.target.closest(".method-btn");
+    if(!btn) return;
+    depositMethod = btn.dataset.method;
+    document.querySelectorAll("#methodBtns .method-btn").forEach(function(b){ b.classList.toggle("active", b===btn); });
+    refreshDepositQr();
+  });
+  $("depositForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var u = userById(String(($("depositUserId")||{}).value||"").replace(/\D/g,"").replace(/^0+/,""));
+    var amt = Math.floor(Number($("depositAmount").value) || 0);
+    if(!u){ toast("Select a user first.", true); return; }
+    if(amt < 10){ toast("Minimum deposit is ৳10.", true); return; }
+    if(depositToUser(u, amt, depositMethod, false)){
+      closeDeposit();
+      $("depositAmount").value = "";
+    }
+  });
+
+  /* ---------- reset user password (set new only, never view existing) ---------- */
+  var resetUserId = null;
+  function openReset(userId){
+    var u = userById(userId);
+    if(!u) return;
+    resetUserId = userId;
+    $("resetUserLabel").textContent = u.name + " (@" + u.username + ")";
+    $("resetNewPass").value = "";
+    $("resetConfirmPass").value = "";
+    $("resetOverlay").classList.add("open");
+    setTimeout(function(){ $("resetNewPass").focus(); }, 60);
+  }
+  function closeReset(){
+    $("resetOverlay").classList.remove("open");
+    $("resetNewPass").value = "";
+    $("resetConfirmPass").value = "";
+    resetUserId = null;
+  }
+  $("resetClose").addEventListener("click", closeReset);
+  $("resetOverlay").addEventListener("click", function(e){ if(e.target === this) closeReset(); });
+  $("resetForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var u = userById(resetUserId);
+    if(!u){ closeReset(); return; }
+    var next = $("resetNewPass").value;
+    if(next.length < 4){ toast("Password must be at least 4 characters.", true); return; }
+    if(next !== $("resetConfirmPass").value){ toast("Passwords do not match. Enter the same password twice.", true); return; }
+    var uname = u.username;
+    hashPassword(next).then(function(hash){
+      u.passwordSet = true;
+      u.passwordHash = hash;
+      u.passwordUpdatedAt = now();
+      save(); renderAll();
+      closeReset();
+      toast("Password reset for " + uname + ". Share the new password with the user privately.");
+    });
+  });
+
+  /* ---------- commission / ledger actions ---------- */
+  $("transferCommissionBtn").addEventListener("click", function(){
+    if(state.commissionWallet <= 0) return;
+    var amt = state.commissionWallet;
+    state.commissionWallet = 0;
+    state.agentBalance += amt;
+    addLedger("transfer", "Commission transferred to balance", amt);
+    save(); renderAll();
+    toast(fmt(amt) + " commission added to your agent balance.");
+  });
+  $("exportBtn").addEventListener("click", function(){
+    var rows = [["Date","Type","Details","Amount (BDT)"]];
+    state.ledger.forEach(function(l){
+      rows.push([new Date(l.time).toISOString(), l.type, l.title, l.amount]);
+    });
+    var csv = rows.map(function(r){
+      return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(",");
+    }).join("\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+    a.download = "new-jili-agent-ledger.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    toast("Ledger CSV downloaded.");
+  });
+  var resetArmed = false, resetTimer = null;
+  $("resetBtn").addEventListener("click", function(){
+    if(!resetArmed){
+      resetArmed = true;
+      this.textContent = "Tap again to reset";
+      var btn = this;
+      resetTimer = setTimeout(function(){ resetArmed = false; btn.textContent = "Reset Data"; }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    this.textContent = "Reset Data";
+    state = seed();
+    save(); renderAll();
+    toast("Local data cleared — reloading real data."); if(window.NG&&NG.refresh)NG.refresh();
+  });
+
+  /* ---------- login / logout ---------- */
+  $("loginForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var id = $("loginUser").value.trim().toLowerCase();
+    var pass = $("loginPass").value;
+    hashWithSalt(pass, AGENT_SALT).then(function(hash){
+      if(id === "agent" && AGENT_HASHES.indexOf(hash) > -1){
+        $("loginError").classList.remove("show");
+        $("loginPass").value = "";
+        $("loginView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        goto("dashboard");
+        renderAll();
+        toast("Welcome back, agent.");
+      }else{
+        $("loginError").classList.add("show");
+      }
+    });
+  });
+  $("logoutBtn").addEventListener("click", function(){
+    $("appView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+    $("loginPass").value = "";
+    window.scrollTo({top:0});
+  });
+
+  $("pageDate").textContent = new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  window.NGAgent={state:function(){return state},renderAll:renderAll,save:save,goto:goto,toast:toast,closeDeposit:closeDeposit};
+  renderAll();
+})();
+</script>
+<script>window.NG_ROLE="agent";</script><script src="/ng-connect.js"></script></body>
+</html>

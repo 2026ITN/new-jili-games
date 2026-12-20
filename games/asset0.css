@@ -387,3 +387,7 @@ body.pf-locked .utilbar,body.pf-locked .topbar,body.pf-locked .announce,body.pf-
 label[for="vfSeed"],#vfSeed,label[for="vfClients"],#vfClients,#vfBtn{display:none!important}
 
 body.in-game .announce,body.in-game .app-dl,body.in-game .icon-nav{display:none!important}
+
+html,body{overflow-x:hidden;max-width:100%}input,select,textarea{font-size:16px!important}
+
+body.in-game .wrap,body.in-game .announce{display:none!important}body.in-game .view.active{margin-top:0!important;padding-top:8px!important}

@@ -219,13 +219,14 @@ input:focus,select:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgb
   <section data-panel="agents" class="hidden">
     <div class="grid two">
       <div class="card">
-        <h2 class="sec">Create Agent</h2>
-        <p class="secSub">New agent gets their own login for the Agent page.</p>
+        <h2 class="sec">Create Master Agent / Agent</h2>
+        <p class="secSub">Master Agent: Deposit 8% · Withdraw 6% commission, can create Agents. Agent: Deposit 5% · Withdraw 5%. Each gets a unique promo code.</p>
         <form id="createAgentForm" class="formGrid">
           <div><label>Agent name</label><input id="naName" required placeholder="e.g. Sakib Hasan"></div>
           <div><label>Username</label><input id="naUser" required placeholder="e.g. sakib_agent"></div>
           <div><label>Password</label><input id="naPass" required placeholder="Set password"></div>
-          <div><label>Commission %</label><input id="naComm" type="number" min="0" max="50" step="0.5" value="10"></div>
+          <div><label>Role</label><select id="naRole"><option value="agent">Agent (5% / 5%)</option><option value="master">Master Agent (8% / 6%)</option></select></div>
+          <div><label>Under Master Agent (Agent only, optional)</label><select id="naParent"><option value="">— Direct under Admin —</option></select></div>
           <div class="full"><label>Opening balance (৳)</label><input id="naBal" type="number" min="0" step="1" value="0"></div>
           <div class="full"><button class="btn primary" type="submit">Create Agent</button></div>
         </form>
@@ -277,7 +278,7 @@ input:focus,select:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgb
       <p class="secSub" id="accCount"></p>
       <div class="toolbar">
         <input id="accSearch" placeholder="Search name or username…">
-        <select id="accFilter"><option value="all">Agents + Users</option><option value="agent">Agents only</option><option value="user">Users only</option></select>
+        <select id="accFilter"><option value="all">Master + Agents + Users</option><option value="master">Master Agents</option><option value="agent">Agents only</option><option value="user">Users only</option></select>
       </div>
       <div id="accTable"></div>
     </div>
@@ -374,7 +375,7 @@ function render(){
   var wins=db.ledger.filter(function(l){return (l.type==='win'||l.type==='game_payout');}).reduce(function(s,l){return s+l.amount;},0);
 
   var stats=[
-    ['Total Agents',db.agents.length,''],
+    ['Master / Agents',db.agents.filter(function(a){return a.role==='master';}).length+' / '+db.agents.filter(function(a){return a.role!=='master';}).length,''],
     ['Total Users',db.users.length,''],
     ['Agent Balance',fmt(agentBal),'gold'],
     ['User Balance',fmt(userBal),''],
@@ -399,16 +400,20 @@ function render(){
   document.getElementById('dashLedger').innerHTML = ledgerTable(db.ledger.slice(0,6));
 
   // Agents
-  document.getElementById('agentCount').textContent=db.agents.length+' agents · total balance '+fmt(agentBal);
+  var masters=db.agents.filter(function(a){return a.role==='master';});
+  document.getElementById('agentCount').textContent=masters.length+' master agents · '+(db.agents.length-masters.length)+' agents · total balance '+fmt(agentBal);
+  var parSel=document.getElementById('naParent'); if(parSel){var curP=parSel.value;
+    parSel.innerHTML='<option value="">— Direct under Admin —</option>'+masters.map(function(m){return '<option value="'+m.ngId+'">'+esc(m.username)+' (Master)</option>';}).join('');
+    parSel.value=curP;}
   document.getElementById('depAgent').innerHTML=db.agents.map(function(a){
     return '<option value="'+esc(a.username)+'">'+esc(a.name)+' ('+esc(a.username)+') — '+fmt(a.balance)+'</option>';
   }).join('');
   document.getElementById('agentTable').innerHTML=!db.agents.length?'<p class="muted">No agents yet. Create the first agent above.</p>':
-    '<table><tr><th>Agent</th><th class="hideM">Commission</th><th>Balance</th><th>Status</th><th></th></tr>'+
-    db.agents.map(function(a){
+    '<table><tr><th>Hierarchy</th><th class="hideM">Commission D/W</th><th>Balance</th><th>Status</th><th></th></tr>'+
+    db.agents.slice().sort(function(x,y){return (x.role===y.role?0:x.role==='master'?-1:1)||String(x.parent).localeCompare(String(y.parent));}).map(function(a){
       var users=db.users.filter(function(u){return u.agent===a.username;}).length;
-      return '<tr><td><b>'+esc(a.name)+'</b><br><span class="muted small">'+esc(a.username)+' · '+users+' users</span></td>'+
-      '<td class="hideM mono">'+a.commission+'%</td><td class="mono"><b>'+fmt(a.balance)+'</b></td>'+
+      return '<tr><td style="padding-left:'+(a.parent?28:8)+'px"><b>'+(a.role==='master'?'👑 ':'🤝 ')+esc(a.name)+'</b> <span class="pill agent">'+(a.role==='master'?'Master Agent':'Agent')+'</span><br><span class="muted small">Under: '+esc(a.parent||'Admin')+' · '+users+' users · '+(a.subAgents||0)+' sub-agents · Promo: <b>'+esc(a.promo||'—')+'</b></span></td>'+
+      '<td class="hideM mono">'+a.commission+'%</td><td class="mono"><b>'+fmt(a.balance)+'</b><br><span class="muted small">Comm '+fmt(a.commissionBalance||0)+'</span></td>'+
       '<td><span class="pill '+a.status+'">'+a.status+'</span></td>'+
       '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(a.status==='active'?'red':'green')+'" data-toggle-agent="'+esc(a.username)+'">'+(a.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-agent="'+esc(a.username)+'">Remove</button></td></tr>';
     }).join('')+'</table>';
@@ -444,8 +449,8 @@ function renderAccounts(){
   var q=(document.getElementById('accSearch').value||'').toLowerCase();
   var f=document.getElementById('accFilter').value;
   var rows=[];
-  if(f!=='user') db.agents.forEach(function(a){rows.push({role:'agent',ngId:a.ngId,name:a.name,username:a.username,balance:a.balance,status:a.status,extra:a.commission+'% commission'});});
-  if(f!=='agent') db.users.forEach(function(u){rows.push({role:'user',ngId:u.ngId,name:u.name,username:u.username,balance:u.balance,status:u.status,extra:'Agent: '+(u.agent||'—')});});
+  db.agents.forEach(function(a){if(f==='all'||f===a.role)rows.push({role:a.role,ngId:a.ngId,name:a.name,username:a.username,balance:a.balance,status:a.status,extra:(a.role==='master'?'Master Agent':'Agent')+' · Under: '+(a.parent||'Admin')+' · Promo: '+(a.promo||'—')+' · D/W '+a.commission+'%'});});
+  if(f==='all'||f==='user') db.users.forEach(function(u){rows.push({role:'user',ngId:u.ngId,name:u.name,username:u.username,balance:u.balance,status:u.status,extra:'Agent: '+(u.agent||'—')+(u.promoAgent?' · Promo agent: '+u.promoAgent:'')});});
   rows=rows.filter(function(r){return !q||r.name.toLowerCase().indexOf(q)>-1||r.username.toLowerCase().indexOf(q)>-1;});
   document.getElementById('accCount').textContent=db.agents.length+' agents · '+db.users.length+' users';
   document.getElementById('accTable').innerHTML=rows.length?
@@ -649,5 +654,5 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-connect.js?v=20261221ah"></script></body>
+<script>window.NG_ROLE="admin";</script><script src="ng-connect.js?v=20261221ai"></script></body>
 </html>

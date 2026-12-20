@@ -383,3 +383,5 @@ body.pf-locked .utilbar,body.pf-locked .topbar,body.pf-locked .announce,body.pf-
 .view{display:none!important}.view.active{display:block!important}
 #pfBox,.pf-verify{display:none!important}
 .game-head{padding:6px!important}.game-head h1{font-size:18px!important}.view{max-height:100dvh;overflow:auto}
+
+label[for="vfSeed"],#vfSeed,label[for="vfClients"],#vfClients,#vfBtn{display:none!important}

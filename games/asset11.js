@@ -313,7 +313,7 @@ Object.keys(BET_INPUTS).forEach(function(engine){
       b.setAttribute("aria-label","Bet "+pair[1]);
       b.addEventListener("click",function(){
         var cfg=window.__gameConfig&&window.__gameConfig[engine];
-        var min=cfg?cfg.min:1, max=cfg?cfg.max:1000;
+        var min=10, max=20000;
         var v=parseFloat(input.value)||min;
         if(pair[1]==="half") v=Math.max(min,Math.floor(v/2*100)/100);
         if(pair[1]==="double") v=Math.min(max,v*2);

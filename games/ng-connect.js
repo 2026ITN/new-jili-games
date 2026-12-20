@@ -248,3 +248,4 @@ if(ROLE==='agent'){
 }
 })();
 ;(function(){var b=document.createElement('button');b.textContent='🔄 Refresh';b.style.cssText='position:fixed;right:12px;bottom:80px;z-index:9999;padding:10px 14px;border-radius:20px;background:#00c853;color:#fff;border:0;font-weight:700';b.onclick=function(){location.reload()};document.body.appendChild(b)})();
+setInterval(function(){if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);

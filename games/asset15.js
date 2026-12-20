@@ -186,12 +186,23 @@ document.querySelectorAll('.game-card').forEach(function(cardEl,i){
 })();
 
 /* Small horizontal ad box — game screen only, reserved space, no tap overlap.
-   Adsterra: paste 320x50 banner code inside #ngAdSlot (replace placeholder). */
+   Adsterra 320x50 banner (anti-adblock invoke). */
 (function(){try{
  if(document.getElementById('ngAdBox'))return;
  var box=document.createElement('div');box.id='ngAdBox';box.setAttribute('aria-label','Advertisement');
- box.innerHTML='<div id="ngAdSlot"><!-- Adsterra 320x50 code here -->Advertisement</div>';
+ box.innerHTML='<div id="ngAdSlot"></div>';
  document.body.appendChild(box);
+ window.atOptions={
+  'key':'10bf6c473d4bb4118a892ea4e809f02d',
+  'format':'iframe',
+  'height':50,
+  'width':320,
+  'params':{}
+ };
+ var adScript=document.createElement('script');
+ adScript.type='text/javascript';
+ adScript.src='https://bauval.org/22/10bf6c473d4bb4118a892ea4e809f02d';
+ document.getElementById('ngAdSlot').appendChild(adScript);
  var games=['slots','crash','jetx','olympus','baccarat','roulette','fishing','teenpatti','andar','sicbo','dice','mines','hilo','wheel','plinko','scratch'];
  function sync(){var a=document.querySelector('.view.active');var id=a?a.id.replace('view-',''):'';
   document.body.classList.toggle('ng-ad-on',games.indexOf(id)>=0);}

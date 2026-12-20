@@ -439,3 +439,8 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 .px-rtp{display:none!important}
 
 .px-bal{display:none!important}.px-head-tools .px-tool:not(.px-menu){display:none}.px-head-tools.open .px-tool{display:inline-flex}.back-btn{display:inline-flex!important}
+
+#ngBackBtn{display:none!important}
+.back-btn{background:linear-gradient(135deg,#f5c542,#b8860b)!important;color:#111!important;border:none!important;border-radius:20px!important;padding:6px 16px!important;font-weight:800!important}
+.px-head-tools{position:relative}
+.px-head-tools.open .px-tool:not(.px-menu){position:absolute;right:0;top:44px;display:flex!important;flex-direction:column}

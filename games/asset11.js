@@ -333,13 +333,15 @@ Object.keys(BET_INPUTS).forEach(function(engine){
   BET_INPUTS[engine].forEach(function(inputId){
     var input=$(inputId); if(!input) return;
     var row=document.createElement("div"); row.className="px-betquick";
-    [["½","half"],["2×","double"],["MIN","min"],["MAX","max"]].forEach(function(pair){
+    [["−","minus"],["+","plus"],["½","half"],["2×","double"],["MIN","min"],["MAX","max"]].forEach(function(pair){
       var b=document.createElement("button"); b.type="button"; b.textContent=pair[0];
       b.setAttribute("aria-label","Bet "+pair[1]);
       b.addEventListener("click",function(){
         var cfg=window.__gameConfig&&window.__gameConfig[engine];
         var min=10, max=20000;
         var v=parseFloat(input.value)||min;
+        if(pair[1]==="minus") v=Math.max(min,v-10);
+        if(pair[1]==="plus") v=Math.min(max,v+10);
         if(pair[1]==="half") v=Math.max(min,Math.floor(v/2*100)/100);
         if(pair[1]==="double") v=Math.min(max,v*2);
         if(pair[1]==="min") v=min;

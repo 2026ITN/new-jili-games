@@ -28,7 +28,7 @@ function alertFullBuild(name){
   var searchEl=document.getElementById('gameSearch'); if(searchEl) searchEl.addEventListener('input',applyFilter); applyFilter();
   // winners beta feed
   var names=['Rahim***','Karim***','Sakib***','Nusrat***','Tanvir***','Mim***','Arif***','Sumon***']; var games=['সুপার তাস','প্লেন ক্র্যাশ','সোনার বাঘ','জিউসের মন্দির','ব্যাকারাট','ফিশিং ওয়ার'];
-  function renderWinners(){ var el=document.getElementById('winnersEl'); if(!el) return; var html=''; for(var i=0;i<4;i++){ var n=names[Math.floor(Math.random()*names.length)]; var g=games[Math.floor(Math.random()*games.length)]; var amt=(Math.floor(Math.random()*180)+20)*10; html+='<div class="winner-row"><span>'+n+' • '+g+'</span><b style="color:var(--green)">+৳'+amt.toLocaleString()+'</b></div>'; } el.innerHTML=html; }
+  function renderWinners(){ var el=document.getElementById('winnersEl'); if(!el) return; var html=''; for(var i=0;i<4;i++){ var n=names[Math.floor(Math.random()*names.length)]; var g=games[Math.floor(Math.random()*games.length)]; var amt=(function(){var r=Math.random();var pool=r<.25?[10,20,50,100]:r<.55?[100,200,500,1000]:r<.85?[1000,2000,5000,10000]:[10000,15000,20000];return pool[Math.floor(Math.random()*pool.length)]})(); html+='<div class="winner-row"><span>'+n+' • '+g+'</span><b style="color:var(--green)">+৳'+amt.toLocaleString()+'</b></div>'; } el.innerHTML=html; }
   renderWinners(); setInterval(renderWinners,7000);
   // jackpot ticker
   var jack=48290; setInterval(function(){ jack+=Math.floor(Math.random()*140)+12; var el=document.getElementById('jackpotEl'); if(el) el.textContent='৳'+jack.toLocaleString(); },2200);

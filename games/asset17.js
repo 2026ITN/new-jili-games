@@ -47,7 +47,7 @@ try{
   localStorage.removeItem(LS_OLD_KEY);
 }catch(e){}
 var lastSavedRaw=null,lastSavedBal=null;
-function save(){
+window.save=function save(){
   try{
     var er=$("edgeRange"),cr=$("capRange");
     lastSavedRaw=JSON.stringify({
@@ -272,7 +272,7 @@ function renderProfile(){
   $("profLogout").style.display=loggedIn?"":"none";
   $("profLogin").style.display=loggedIn?"none":"";
 }
-function renderAll(){renderHeader();renderUser();renderProfile();save()}
+window.renderAll=function renderAll(){renderHeader();renderUser();renderProfile();save()}
 
 /* ---------- requests ---------- */
 function makeRequest(kind,fromId,toId,amount,method,trxId,payoutAccount){
@@ -390,7 +390,7 @@ function applyRoleUI(){
   });
   renderAll();
 }
-function loginAs(account){
+window.loginAs=function loginAs(account){
   if(!account||account.role!=="user"){showLoginPage();return}
   S.session=account.id;
   if(account.role==="user"){

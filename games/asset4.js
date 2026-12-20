@@ -654,7 +654,7 @@ var botNames=["Mike***","Sara***","John***","Alex***","Emma***","Liam***","Oliv*
 function makeBots(){
   bots=[]; var n=4+Math.floor(Math.random()*5);
   for(var i=0;i<n;i++){
-    var amt=[5,10,10,20,25,50,75,100][Math.floor(Math.random()*8)];
+    var amt=[10,20,50,100,200,500,1000,2000,5000,10000,15000,20000][Math.floor(Math.random()*12)];
     var target=1.2+Math.random()*Math.random()*6;
     bots.push({name:botNames[Math.floor(Math.random()*botNames.length)],amount:amt,target:Math.floor(target*100)/100,cashed:false,cashMult:0,dead:false});
     stats.wagered+=amt;

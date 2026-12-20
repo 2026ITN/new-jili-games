@@ -6,14 +6,14 @@
 "use strict";
 var ROLE = window.NG_ROLE || 'user';
 var BASE = (location.hostname.indexOf('vercel.app')>-1 || location.hostname.indexOf('xnishat.pro.bd')>-1)
-  ? '/ng-api' : 'https://api.xnishat.pro.bd';
+  ? '' : '';
 var csrf='';
 function api(action,data){
   var p = csrf ? Promise.resolve() :
-    fetch(BASE+'/api.php?action=csrf',{credentials:'include'}).then(function(r){return r.json()}).then(function(j){csrf=j.csrf||''});
+    fetch(BASE+'/api?action=csrf',{credentials:'include'}).then(function(r){return r.json()}).then(function(j){csrf=j.csrf||''});
   return p.then(function(){
     var isPost = data!==undefined;
-    return fetch(BASE+'/api.php?action='+action,{
+    return fetch(BASE+'/api?action='+action,{
       method:isPost?'POST':'GET', credentials:'include',
       headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
       body:isPost?JSON.stringify(Object.assign({csrf:csrf},data||{})):undefined

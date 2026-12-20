@@ -759,3 +759,7 @@ body.px-in-game .betpanel+.betpanel{border-left:0!important;border-top:1px solid
 body.px-in-game .betpanel .chip-row{grid-template-columns:repeat(4,1fr)}
 body.px-in-game .betpanel .px-betquick{grid-template-columns:repeat(6,1fr)}
 body.px-in-game .betpanel .px-betquick button{font-size:13px!important}
+
+/* menu singleton guard: one popup, hidden until open, never grey rows */
+.px-menu-pop{display:none!important}
+.px-menu-pop.open{display:block!important}

@@ -147,6 +147,55 @@ var searchEl=$("gameSearch");
 if(searchEl) searchEl.addEventListener("input",function(){ if(pxFilter) applyPxFilter(); });
 
 /* ---------- game views: head tools, history, notes ---------- */
+/* ONE menu popup ever: singleton, hidden by default, inline critical style
+   so it can never render as grey repeated rows even if CSS is stale. */
+var pxMenuPop=null, pxMenuEngine=null, pxMenuBtn=null;
+function pxEnsureMenuPop(){
+  document.querySelectorAll(".px-menu-pop").forEach(function(x){ if(x!==pxMenuPop) x.remove(); });
+  if(pxMenuPop && document.body.contains(pxMenuPop)) return pxMenuPop;
+  if(!document.getElementById("pxMenuPopStyle")){
+    var st=document.createElement("style"); st.id="pxMenuPopStyle";
+    st.textContent=".px-menu-pop{position:fixed!important;z-index:150!important;width:224px;max-width:calc(100vw - 16px);background:linear-gradient(180deg,rgba(10,32,84,.98),rgba(3,10,32,.98));border:1px solid rgba(255,211,77,.45);border-radius:6px;padding:0;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.65)}"
+    +".px-menu-pop .px-menu-row{display:flex!important;align-items:center;gap:10px;width:100%!important;min-height:52px;padding:10px 14px;background:transparent!important;border:0!important;color:#eef3ff;font-size:15px;font-weight:700;cursor:pointer;text-align:left;box-sizing:border-box}"
+    +".px-menu-pop .px-menu-row+.px-menu-row{border-top:1px solid rgba(255,255,255,.08)!important}"
+    +".px-menu-pop .px-menu-ic{width:26px;text-align:center;font-size:19px;flex:none}"
+    +".px-menu-pop .px-menu-lb{flex:1;min-width:0}"
+    +".px-menu-pop .px-menu-state{flex:none;font-size:12px;font-weight:800;color:#7dffb8}"
+    +".px-menu-pop .px-menu-state.off{color:#ffa3ad}";
+    document.head.appendChild(st);
+  }
+  pxMenuPop=document.createElement("div");
+  pxMenuPop.className="px-menu-pop"; pxMenuPop.id="pxMenuPop"; pxMenuPop.setAttribute("role","menu");
+  pxMenuPop.style.display="none";
+  pxMenuPop.innerHTML=
+   '<button type="button" class="px-menu-row px-menu-sound"><span class="px-menu-ic">🔊</span><span class="px-menu-lb">Sound</span><span class="px-menu-state">ON</span></button>'+
+   '<button type="button" class="px-menu-row px-menu-music"><span class="px-menu-ic">🎵</span><span class="px-menu-lb">Music</span><span class="px-menu-state">ON</span></button>'+
+   '<button type="button" class="px-menu-row px-menu-full"><span class="px-menu-ic">⛶</span><span class="px-menu-lb">Fullscreen</span><span class="px-menu-state">›</span></button>'+
+   '<button type="button" class="px-menu-row px-menu-info"><span class="px-menu-ic">ⓘ</span><span class="px-menu-lb">How to play</span><span class="px-menu-state">›</span></button>';
+  document.body.appendChild(pxMenuPop);
+  pxMenuPop.addEventListener("click",function(ev){ev.stopPropagation();});
+  pxMenuPop.querySelector(".px-menu-music").addEventListener("click",function(){toggleMusic();syncMenuRows();});
+  pxMenuPop.querySelector(".px-menu-sound").addEventListener("click",function(){toggleSound();syncMenuRows();});
+  pxMenuPop.querySelector(".px-menu-full").addEventListener("click",function(){
+    pxCloseMenuPop();
+    try{
+      if(document.fullscreenElement) document.exitFullscreen();
+      else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    }catch(e){}
+  });
+  pxMenuPop.querySelector(".px-menu-info").addEventListener("click",function(){ pxCloseMenuPop(); openInfo(pxMenuEngine); });
+  document.addEventListener("click",pxCloseMenuPop);
+  window.addEventListener("resize",pxCloseMenuPop);
+  window.addEventListener("popstate",pxCloseMenuPop);
+  new MutationObserver(function(){pxCloseMenuPop();}).observe(document.body,{attributes:true,subtree:false,attributeFilter:["class"]});
+  return pxMenuPop;
+}
+function pxCloseMenuPop(){
+  if(pxMenuPop){pxMenuPop.classList.remove("open");pxMenuPop.style.display="none";}
+  if(pxMenuBtn)pxMenuBtn.setAttribute("aria-expanded","false");
+  document.querySelectorAll(".px-head-tools.open").forEach(function(x){x.classList.remove("open")});
+}
+
 var origHead={};
 Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
   var view=$("view-"+engine); if(!view) return;
@@ -156,44 +205,24 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
   var meta=ENG[engine];
   if(meta) view.style.setProperty("--hue",String(meta.hue));
   var tools=document.createElement("div"); tools.className="px-head-tools";
-  tools.innerHTML='<button type="button" class="px-tool px-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">☰</button><span class="px-bal mono"><small>BALANCE</small><span class="px-bal-val">৳1,000.00</span></span>'+
-   '<div class="px-menu-pop" role="menu">'+
-   '<button type="button" class="px-menu-row px-menu-sound"><span class="px-menu-ic">🔊</span><span class="px-menu-lb">Sound</span><span class="px-menu-state">ON</span></button>'+
-   '<button type="button" class="px-menu-row px-menu-music"><span class="px-menu-ic">🎵</span><span class="px-menu-lb">Music</span><span class="px-menu-state">ON</span></button>'+
-   '<button type="button" class="px-menu-row px-menu-full"><span class="px-menu-ic">⛶</span><span class="px-menu-lb">Fullscreen</span><span class="px-menu-state">›</span></button>'+
-   '<button type="button" class="px-menu-row px-menu-info"><span class="px-menu-ic">ⓘ</span><span class="px-menu-lb">How to play</span><span class="px-menu-state">›</span></button>'+
-   '</div>';
+  tools.innerHTML='<button type="button" class="px-tool px-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">☰</button><span class="px-bal mono"><small>BALANCE</small><span class="px-bal-val">৳1,000.00</span></span>';
   head.appendChild(tools);
   var menuBtn=tools.querySelector(".px-menu");
-  var pop=tools.querySelector(".px-menu-pop");
-  document.body.appendChild(pop); /* fixed popup: never clipped by view/game-head overflow */
-  function closePop(){pop.classList.remove("open");tools.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");}
   menuBtn.addEventListener("click",function(ev){
-    ev.stopPropagation();ev.preventDefault();syncMenuRows();
-    var was=pop.classList.contains("open");
-    document.querySelectorAll(".px-menu-pop.open").forEach(function(x){x.classList.remove("open")});
-    document.querySelectorAll(".px-head-tools.open").forEach(function(x){x.classList.remove("open")});
-    if(was){menuBtn.setAttribute("aria-expanded","false");return;}
+    ev.stopPropagation();ev.preventDefault();
+    var pop=pxEnsureMenuPop(); syncMenuRows();
+    var was=pop.classList.contains("open") && pxMenuBtn===menuBtn;
+    pxCloseMenuPop();
+    if(was) return;
+    pxMenuEngine=engine; pxMenuBtn=menuBtn;
     var r=menuBtn.getBoundingClientRect();
     pop.style.top=Math.round(r.bottom+6)+"px";
     pop.style.right=Math.max(8,Math.round(window.innerWidth-r.right))+"px";
     pop.style.left="auto";
+    pop.style.display="block";
     pop.classList.add("open");tools.classList.add("open");
     menuBtn.setAttribute("aria-expanded","true");
   });
-  pop.addEventListener("click",function(ev){ev.stopPropagation();});
-  document.addEventListener("click",closePop);
-  window.addEventListener("resize",closePop);
-  pop.querySelector(".px-menu-music").addEventListener("click",function(){toggleMusic();syncMenuRows();});
-  pop.querySelector(".px-menu-sound").addEventListener("click",function(){toggleSound();syncMenuRows();});
-  pop.querySelector(".px-menu-full").addEventListener("click",function(){
-    closePop();
-    try{
-      if(document.fullscreenElement) document.exitFullscreen();
-      else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-    }catch(e){}
-  });
-  pop.querySelector(".px-menu-info").addEventListener("click",function(){ closePop(); openInfo(engine); });
   var hist=document.createElement("div"); hist.className="px-history"; hist.id="pxHist-"+engine;
   hist.innerHTML='';
   head.parentNode.insertBefore(hist,head.nextSibling);
@@ -236,7 +265,7 @@ function toggleMusic(){
   PX.toast(window.__bgmOff?"🎵 Background music off":"🎵 Background music on");
 }
 var pxMusicBtnEl=$("pxMusicBtn"); if(pxMusicBtnEl)pxMusicBtnEl.addEventListener("click",toggleMusic);
-(function(){var sb=$("pxSoundBtn");if(sb)sb.textContent=window.__pxMuted?"🔇 Sound OFF":"🔊 Sound ON";var mb=$("pxMusicBtn");if(mb)mb.textContent=window.__bgmOff?"🎵 Music OFF":"🎵 Music ON";syncMenuRows();})();
+(function(){pxEnsureMenuPop();pxCloseMenuPop();var sb=$("pxSoundBtn");if(sb)sb.textContent=window.__pxMuted?"🔇 Sound OFF":"🔊 Sound ON";var mb=$("pxMusicBtn");if(mb)mb.textContent=window.__bgmOff?"🎵 Music OFF":"🎵 Music ON";syncMenuRows();})();
 
 /* info modal */
 var modal=document.createElement("div"); modal.className="px-modal"; modal.id="pxModal";

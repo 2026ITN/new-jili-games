@@ -12,6 +12,8 @@ const pub=u=>({id:u.id,uid:fmtUid(u.uid),uid_num:u.uid||null,username:u.username
 const parseUid=v=>{const s=String(v??'').trim();return /^\d{1,15}$/.test(s)?parseInt(s,10):null};
 const promoFor=(username,id)=>String(username);const legacyPromoFor=(username,id)=>(String(username).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)||'NG')+'-'+String(id).padStart(6,'0');
 const amt=v=>{const a=Math.round(+v*100)/100;return a>0?a:null};
+const BET_CAPS={crash:10000,aviator:10000,jet:10000,rocket:10000,slots:5000,slot:5000,elements:5000,baccarat:100,roulette:36,teenpatti:100,andarbahar:100,sicbo:200,dice:1000,mines:25000,hilo:10000,wheel:1000,plinko:1000,scratch:1000,fishing:1000};
+const betCap=g=>{const k=String(g||'').toLowerCase().replace(/[^a-z]/g,'');for(const key in BET_CAPS)if(k.includes(key))return BET_CAPS[key];return 1000};
 const clean=(v,n=80)=>String(v||'').trim().slice(0,n);
 const normSender=v=>{let x=String(v||'').replace(/[^0-9+]/g,'');if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880')&&x.length===13)x='0'+x.slice(3);return x};
 const WD_PROVIDERS={MFS:['bKash','Nagad','Rocket','Upay'],PSP:['tap','Dmoney','iPay','OK Wallet','SureCash','TeleCash','CellFin','mCash','MyCash'],Crypto:['USDT (TRC20)','USDT (BEP20)','USDT (ERC20)']};
@@ -38,8 +40,9 @@ async function ensure(DB){
   DB.prepare(`CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,delta REAL NOT NULL,balance_after REAL NOT NULL,kind TEXT NOT NULL,ref TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT NOT NULL)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER,csrf TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
+  DB.prepare(`CREATE TABLE IF NOT EXISTS bets(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,game TEXT NOT NULL,stake REAL NOT NULL,payout REAL,status TEXT NOT NULL DEFAULT 'open',client_ref TEXT,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,settled_at INTEGER)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sms_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_hash TEXT UNIQUE,trxid TEXT,method TEXT,amount REAL,sender TEXT,request_id INTEGER,result TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
-  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url','')`)
+  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('legacy_game_result','1')`)
  ]);
  const lcols=(await DB.prepare(`PRAGMA table_info(ledger)`).all()).results.map(c=>c.name);
  if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
@@ -56,6 +59,7 @@ async function ensure(DB){
  if(noUid.length){let next=((await DB.prepare(`SELECT COALESCE(MAX(uid),0) m FROM users`).first()).m)||0;
   for(const r of noUid)await DB.prepare(`UPDATE users SET uid=? WHERE id=? AND uid IS NULL`).bind(++next,r.id).run();}
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ledger_topup_idem ON ledger(user_id,kind,ref) WHERE kind IN('topup_to_user','admin_topup') AND ref LIKE 'topup:%'`).run();
+ await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_bets_client_ref ON bets(user_id,client_ref) WHERE client_ref IS NOT NULL`).run();
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_promo ON users(promo_code) WHERE promo_code IS NOT NULL`).run();
  const noPromo=(await DB.prepare(`SELECT id,username,promo_code FROM users WHERE role IN('agent','master') AND (promo_code IS NULL OR promo_code='' OR promo_code<>username)`).all()).results;
  for(const a of noPromo)await DB.prepare(`UPDATE users SET promo_code=? WHERE id=?`).bind(promoFor(a.username,a.id),a.id).run();
@@ -163,9 +167,50 @@ export async function onRequest({request,env}){
      const led=(await DB.prepare(`SELECT l.*,u.username,c.username AS counterparty FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id WHERE ${ledWhere} ORDER BY l.id DESC LIMIT 300`).all()).results;
      const sig=[u.balance,u.commission_balance,led[0]?.id||0,reqs.map(r=>r.id+':'+r.status).join(',')].join('|');
      return J({ok:true,user:pub(u),requests:reqs,ledger:led,sync:sig,server_time:new Date().toISOString()});}
-   case 'game_result':{csrf();const u=await need('user');if((await remoteConfig(DB)).maintenance)return err('maintenance',503);const stake=amt(inp.stake);if(!stake)return err('bad_amount');
-     const payout=Math.max(0,Math.round(+inp.payout*100)/100||0);if(u.balance<stake)return err('insufficient_balance');
-     if(!await adjust(DB,u.id,-stake,'game_stake',String(inp.game||'')))return err('insufficient_balance');if(payout>0)await adjust(DB,u.id,payout,'game_payout',String(inp.game||''));
+   case 'bet_start':{csrf();const u=await need('user');if((await remoteConfig(DB)).maintenance)return err('maintenance',503);
+     const stake=amt(inp.stake);if(!stake||stake<0.5||stake>20000)return err('bad_amount');
+     const game=clean(inp.game,40)||'game';const cref=clean(inp.client_ref,80);
+     if(cref&&!/^[A-Za-z0-9_-]{8,80}$/.test(cref))return err('bad_client_ref');
+     if(cref){const ex=await DB.prepare(`SELECT * FROM bets WHERE user_id=? AND client_ref=?`).bind(u.id,cref).first();
+       if(ex)return J({ok:true,duplicate:true,bet_id:ex.id,game:ex.game,stake:+ex.stake,status:ex.status,expires_at:ex.expires_at,user:pub(u)});}
+     const betId='bet_'+rand(16),now=Date.now(),exp=now+30*60*1000;
+     const res=await DB.batch([
+       DB.prepare(`UPDATE users SET balance=ROUND(balance-?,2) WHERE id=? AND balance-?>=-0.001`).bind(stake,u.id,stake),
+       DB.prepare(`INSERT INTO bets(id,user_id,game,stake,status,client_ref,created_at,expires_at) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT changes())>0`).bind(betId,u.id,game,stake,'open',cref||null,now,exp),
+       DB.prepare(`INSERT INTO ledger(user_id,delta,balance_after,kind,ref,wallet) SELECT ?,?,(SELECT balance FROM users WHERE id=?),'bet_stake',?,'balance' WHERE (SELECT changes())>0`).bind(u.id,-stake,u.id,'bet:'+betId+':'+game)]);
+     if(!res[0].meta.changes)return err('insufficient_balance');
+     return J({ok:true,bet_id:betId,game,stake,status:'open',expires_at:exp,cap_multiplier:betCap(game),user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
+   case 'bet_settle':{csrf();const u=await need('user');
+     const bet=await DB.prepare(`SELECT * FROM bets WHERE id=? AND user_id=?`).bind(clean(inp.bet_id,60),u.id).first();
+     if(!bet)return err('bet_not_found',404);
+     if(bet.status==='settled')return J({ok:true,duplicate:true,bet_id:bet.id,stake:+bet.stake,payout:+bet.payout,user:pub(u)});
+     if(bet.status!=='open')return err('bet_'+bet.status,409);
+     if(Date.now()>bet.expires_at){await DB.prepare(`UPDATE bets SET status='expired' WHERE id=? AND status='open'`).bind(bet.id).run();return err('bet_expired',410);}
+     let payout;
+     if(inp.multiplier!==undefined){const m=+inp.multiplier;if(!isFinite(m)||m<0)return err('bad_payout');payout=Math.round(bet.stake*m*100)/100;}
+     else{payout=Math.round(+inp.payout*100)/100;if(!isFinite(payout)||payout<0)return err('bad_payout');}
+     const cap=Math.min(bet.stake*betCap(bet.game),1000000);
+     if(payout>cap)return err('payout_over_cap',422);
+     const claimR=await DB.prepare(`UPDATE bets SET status='settled',payout=?,settled_at=? WHERE id=? AND user_id=? AND status='open' AND expires_at>=?`).bind(payout,Date.now(),bet.id,u.id,Date.now()).run();
+     if(!claimR.meta.changes){const b2=await DB.prepare(`SELECT * FROM bets WHERE id=?`).bind(bet.id).first();
+       if(b2&&b2.status==='settled')return J({ok:true,duplicate:true,bet_id:bet.id,stake:+bet.stake,payout:+b2.payout,user:pub(u)});return err('bet_expired',410);}
+     if(payout>0)await adjust(DB,u.id,payout,'bet_payout','bet:'+bet.id+':'+bet.game);
+     const profit=Math.round((bet.stake-payout)*100)/100;let promoCommission=0;
+     if(profit>0&&u.promo_agent_id){const pa=await DB.prepare(`SELECT * FROM users WHERE id=? AND role IN('agent','master') AND is_blocked=0`).bind(u.promo_agent_id).first();
+       if(pa){promoCommission=Math.round(profit*+await setting(DB,'promo_profit_share','5'))/100;
+         if(promoCommission>0)await adjust(DB,pa.id,promoCommission,'promo_commission','bet:'+bet.id+':game:'+bet.game+':user:'+u.id+':profit:'+profit,u.id,null,'commission');}}
+     return J({ok:true,bet_id:bet.id,stake:+bet.stake,payout,promo_commission:promoCommission,house_edge:+await setting(DB,'house_edge','30'),user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
+   case 'game_result':{csrf();const u=await need('user');if((await remoteConfig(DB)).maintenance)return err('maintenance',503);
+     if(await setting(DB,'legacy_game_result','1')!=='1')return err('use_bet_start',410);
+     const stake=amt(inp.stake);if(!stake||stake>20000)return err('bad_amount');
+     const payout=Math.round(+inp.payout*100)/100;if(!isFinite(payout)||payout<0)return err('bad_payout');
+     if(payout>Math.min(stake*betCap(inp.game),1000000))return err('payout_over_cap',422);
+     const cref=clean(inp.client_ref,80);
+     if(cref){if(!/^[A-Za-z0-9_-]{8,80}$/.test(cref))return err('bad_client_ref');
+       if(await DB.prepare(`SELECT id FROM ledger WHERE user_id=? AND kind='game_stake' AND ref=?`).bind(u.id,'legacy:'+cref).first())
+         return J({ok:true,duplicate:true,user:pub(u)});}
+     if(u.balance<stake)return err('insufficient_balance');
+     if(!await adjust(DB,u.id,-stake,'game_stake',cref?'legacy:'+cref:String(inp.game||'')))return err('insufficient_balance');if(payout>0)await adjust(DB,u.id,payout,'game_payout',String(inp.game||''));
      const profit=Math.round((stake-payout)*100)/100;let promoCommission=0;
      if(profit>0&&u.promo_agent_id){const pa=await DB.prepare(`SELECT * FROM users WHERE id=? AND role IN('agent','master') AND is_blocked=0`).bind(u.promo_agent_id).first();
        if(pa){promoCommission=Math.round(profit*+await setting(DB,'promo_profit_share','5'))/100;

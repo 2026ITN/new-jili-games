@@ -271,3 +271,31 @@ document.addEventListener('click',function(e){if(e.target.closest('.game-card'))
     });
   };
 })();
+
+/* Always-visible balance chip inside a game (header balance hides on mobile). */
+;(function(){
+  if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
+  var chip=document.createElement('div');
+  chip.style.cssText='position:fixed;left:10px;bottom:80px;z-index:9999;padding:8px 14px;border-radius:20px;background:rgba(10,14,30,.92);color:#ffd54f;border:1px solid #ffd54f;font-weight:800;font-size:15px;display:none';
+  document.body.appendChild(chip);
+  setInterval(function(){
+    var act=document.querySelector('.view.active');
+    var inGame=act&&act.id!=='view-lobby';
+    if(inGame&&window.PX){chip.style.display='block';chip.textContent='💰 ৳'+PX.getBalance().toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+    else chip.style.display='none';
+  },400);
+})();
+
+/* Game isolation: exactly one view visible; in a game, lobby extras hidden. */
+;(function(){
+  if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
+  setInterval(function(){
+    var act=[].slice.call(document.querySelectorAll('.view.active'));
+    if(act.length>1){var keep=act.filter(function(v){return v.id!=='view-lobby'})[0]||act[0];
+      act.forEach(function(v){if(v!==keep)v.classList.remove('active')});act=[keep];}
+    var inGame=act.length&&act[0].id!=='view-lobby';
+    document.body.classList.toggle('in-game',!!inGame);
+    document.querySelectorAll('.view').forEach(function(v){
+      v.style.display=(act.length&&v===act[0])?'block':'none';});
+  },300);
+})();

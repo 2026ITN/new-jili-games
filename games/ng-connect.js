@@ -108,7 +108,7 @@ if(ROLE==='user'){
     window.S.session=null;save();if(window.showLoginPage)showLoginPage();});
   /* restore session */
   api('me').then(function(j){if(j.user.role==='user')enter(j.user)}).catch(function(){});
-  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});if(NG.user)window.refreshBalance(false)},5000);
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});if(NG.user)window.refreshBalance(false)},5000);
 }
 
 /* ---------------- ADMIN ---------------- */
@@ -262,7 +262,7 @@ if(ROLE==='agent'){
   api('me').then(function(j){if(j.user.role==='agent'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
 }
 })();
-setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
+setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
 document.addEventListener('click',function(e){if(e.target.closest('.game-card'))setTimeout(function(){window.scrollTo(0,0)},100)},true);
 
 
@@ -301,7 +301,7 @@ window.__ngForceBalance=function(serverBal){
   var chip=document.createElement('div');
   chip.style.cssText='position:fixed;right:8px;top:10px;z-index:10001;padding:3px 9px;line-height:20px;border-radius:20px;background:rgba(10,14,30,.92);color:#ffd54f;border:1px solid #ffd54f;font-weight:800;font-size:13px;display:none';
   document.body.appendChild(chip);
-  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});
     var act=document.querySelector('.view.active');
     var inGame=act&&act.id!=='view-lobby';
     if(inGame&&window.PX){chip.style.display='none';chip.textContent='🪙 ৳'+PX.getBalance().toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -312,7 +312,7 @@ window.__ngForceBalance=function(serverBal){
 /* Game isolation: exactly one view visible; in a game, lobby extras hidden. */
 ;(function(){
   if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
-  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});
     var act=[].slice.call(document.querySelectorAll('.view.active'));
     if(act.length>1){var keep=act.filter(function(v){return v.id!=='view-lobby'})[0]||act[0];
       act.forEach(function(v){if(v!==keep)v.classList.remove('active')});act=[keep];}
@@ -338,11 +338,10 @@ window.__ngForceBalance=function(serverBal){
 /* In-game Back button -> lobby (never exits the app). */
 ;(function(){
   if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
-  var b=document.createElement('button');b.textContent='← Back';
-  b.style.cssText='position:fixed;left:8px;top:10px;z-index:10001;padding:3px 9px;font-size:13px;line-height:20px;border-radius:20px;background:rgba(10,14,30,.92);color:#ffd54f;border:1px solid #ffd54f;font-weight:800;display:none';
+  var b=document.createElement('button');b.textContent='←';
+  b.style.cssText='position:fixed;left:8px;top:8px;z-index:10002;width:38px;height:38px;padding:0;font-size:22px;line-height:38px;text-align:center;border-radius:50%;background:linear-gradient(135deg,#22c55e,#0ea5e9);color:#fff;border:2px solid rgba(255,255,255,.85);font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.45);display:none;cursor:pointer';
   b.onclick=function(){if(window.showView)window.showView('lobby');window.scrollTo(0,0)};
   document.body.appendChild(b);
-  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});var act=document.querySelector('.view.active');
-    b.style.display='none';},300);
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});var act=document.querySelector('.view.active');
+    b.style.display=(act&&act.id!=='view-lobby')?'block':'none';},300);
 })();
-;(function(){if(window.NG_ROLE&&window.NG_ROLE!=='user')return;var d=document.createElement('button');d.textContent='← Back';d.style.cssText='position:fixed;left:8px;top:60px;z-index:10002;padding:6px 14px;border-radius:20px;background:linear-gradient(135deg,#f5c542,#b8860b);color:#111;border:none;font-weight:800;touch-action:none';var sx,sy,moved; d.addEventListener('pointerdown',function(e){sx=e.clientX-d.offsetLeft;sy=e.clientY-d.offsetTop;moved=false;d.setPointerCapture(e.pointerId)});d.addEventListener('pointermove',function(e){if(sx==null)return;moved=true;d.style.left=(e.clientX-sx)+'px';d.style.top=(e.clientY-sy)+'px'});d.addEventListener('pointerup',function(){sx=null;if(!moved&&window.showView)window.showView('lobby')});d.style.display='none';document.body.appendChild(d);setInterval(function(){var a=document.querySelector('.view.active');d.style.display=(a&&a.id!=='view-lobby')?'block':'none'},300);})();

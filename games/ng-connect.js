@@ -1,12 +1,9 @@
-/* NG Core connect layer — Games / Agent / Admin frontends -> https://api.xnishat.pro.bd
-   Served same-origin via Vercel rewrite /ng-api/* (backend has no CORS and
-   SameSite=Lax session cookie, so direct cross-site fetch from vercel.app fails).
+/* New JILI connect layer — Games / Agent / Admin frontends, same-origin Cloudflare API.
    Set window.NG_ROLE = 'user'|'agent'|'admin' before this script. */
 (function(){
 "use strict";
 var ROLE = window.NG_ROLE || 'user';
-var BASE = (location.hostname.indexOf('vercel.app')>-1 || location.hostname.indexOf('xnishat.pro.bd')>-1)
-  ? '' : '';
+var BASE = '';
 var csrf='';
 function api(action,data){
   var p = csrf ? Promise.resolve() :

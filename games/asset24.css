@@ -229,3 +229,11 @@ input:focus,select:focus{border-color:var(--nj-green)!important;box-shadow:0 0 0
 /* Total balance only — no P/L pill */
 .mypl-pill{display:none!important}
 .head-wallet .balance-pill{flex:1 1 auto}
+
+/* App feel: no screen bounce, smoother/lighter scrolling */
+html,body{overscroll-behavior:none;overscroll-behavior-y:none}
+body{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.view,.wrap{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.game-card{content-visibility:auto;contain-intrinsic-size:auto 190px}
+.tile-art svg{will-change:auto}
+@media(max-width:640px){.game-card:hover{transform:none}.game-card .thumb::before{animation-duration:5s}}

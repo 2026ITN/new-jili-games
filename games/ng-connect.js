@@ -304,7 +304,7 @@ window.__ngForceBalance=function(serverBal){
   setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});
     var act=document.querySelector('.view.active');
     var inGame=act&&act.id!=='view-lobby';
-    if(inGame&&window.PX){chip.style.display='block';chip.textContent='🪙 ৳'+PX.getBalance().toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+    if(inGame&&window.PX){chip.style.display='none';chip.textContent='🪙 ৳'+PX.getBalance().toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
     else chip.style.display='none';
   },400);
 })();

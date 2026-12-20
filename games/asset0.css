@@ -403,8 +403,8 @@ body.in-game .wrap>*:not(.view.active),body.in-game .announce{display:none!impor
 
 #appCheckBtn{display:none!important}
 
-body.in-game{padding-top:42px}
-body.in-game::before{content:"";position:fixed;top:0;left:0;right:0;height:42px;background:rgba(8,12,26,.97);border-bottom:1px solid #ffd54f;z-index:10000}
+body.in-game{padding-top:48px}
+body.in-game::before{content:"";position:fixed;top:0;left:0;right:0;height:48px;background:rgba(8,12,26,.97);border-bottom:1px solid #ffd54f;z-index:10000}
 
 .now-playing,.nowPlaying,#nowPlaying{display:none!important}
 
@@ -433,3 +433,5 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 #view-crash .px-history{display:none!important}
 
 .card{border-radius:14px}.game-head{padding:8px 10px}.betpanels{gap:8px;padding:8px}
+
+.wrap,.view,.card{overflow-x:hidden!important;max-width:100%!important}body{touch-action:pan-y}

@@ -385,3 +385,5 @@ body.pf-locked .utilbar,body.pf-locked .topbar,body.pf-locked .announce,body.pf-
 .game-head{padding:6px!important}.game-head h1{font-size:18px!important}.view{max-height:100dvh;overflow:auto}
 
 label[for="vfSeed"],#vfSeed,label[for="vfClients"],#vfClients,#vfBtn{display:none!important}
+
+body.in-game .announce,body.in-game .app-dl,body.in-game .icon-nav{display:none!important}

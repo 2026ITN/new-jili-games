@@ -446,3 +446,6 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 .px-head-tools.open .px-tool:not(.px-menu){position:absolute;right:0;top:44px;display:flex!important;flex-direction:column}
 
 body.in-game::before{display:none!important}body.in-game{padding-top:0!important}#ngBalChip,#ngBackBtn{display:none!important}.px-bal{display:inline-flex!important}
+
+/* final: single draggable Back only; no HISTORY label; no RTP badge */
+.back-btn{display:none!important}.px-history .lbl{display:none!important}.px-rtp{display:none!important}

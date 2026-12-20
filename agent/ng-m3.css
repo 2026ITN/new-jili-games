@@ -283,3 +283,44 @@ label.field span{font-size:12.5px!important;margin-bottom:6px!important}
 .promo-actions .btn{min-height:52px;width:100%;font-size:15.5px}
 @media(max-width:640px){.promo-card{padding:18px 16px}.promo-actions{flex:1 1 100%;flex-direction:row}
   .promo-actions .btn{flex:1}}
+
+/* ===== Button overlap + status bar + dashboard fix (2026-12-21) =====
+   Causes fixed: safe-area top padding was overridden by compact topbar rule;
+   topbar nowrap squeezed title/balance/language; shine over text; uneven hero actions. */
+button,.btn{min-width:0;max-width:100%;white-space:normal;line-height:1.18;text-align:center;flex-shrink:1}
+button>*,.btn>*{position:relative;z-index:1}
+button::after,.btn::after{z-index:0}
+.hero-actions,.req-btns,.chips,.methods,.promo-actions,.row-actions{
+  display:flex;flex-wrap:wrap;gap:8px!important;align-items:stretch}
+.filters{display:flex;flex-wrap:nowrap;gap:8px!important;overflow-x:auto;overflow-y:hidden}
+.filter-btn,.chip,.method-btn{flex:none!important}
+/* professional status/top bar with safe-area */
+.topbar{position:sticky;top:0;z-index:60;
+  padding-top:calc(10px + env(safe-area-inset-top,0px))!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px!important}
+.topbar>div:first-child{min-width:0}
+.top-balance{flex:none;white-space:nowrap}
+.lang-slot{flex:none}
+.lang-slot .lang-toggle button{padding:6px 11px!important;flex:none}
+.login-wrap{padding-top:env(safe-area-inset-top,0px)}
+/* dashboard: even action grid, nothing stuck together */
+.hero-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.hero-actions .btn{flex:none!important;width:100%}
+.stats>*{min-width:0}
+.stat .num,.stat .cap{overflow-wrap:anywhere}
+.promo-card{gap:14px!important}
+.promo-actions{gap:9px!important}
+.promo-actions .btn{flex:1 1 120px}
+.req-row .row-actions,.user-row .row-actions{gap:8px!important}
+.nav{gap:4px!important}
+.nav-btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:normal}
+.sidebar{z-index:70}
+.toast{max-width:calc(100vw - 24px);z-index:90}
+@media(max-width:400px){
+  .topbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title lang" "balance balance"}
+  .topbar>div:first-child{grid-area:title}
+  .lang-slot{grid-area:lang}
+  .top-balance{grid-area:balance;justify-content:center;width:100%}
+  .hero-actions{grid-template-columns:1fr 1fr}
+  .hero-actions .btn:first-child{grid-column:1/-1}
+}

@@ -402,3 +402,14 @@ body.in-game .wrap>*:not(.view.active),body.in-game .announce{display:none!impor
 .px-chip.hist-chip{border-radius:20px;padding:5px 10px}
 
 #appCheckBtn{display:none!important}
+
+body.in-game{padding-top:42px}
+body.in-game::before{content:"";position:fixed;top:0;left:0;right:0;height:42px;background:rgba(8,12,26,.97);border-bottom:1px solid #ffd54f;z-index:10000}
+
+.now-playing,.nowPlaying,#nowPlaying{display:none!important}
+
+.back-btn{display:none!important}
+
+#pfPanel,.pf-panel{display:none!important}
+
+div:has(>#txLogEl){display:none!important}

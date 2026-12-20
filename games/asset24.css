@@ -174,3 +174,44 @@ body{background:radial-gradient(900px 500px at 80% -10%,rgba(0,140,255,.22),tran
 .bnav.on{color:#00e676!important}
 input,select{background:#0d1a30!important;border:1px solid #274a7c!important;color:#eef3ff!important;border-radius:10px!important}
 .px-rtp{display:none!important}
+
+/* === RICH NewJILI theme — dark-blue wordmark, promo banners, glowing cards (2026-12-21) === */
+:root{--nj-blue:#0a2a6b;--nj-blue2:#0b4fd6;--nj-sky:#38bdf8;--nj-green:#00e676;--nj-gold:#ffd34d}
+body{background:
+ radial-gradient(1000px 520px at 85% -8%,rgba(11,79,214,.5),transparent 60%),
+ radial-gradient(760px 460px at -10% 12%,rgba(0,230,118,.18),transparent 55%),
+ radial-gradient(620px 420px at 50% 110%,rgba(255,211,77,.1),transparent 60%),
+ repeating-linear-gradient(115deg,rgba(56,189,248,.035) 0 2px,transparent 2px 26px),
+ linear-gradient(180deg,#081633,#050d22 52%,#03081a)!important}
+/* --- wordmark logo plate --- */
+.topbar{background:linear-gradient(90deg,#04102e,#0a2a6b 48%,#073b2e)!important;border-bottom:2px solid var(--nj-sky);box-shadow:0 12px 34px rgba(0,0,0,.65),0 2px 18px rgba(56,189,248,.35)}
+.logo{position:relative;padding:7px 14px 9px;border-radius:14px;background:linear-gradient(160deg,#123a8f,#071c4d 60%,#04102e);border:1px solid rgba(56,189,248,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -10px 18px rgba(0,0,0,.55),0 8px 22px rgba(0,0,0,.55),0 0 20px rgba(11,79,214,.55);overflow:hidden}
+.logo::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 62%);transform:translateX(-120%);animation:njShine 3.6s ease-in-out infinite}
+.logo::after{content:"LIVE  •  SLOTS  •  AVIATOR";display:block;font-size:8.5px;font-weight:800;letter-spacing:2.6px;color:#9fd8ff;text-align:center;margin-top:1px}
+@keyframes njShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.logo b,.pf-login-in h1{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;font-style:italic;letter-spacing:.4px;font-size:clamp(24px,5.4vw,34px);line-height:1;background:linear-gradient(92deg,#ffffff 5%,#bae6fd 30%,#38bdf8 52%,#00e676 82%,#ffd34d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(2,10,40,.9)) drop-shadow(0 0 12px rgba(56,189,248,.45))}
+.logo b .ly,.pf-login-in h1 .ly{background:linear-gradient(92deg,#fff,#7dd3fc 55%,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pf-login-in h1{display:inline-block;padding:12px 26px 14px;border-radius:18px;background:linear-gradient(160deg,#123a8f,#071c4d 60%,#04102e);border:1px solid rgba(56,189,248,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 16px 40px rgba(0,0,0,.6),0 0 30px rgba(11,79,214,.55)}
+/* --- promo banners --- */
+.announce{background:linear-gradient(92deg,#7c2d12,#b45309 22%,#0a2a6b 55%,#065f46)!important;border-bottom:1px solid rgba(255,211,77,.6);box-shadow:0 8px 24px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+#promoSlider,.promo-slider,.px-rail{background:linear-gradient(120deg,#0a2a6b,#0b4fd6 45%,#065f46);border:1px solid rgba(56,189,248,.55);border-radius:18px;box-shadow:0 16px 38px rgba(0,0,0,.55),0 0 26px rgba(11,79,214,.4),inset 0 1px 0 rgba(255,255,255,.3);overflow:hidden}
+.px-quickbar{display:flex;gap:8px;flex-wrap:wrap}
+.px-quickbar button{background:linear-gradient(180deg,#163a7d,#0a2154)!important;border:1px solid rgba(56,189,248,.55)!important;color:#e0f2fe!important;border-radius:12px!important;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+.balance-pill,.head-wallet .balance-pill{background:linear-gradient(180deg,#14532d,#052e16)!important;border:1px solid var(--nj-green)!important;color:#bbf7d0!important;box-shadow:0 0 18px rgba(0,230,118,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.mypl-pill{background:linear-gradient(180deg,#3b2f04,#1c1502)!important;border:1px solid rgba(255,211,77,.7)!important;color:#fde68a!important;box-shadow:0 0 16px rgba(255,211,77,.3)}
+/* --- rich cards --- */
+.card,.pf-login-card{background:linear-gradient(165deg,rgba(23,48,102,.92),rgba(7,20,52,.96) 55%,rgba(4,26,24,.96))!important;border:1px solid rgba(56,189,248,.4)!important;border-radius:18px!important;box-shadow:0 18px 42px rgba(0,0,0,.6),0 0 22px rgba(11,79,214,.28),inset 0 1px 0 rgba(255,255,255,.22)!important;position:relative}
+.card::before,.pf-login-card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--nj-sky),var(--nj-green),var(--nj-gold),transparent)}
+.game-card{transition:transform .16s ease,filter .16s ease}
+.game-card:hover{transform:translateY(-4px);filter:brightness(1.08)}
+.game-card .thumb{border:1px solid rgba(125,211,252,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -34px 44px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.6),0 0 20px hsla(var(--hue,220),90%,55%,.3)}
+.gc-name{font-size:14px;letter-spacing:.2px}
+.cat-tab,.chip{background:linear-gradient(180deg,#163a7d,#0a2154)!important;border:1px solid rgba(56,189,248,.5)!important;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2)}
+.cat-tab.on,.chip.on{background:linear-gradient(180deg,#00e676,#009e57)!important;box-shadow:0 8px 22px rgba(0,230,118,.45)}
+.btn,.btn-amber,.bet-btn{position:relative;overflow:hidden;background:linear-gradient(180deg,#00e676,#00a152)!important;box-shadow:0 10px 26px rgba(0,200,83,.45),inset 0 1px 0 rgba(255,255,255,.5)!important}
+.btn::after,.btn-amber::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-130%);animation:njShine 3.2s ease-in-out infinite}
+.bottom-nav{background:linear-gradient(180deg,rgba(10,32,84,.97),rgba(3,10,32,.98))!important;border-top:1px solid rgba(56,189,248,.6)!important;box-shadow:0 -10px 30px rgba(0,0,0,.6),0 -2px 18px rgba(56,189,248,.25)}
+input,select{background:linear-gradient(180deg,#0d2452,#071638)!important;border:1px solid rgba(56,189,248,.45)!important}
+input:focus,select:focus{border-color:var(--nj-green)!important;box-shadow:0 0 0 3px rgba(0,230,118,.22),0 0 18px rgba(0,230,118,.3)!important;outline:none}
+.px-rtp{display:none!important}
+@media(prefers-reduced-motion:reduce){.logo::before,.btn::after,.btn-amber::after{animation:none}}

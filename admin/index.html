@@ -137,7 +137,8 @@ input,select{background:linear-gradient(180deg,#0d2452,#071638)!important;border
 input:focus,select:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgba(0,230,118,.22)}
 html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
 </style>
-<link rel="stylesheet" href="ng-m3.css?v=20261221by">
+<link rel="stylesheet" href="ng-m3.css?v=20261221ca">
+<link rel="stylesheet" href="rich.css?v=20261221ca">
 </head>
 <body>
 
@@ -224,8 +225,45 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
         <div><label for="rcNoticeBn">Notice (বাংলা)</label><input id="rcNoticeBn" maxlength="300"></div>
         <div><label for="rcMaintEn">Maintenance message (English)</label><input id="rcMaintEn" maxlength="300"></div>
         <div><label for="rcMaintBn">Maintenance message (বাংলা)</label><input id="rcMaintBn" maxlength="300"></div>
-        <div><label for="rcMinVer">Minimum app version</label><input id="rcMinVer" placeholder="2.2"></div>
-        <div><label for="rcForceUrl">Force update URL (https)</label><input id="rcForceUrl" placeholder="https://..."></div>
+        <div><label for="rcMinVer">Old apps only — minimum version</label><input id="rcMinVer" placeholder="2.2"></div>
+        <div><label for="rcForceUrl">Old apps only — update URL (https)</label><input id="rcForceUrl" placeholder="https://..."></div>
+      </div>
+      <p class="secSub" style="margin-top:12px">Per-app update: below minimum = force update. Latest higher = optional prompt (Later button), unless Force is ticked. Empty = no prompt.</p>
+      <h3 style="margin:18px 0 4px;font-size:15px">Games app — update</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div><label for="upd-games-min">Minimum version (below = force)</label><input id="upd-games-min" placeholder="2.4"></div>
+        <div><label for="upd-games-latest">Latest version</label><input id="upd-games-latest" placeholder="2.4"></div>
+        <div><label for="upd-games-url">APK download URL (https)</label><input id="upd-games-url" placeholder="https://.../app.apk"></div>
+        <div><label><input type="checkbox" id="upd-games-force"> Force update to latest</label></div>
+        <div><label for="upd-games-logEn">Changelog (English)</label><textarea id="upd-games-logEn" rows="3" maxlength="1000"></textarea></div>
+        <div><label for="upd-games-logBn">Changelog (বাংলা)</label><textarea id="upd-games-logBn" rows="3" maxlength="1000"></textarea></div>
+      </div>
+      <h3 style="margin:18px 0 4px;font-size:15px">Agent app — update</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div><label for="upd-agent-min">Minimum version (below = force)</label><input id="upd-agent-min" placeholder="2.4"></div>
+        <div><label for="upd-agent-latest">Latest version</label><input id="upd-agent-latest" placeholder="2.4"></div>
+        <div><label for="upd-agent-url">APK download URL (https)</label><input id="upd-agent-url" placeholder="https://.../app.apk"></div>
+        <div><label><input type="checkbox" id="upd-agent-force"> Force update to latest</label></div>
+        <div><label for="upd-agent-logEn">Changelog (English)</label><textarea id="upd-agent-logEn" rows="3" maxlength="1000"></textarea></div>
+        <div><label for="upd-agent-logBn">Changelog (বাংলা)</label><textarea id="upd-agent-logBn" rows="3" maxlength="1000"></textarea></div>
+      </div>
+      <h3 style="margin:18px 0 4px;font-size:15px">Admin app — update</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div><label for="upd-admin-min">Minimum version (below = force)</label><input id="upd-admin-min" placeholder="2.4"></div>
+        <div><label for="upd-admin-latest">Latest version</label><input id="upd-admin-latest" placeholder="2.4"></div>
+        <div><label for="upd-admin-url">APK download URL (https)</label><input id="upd-admin-url" placeholder="https://.../app.apk"></div>
+        <div><label><input type="checkbox" id="upd-admin-force"> Force update to latest</label></div>
+        <div><label for="upd-admin-logEn">Changelog (English)</label><textarea id="upd-admin-logEn" rows="3" maxlength="1000"></textarea></div>
+        <div><label for="upd-admin-logBn">Changelog (বাংলা)</label><textarea id="upd-admin-logBn" rows="3" maxlength="1000"></textarea></div>
+      </div>
+      <h3 style="margin:18px 0 4px;font-size:15px">Pay app (private link only — never host Pay APK publicly) — update</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div><label for="upd-pay-min">Minimum version (below = force)</label><input id="upd-pay-min" placeholder="2.4"></div>
+        <div><label for="upd-pay-latest">Latest version</label><input id="upd-pay-latest" placeholder="2.4"></div>
+        <div><label for="upd-pay-url">APK download URL (https)</label><input id="upd-pay-url" placeholder="https://.../app.apk"></div>
+        <div><label><input type="checkbox" id="upd-pay-force"> Force update to latest</label></div>
+        <div><label for="upd-pay-logEn">Changelog (English)</label><textarea id="upd-pay-logEn" rows="3" maxlength="1000"></textarea></div>
+        <div><label for="upd-pay-logBn">Changelog (বাংলা)</label><textarea id="upd-pay-logBn" rows="3" maxlength="1000"></textarea></div>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin:12px 0">
         <label><input type="checkbox" id="rcMaintenance"> Maintenance mode</label>
@@ -693,7 +731,7 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221by"></script><script src="ng-connect.js?v=20261221by"></script>
+<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221ca"></script><script src="ng-connect.js?v=20261221upd1"></script>
 <script>
 (function(){
   var btn=document.querySelector('.ng-refresh-btn');
@@ -711,6 +749,6 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   });
 })();
 </script>
-<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=20261221by").catch(function(){});});}</script>
+<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=20261221ca").catch(function(){});});}</script>
 </body>
 </html>

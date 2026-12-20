@@ -390,3 +390,44 @@ body.ng-ad-on .toast{bottom:calc(var(--ng-nav-h) + var(--ng-ad-h) + 16px + max(e
 .pf-login-in h1.nj-brand-lg{padding:14px 24px 16px}
 .load-logo.nj-brand-lg{padding:14px 22px 16px;border-radius:18px;border:1px solid rgba(255,211,77,.55);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 16px 40px rgba(0,0,0,.6),0 0 30px rgba(245,184,61,.35)}
+
+/* ===== Square flat screen-fit action bars + anchored game menu (2026-12-21) ===== */
+.bottom-nav,.topbar,.announce,.game-head,.betpanel,.controls,.px-betquick,.px-autorow,
+.chip-row,.bet-opts,.cat-bar,#ngAdBox,.px-quickbar,.toolbar{
+  border-radius:0!important;box-shadow:none!important}
+.bottom-nav{left:0!important;right:0!important;width:100%!important;margin:0!important;
+  border-top:1px solid rgba(255,211,77,.35)!important;padding-top:2px!important}
+.bottom-nav-in{max-width:none!important;width:100%;margin:0!important}
+.bnav{border-radius:0!important}
+.bnav.center span{border-radius:6px!important}
+.topbar,.announce{left:0;right:0;width:100%}
+body.px-in-game .wrap{padding-left:0!important;padding-right:0!important}
+body.px-in-game .game-head,body.px-in-game .betpanel,body.px-in-game .controls,
+body.px-in-game .px-betquick,body.px-in-game .px-autorow,body.px-in-game .chip-row,
+body.px-in-game .bet-opts{width:100%;margin-left:0!important;margin-right:0!important;
+  border-left:0!important;border-right:0!important}
+body.px-in-game .betpanel,body.px-in-game .controls{padding:10px 10px 12px!important}
+.px-betquick,.px-autorow,.chip-row{padding:6px 8px!important;gap:6px!important}
+.action-btn,.bet-opt,.bet-chip-btn,.spot,.tp-act,.px-betquick button,.px-autorow button,
+.mini-ctl button,.hilo-btns .btn,.chip-row .chip{border-radius:4px!important;box-shadow:none!important}
+#ngAdBox{left:0!important;right:0!important;transform:none!important;width:100%!important;
+  max-width:none!important;border-left:0!important;border-right:0!important;
+  bottom:calc(var(--ng-nav-h) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+/* menu popup anchored directly under the ☰ button, same place every game */
+.px-head-tools{position:relative!important}
+.px-head-tools .px-tool:not(.px-menu){display:none!important}
+.px-menu-pop{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:95;width:216px;
+  background:linear-gradient(180deg,rgba(10,32,84,.98),rgba(3,10,32,.98));
+  border:1px solid rgba(255,211,77,.5);border-radius:6px;padding:6px;
+  box-shadow:0 18px 40px rgba(0,0,0,.65)}
+.px-head-tools.open .px-menu-pop{display:block}
+.px-menu-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 10px;
+  background:transparent;border:0;border-radius:4px;color:#eef3ff;font-size:15px;font-weight:700;
+  cursor:pointer;text-align:left}
+.px-menu-row:active{background:rgba(255,211,77,.16)}
+.px-menu-ic{width:26px;text-align:center;font-size:19px;flex:none}
+.px-menu-lb{flex:1;min-width:0}
+.px-menu-state{flex:none;font-size:12px;font-weight:800;letter-spacing:.08em;padding:4px 9px;
+  border-radius:4px;background:rgba(0,230,118,.2);color:#7dffb8;border:1px solid rgba(0,230,118,.55)}
+.px-menu-state.off{background:rgba(255,93,108,.16);color:#ffa3ad;border-color:rgba(255,93,108,.5)}
+body.px-in-game .game-head{overflow:visible!important;position:relative;z-index:80}

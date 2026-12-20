@@ -4,6 +4,7 @@
 (function(){
 "use strict";
 var PX=window.PX; if(!PX) return;
+try{window.__pxMuted=localStorage.getItem("ng_sound")==="off";window.__bgmOff=localStorage.getItem("ng_music")==="off";}catch(e){}
 window.__pxScale=function(base){var e=document.getElementById("edgeRange");var edge=e?parseFloat(e.value)/100:0.05;return (1-edge)/base;};
 function $(id){return document.getElementById(id)}
 function fmt(n){return PX.fmt(n)}
@@ -155,21 +156,28 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
   var meta=ENG[engine];
   if(meta) view.style.setProperty("--hue",String(meta.hue));
   var tools=document.createElement("div"); tools.className="px-head-tools";
-  tools.innerHTML='<button type="button" class="px-tool px-menu">☰</button><span class="px-bal mono"><small>BALANCE</small><span class="px-bal-val">৳1,000.00</span></span>'+
-   '<button type="button" class="px-tool px-music" aria-label="Toggle background music">🎵</button>'+
-   '<button type="button" class="px-tool px-sound" aria-label="Toggle sound">🔊</button>'+
-   '<button type="button" class="px-tool px-full" aria-label="Toggle fullscreen">⛶</button>'+
-   '<button type="button" class="px-tool px-info" aria-label="How to play">ⓘ</button>';
+  tools.innerHTML='<button type="button" class="px-tool px-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">☰</button><span class="px-bal mono"><small>BALANCE</small><span class="px-bal-val">৳1,000.00</span></span>'+
+   '<div class="px-menu-pop" role="menu">'+
+   '<button type="button" class="px-menu-row px-menu-sound"><span class="px-menu-ic">🔊</span><span class="px-menu-lb">Sound</span><span class="px-menu-state">ON</span></button>'+
+   '<button type="button" class="px-menu-row px-menu-music"><span class="px-menu-ic">🎵</span><span class="px-menu-lb">Music</span><span class="px-menu-state">ON</span></button>'+
+   '<button type="button" class="px-menu-row px-menu-full"><span class="px-menu-ic">⛶</span><span class="px-menu-lb">Fullscreen</span><span class="px-menu-state">›</span></button>'+
+   '<button type="button" class="px-menu-row px-menu-info"><span class="px-menu-ic">ⓘ</span><span class="px-menu-lb">How to play</span><span class="px-menu-state">›</span></button>'+
+   '</div>';
   head.appendChild(tools);
-  tools.querySelector(".px-menu").addEventListener("click",function(){tools.classList.toggle("open")});tools.querySelector(".px-music").addEventListener("click",toggleMusic);
-  tools.querySelector(".px-sound").addEventListener("click",toggleSound);
-  tools.querySelector(".px-full").addEventListener("click",function(){
+  var menuBtn=tools.querySelector(".px-menu");
+  menuBtn.addEventListener("click",function(ev){ev.stopPropagation();syncMenuRows();var open=tools.classList.toggle("open");menuBtn.setAttribute("aria-expanded",open?"true":"false");});
+  tools.querySelector(".px-menu-pop").addEventListener("click",function(ev){ev.stopPropagation();});
+  document.addEventListener("click",function(){tools.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");});
+  tools.querySelector(".px-menu-music").addEventListener("click",function(){toggleMusic();syncMenuRows();});
+  tools.querySelector(".px-menu-sound").addEventListener("click",function(){toggleSound();syncMenuRows();});
+  tools.querySelector(".px-menu-full").addEventListener("click",function(){
+    tools.classList.remove("open");
     try{
       if(document.fullscreenElement) document.exitFullscreen();
       else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
     }catch(e){}
   });
-  tools.querySelector(".px-info").addEventListener("click",function(){ openInfo(engine); });
+  tools.querySelector(".px-menu-info").addEventListener("click",function(){ tools.classList.remove("open"); openInfo(engine); });
   var hist=document.createElement("div"); hist.className="px-history"; hist.id="pxHist-"+engine;
   hist.innerHTML='';
   head.parentNode.insertBefore(hist,head.nextSibling);
@@ -179,8 +187,24 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
     hist.parentNode.insertBefore(note,hist.nextSibling);
   }
 });
+function syncMenuRows(){
+  var bn=(document.documentElement.lang||"").indexOf("bn")===0;
+  document.querySelectorAll(".px-menu-sound").forEach(function(r){
+    r.querySelector(".px-menu-ic").textContent=window.__pxMuted?"🔇":"🔊";
+    r.querySelector(".px-menu-lb").textContent=bn?"সাউন্ড":"Sound";
+    var st=r.querySelector(".px-menu-state"); st.textContent=window.__pxMuted?"OFF":"ON"; st.classList.toggle("off",!!window.__pxMuted);
+  });
+  document.querySelectorAll(".px-menu-music").forEach(function(r){
+    r.querySelector(".px-menu-ic").textContent="🎵";
+    r.querySelector(".px-menu-lb").textContent=bn?"মিউজিক":"Music";
+    var st=r.querySelector(".px-menu-state"); st.textContent=window.__bgmOff?"OFF":"ON"; st.classList.toggle("off",!!window.__bgmOff);
+    r.style.opacity=window.__bgmOff?"0.55":"1";
+  });
+  document.querySelectorAll(".px-menu-full .px-menu-lb").forEach(function(el){el.textContent=bn?"ফুল স্ক্রিন":"Fullscreen";});
+  document.querySelectorAll(".px-menu-info .px-menu-lb").forEach(function(el){el.textContent=bn?"কীভাবে খেলবেন":"How to play";});
+}
 function toggleSound(){
-  window.__pxMuted=!window.__pxMuted;
+  window.__pxMuted=!window.__pxMuted;try{localStorage.setItem("ng_sound",window.__pxMuted?"off":"on");}catch(e){}
   document.querySelectorAll(".px-sound").forEach(function(b){ b.textContent=window.__pxMuted?"🔇":"🔊"; });
   var sb=$("pxSoundBtn"); if(sb) sb.textContent=window.__pxMuted?"🔇 Sound OFF":"🔊 Sound ON";
   if(window.__bgmRefresh)window.__bgmRefresh();
@@ -189,13 +213,14 @@ function toggleSound(){
 }
 $("pxSoundBtn").addEventListener("click",toggleSound);
 function toggleMusic(){
-  window.__bgmOff=!window.__bgmOff;
+  window.__bgmOff=!window.__bgmOff;try{localStorage.setItem("ng_music",window.__bgmOff?"off":"on");}catch(e){}
   document.querySelectorAll(".px-music").forEach(function(b){ b.style.opacity=window.__bgmOff?"0.35":"1"; b.style.filter=window.__bgmOff?"grayscale(1)":""; });
   var mb=$("pxMusicBtn"); if(mb) mb.textContent=window.__bgmOff?"🎵 Music OFF":"🎵 Music ON";
   if(window.__bgmRefresh)window.__bgmRefresh();
   PX.toast(window.__bgmOff?"🎵 Background music off":"🎵 Background music on");
 }
 var pxMusicBtnEl=$("pxMusicBtn"); if(pxMusicBtnEl)pxMusicBtnEl.addEventListener("click",toggleMusic);
+(function(){var sb=$("pxSoundBtn");if(sb)sb.textContent=window.__pxMuted?"🔇 Sound OFF":"🔊 Sound ON";var mb=$("pxMusicBtn");if(mb)mb.textContent=window.__bgmOff?"🎵 Music OFF":"🎵 Music ON";syncMenuRows();})();
 
 /* info modal */
 var modal=document.createElement("div"); modal.className="px-modal"; modal.id="pxModal";

@@ -252,7 +252,7 @@ input,select{background:#0d1a30!important;border:1px solid #274a7c!important;col
 <div id="loginView" class="login-wrap">
   <div class="login-brand">
     <div class="brand-row">
-      <div class="logo">J</div>
+      <div class="logo">🤝</div>
       <div>
         <div class="brand-name">New JILI</div>
         <div class="brand-sub">Agent Panel</div>
@@ -286,7 +286,7 @@ input,select{background:#0d1a30!important;border:1px solid #274a7c!important;col
 <div id="appView" class="app hidden">
   <aside class="sidebar">
     <div class="brand-row">
-      <div class="logo">J</div>
+      <div class="logo">🤝</div>
       <div>
         <div class="brand-name">New JILI</div>
         <div class="brand-sub">Agent Panel</div>
@@ -746,7 +746,7 @@ input,select{background:#0d1a30!important;border:1px solid #274a7c!important;col
     });
     $("userCountPill").textContent = state.users.length + (state.users.length===1 ? " user" : " users");
     $("userList").innerHTML = list.length ? list.map(function(u){
-      return '<div class="user-row"><div class="avatar">'+esc(initials(u.name))+'</div>'+
+      return '<div class="user-row"><div class="avatar">'+'👤'+'</div>'+
         '<div class="row-main"><div class="row-title">'+esc(u.name)+' <span class="pill pill-'+u.status+'">'+u.status+'</span></div>'+
         '<div class="row-sub">@'+esc(u.username)+' · Balance '+fmt(u.balance)+'</div></div>'+
         '<div class="row-actions"><button class="btn btn-gold btn-sm" data-deposit-user="'+u.id+'">Deposit</button>'+

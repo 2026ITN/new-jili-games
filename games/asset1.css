@@ -1,0 +1,133 @@
+
+/* ===== 1111-style theme: charcoal + yellow, icon nav, square tile grids ===== */
+:root{--bg:#161616;--bg2:#1d1d1d;--panel:#232323;--panel2:#2a2a2a;--panel3:#333333;--line:#3d3d3d;--line-soft:#2c2c2c;--muted:#a6a6a6;--muted2:#7d7d7d;--gold:#ffd900;--amber:#ffd900}
+body{background:#1a1a1a}
+.wrap{max-width:1240px}
+.card{background:linear-gradient(180deg,#262626,#1e1e1e)}
+input[type=number],input[type=text],select{background:#101010}
+.btn-amber{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#181200;box-shadow:0 8px 20px rgba(245,196,0,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+
+/* utility login bar */
+.utilbar{background:#262626;border-bottom:1px solid #333}
+.util-in{max-width:1240px;margin:0 auto;padding:7px 16px;display:flex;justify-content:center}
+.login-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.login-form input{background:#191919;border:1px solid #5a5a5a;border-radius:999px;color:#fff;padding:0 16px;min-height:38px;font-size:14px;width:190px}
+.login-form input::placeholder{color:#9a9a9a}
+.login-form input:focus{border-color:#ffd900;outline:none}
+.btn-login{background:linear-gradient(180deg,#666,#3d3d3d);color:#fff;border:1px solid #777;border-radius:999px;padding:0 22px;min-height:38px;font-weight:700;cursor:pointer;font-size:14.5px}
+.btn-register{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;border:0;border-radius:999px;padding:0 20px;min-height:38px;font-weight:900;cursor:pointer;font-size:14.5px;box-shadow:0 3px 10px rgba(245,196,0,.35)}
+.lang-sel{color:#ddd;font-weight:700;font-size:14px;margin-left:4px}
+
+/* header + icon nav */
+.topbar{background:#0d0d0d;border-bottom:0;box-shadow:0 4px 18px rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none}
+.topbar-in{max-width:1240px;padding:8px 16px;flex-wrap:nowrap}
+.logo b{font-size:34px;font-style:italic;font-weight:900;background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff;-webkit-text-fill-color:#fff;letter-spacing:.01em}
+.logo b .ly{color:#ffd900;-webkit-text-fill-color:#ffd900}
+.goldline{height:2px;background:linear-gradient(90deg,#8a6d00,#ffd900 30%,#ffd900 70%,#8a6d00)}
+.icon-nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none;align-items:stretch}
+.icon-nav::-webkit-scrollbar{display:none}
+.icon-nav button{background:none;border:0;color:#e6e6e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 11px;cursor:pointer;border-radius:10px;min-height:52px;flex:none}
+.icon-nav button:hover{background:#1d1d1d}
+.icon-nav button.on{color:#ffd900}
+.icon-nav .ic{font-size:23px;line-height:1.1}
+.icon-nav .lb{font-size:13.5px;font-weight:600;line-height:1.15}
+
+/* announcement + wallet row */
+.announce{background:#141414;border-bottom:1px solid #2b2b2b}
+.announce-in{max-width:1240px;flex-wrap:wrap}
+.announce-badge{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;box-shadow:none}
+.head-wallet{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.head-wallet .balance-pill,.head-wallet .mypl-pill{background:#1d1d1d;border-color:#3d3d3d;min-height:38px}
+.head-wallet .balance-pill b,.head-wallet .mypl-pill b{font-size:15.5px}
+
+/* banner slider */
+.promo-slider{border-radius:10px;border-color:#3a3a3a}
+.promo-slide{min-height:308px;padding:30px;border-radius:10px}
+.vip-slide{background:radial-gradient(700px 320px at 82% 0%,#6b5510 0%,#241c02 52%,#0d0d0d 100%)}
+.vip-crown{position:absolute;right:5%;top:6%;font-size:170px;line-height:1;filter:drop-shadow(0 18px 26px rgba(0,0,0,.55));opacity:.95}
+.vip-slide h2{font-size:clamp(30px,4.6vw,48px);color:#fff;margin:14px 0 10px;line-height:1.15}
+.vip-lines{font-size:clamp(19px,2.6vw,27px);line-height:1.5;color:#ffe9a8;font-weight:700;margin-bottom:18px}
+.vip-lines b{color:#ff2e2e;font-size:1.25em;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+
+/* info boxes (VIP / promo / support) */
+.info-row{display:grid;grid-template-columns:180px 1fr 1fr;gap:12px;margin-bottom:6px}
+.info-box{background:linear-gradient(180deg,#2e2e2e,#232323);border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.info-box h4{margin:0;background:#383838;color:#ffd900;text-align:center;padding:7px 6px;font-size:15.5px;font-weight:700}
+.info-items{display:flex;justify-content:space-around;align-items:flex-start;padding:13px 8px 11px;gap:6px;flex-wrap:wrap}
+.info-item{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;color:#e2e2e2;background:none;border:0;cursor:pointer;padding:2px;min-width:54px;max-width:86px;text-align:center;line-height:1.25}
+.info-item:hover{color:#ffd900}
+.info-item .ic{font-size:26px;line-height:1}
+
+/* section heads */
+.sec-head{display:flex;align-items:center;gap:9px;color:#ffd900;font-weight:800;font-size:20px;margin:22px 0 12px}
+.sec-head .sec-en{color:#8a8a8a;font-size:12px;letter-spacing:.18em;font-weight:800}
+.sec-head .game-count{margin-left:auto;color:#9a9a9a;font-size:13px;letter-spacing:0}
+
+/* square tile grids — like the reference: art fills the tile, name underneath */
+.lobby-grid{grid-template-columns:repeat(6,1fr);gap:18px 12px}
+.hot-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:16px 10px}
+.game-card{background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;text-align:center;padding:0}
+.game-card:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.game-card:hover{transform:none;border-color:transparent;box-shadow:none}}
+.thumb{height:auto;aspect-ratio:1/1;border-radius:12px;border:2px solid rgba(255,255,255,.10);display:grid;place-items:center}
+.game-card:hover .thumb,.game-card:focus-visible .thumb{border-color:#ffd900}
+.thumb svg{width:62%;height:62%}
+.thumb::after{border-radius:10px}
+.tile-emoji{font-size:52px;line-height:1}
+.gc-name{display:block;padding:8px 2px 0;font-size:13.5px;color:#f0f0f0;font-weight:600;line-height:1.3}
+.play-overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);opacity:0;transition:opacity .18s;z-index:3;border-radius:10px}
+.game-card:hover .play-overlay,.game-card:focus-visible .play-overlay{opacity:1}
+.play-overlay>span{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;font-weight:900;padding:8px 15px;border-radius:999px;font-size:13.5px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.hot{box-shadow:0 4px 10px rgba(228,5,60,.5)}
+
+/* category tab bar */
+.cat-bar{background:#0f0f0f;border:1px solid #333;border-radius:999px;padding:6px;gap:4px;align-items:center}
+.cat{background:transparent;border:0;box-shadow:none;color:#ddd;border-radius:999px;padding:9px 18px}
+.cat.on{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;box-shadow:none}
+.search-row input{background:#101010;border-color:#3d3d3d}
+
+/* pagination + provider strip */
+.pager{text-align:center;margin:22px 0 4px;color:#cfcfcf;font-size:14.5px}
+.btn-more{display:block;margin:12px auto 0;background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;border:0;border-radius:999px;padding:11px 34px;font-weight:900;cursor:pointer;font-size:15px;box-shadow:0 6px 16px rgba(245,196,0,.3)}
+.prov-strip{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 30px;padding:20px 8px 6px;border-top:1px solid #2b2b2b;margin-top:20px;color:#6d6d6d;font-weight:900;letter-spacing:.08em;font-size:15px}
+.foot-links{text-align:center;color:#c9a227;font-size:13.5px;padding:10px 4px 2px}
+
+/* floating side buttons */
+.float-btns{position:fixed;right:14px;top:36%;display:flex;flex-direction:column;gap:10px;z-index:60}
+.float-btns button{width:46px;height:46px;border-radius:10px;background:#2b2b2b;border:1px solid #4a4a4a;color:#ffd900;font-size:20px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.5);display:grid;place-items:center;padding:0}
+
+/* bottom nav */
+.bottom-nav{background:#0d0d0d;border-top:2px solid #ffd900}
+.bnav.on{color:#ffd900}
+.bnav.center span{background:linear-gradient(180deg,#ffe94d,#f5c400);color:#141414;border-color:#0d0d0d;box-shadow:0 8px 20px rgba(245,196,0,.45)}
+
+/* responsive */
+@media(max-width:1100px){
+  .hot-grid{grid-template-columns:repeat(6,1fr)}
+  .lobby-grid{grid-template-columns:repeat(4,1fr)}
+  .vip-crown{font-size:120px}
+}
+@media(max-width:860px){
+  .util-in{padding:7px 8px}
+  .login-form input{width:calc(50vw - 22px);min-width:130px}
+  .topbar-in{flex-wrap:wrap;padding:6px 10px;gap:4px}
+  .logo b{font-size:27px}
+  .icon-nav{margin-left:0;width:100%}
+  .icon-nav button{padding:4px 8px;min-height:46px}
+  .icon-nav .ic{font-size:20px}
+  .icon-nav .lb{font-size:12px}
+  .announce-in{gap:7px}
+  .head-wallet{margin-left:0;width:100%}
+  .head-wallet .mypl-pill,.head-wallet .balance-pill{flex:1;justify-content:space-between}
+  .promo-slide{min-height:196px;padding:18px}
+  .vip-crown{font-size:84px;top:2%}
+  .info-row{grid-template-columns:1fr}
+  .lobby-grid{grid-template-columns:repeat(3,1fr);gap:14px 8px}
+  .hot-grid{grid-template-columns:repeat(3,1fr);gap:14px 8px}
+  .gc-name{font-size:12px;padding-top:6px}
+  .tile-emoji{font-size:38px}
+  .play-overlay{display:none}
+  .float-btns{right:8px;top:auto;bottom:96px}
+  .float-btns button{width:42px;height:42px}
+  .sec-head{font-size:17.5px;margin:16px 0 10px}
+}

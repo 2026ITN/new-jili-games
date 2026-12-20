@@ -337,10 +337,10 @@ function render(){
 
   var agentBal=db.agents.reduce(function(s,a){return s+a.balance;},0);
   var userBal=db.users.reduce(function(s,u){return s+u.balance;},0);
-  var depTotal=db.ledger.filter(function(l){return l.type==='agent_deposit';}).reduce(function(s,l){return s+l.amount;},0);
-  var wdTotal=db.ledger.filter(function(l){return l.type==='agent_withdraw';}).reduce(function(s,l){return s+Math.abs(l.amount);},0);
-  var bets=db.ledger.filter(function(l){return l.type==='bet';}).reduce(function(s,l){return s+Math.abs(l.amount);},0);
-  var wins=db.ledger.filter(function(l){return l.type==='win';}).reduce(function(s,l){return s+l.amount;},0);
+  var depTotal=db.ledger.filter(function(l){return l.type==='admin_deposit';}).reduce(function(s,l){return s+l.amount;},0);
+  var wdTotal=db.ledger.filter(function(l){return (l.type==='withdraw_hold'||l.type==='withdraw_from_user');}).reduce(function(s,l){return s+Math.abs(l.amount);},0);
+  var bets=db.ledger.filter(function(l){return (l.type==='bet'||l.type==='game_stake');}).reduce(function(s,l){return s+Math.abs(l.amount);},0);
+  var wins=db.ledger.filter(function(l){return (l.type==='win'||l.type==='game_payout');}).reduce(function(s,l){return s+l.amount;},0);
 
   var stats=[
     ['Total Agents',db.agents.length,''],
@@ -350,7 +350,7 @@ function render(){
     ['Pending Requests',pending.length,pending.length?'gold':''],
     ['Total Agent Deposits',fmt(depTotal),'pos'],
     ['Total Agent Withdraws',fmt(wdTotal),'neg'],
-    ['House Profit (bets − wins)',fmt(bets-wins),(bets-wins)>=0?'pos':'neg']
+    ['Admin Profit / Loss (bets − wins)',fmt(bets-wins),(bets-wins)>=0?'pos':'neg']
   ];
   document.getElementById('statGrid').innerHTML=stats.map(function(s){
     return '<div class="card stat"><small>'+s[0]+'</small><b class="mono '+s[2]+'">'+s[1]+'</b></div>';
@@ -618,5 +618,5 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-connect.js?v=20261220d"></script></body>
+<script>window.NG_ROLE="admin";</script><script src="ng-connect.js?v=20261220e"></script></body>
 </html>

@@ -504,3 +504,48 @@ body.px-in-game .px-betquick button,body.px-in-game .px-autorow button{min-heigh
   body.px-in-game .px-bal{font-size:11px!important;padding:3px 6px!important}
   .pf-login-in .nj-wordmark{font-size:clamp(27px,8.2vw,36px)}
 }
+
+/* ===== Mobile view enhance 360px (2026-12-21) ===== */
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+body{font-size:15px;line-height:1.45}
+.wrap,.view,.card,.sheet,.modal{max-width:100%}
+.card,.req-card,.ledger-box,.pf-card{width:100%;overflow-wrap:anywhere}
+.ledger-box,.paytable{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ledger-box table,.card table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.sheet,.modal,.wallet-sheet,.upd-card{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;-webkit-overflow-scrolling:touch}
+input,select,textarea,.input{font-size:16px!important}
+button,.btn,.chip,.cat-tab,.filter-btn,.method-btn,.wd-method{min-height:40px}
+.ng-refresh-btn{width:40px;height:40px;min-height:40px}
+.lang-toggle button{min-height:40px!important}
+.bal-refresh{width:40px;height:40px;min-height:40px}
+body.px-in-game .game-head .back-btn,body.px-in-game .px-head-tools .px-tool{width:40px!important;height:40px!important;min-width:40px;min-height:40px!important}
+.bnav{min-height:52px!important;font-size:11px!important}
+.balance-pill small{font-size:10.5px}
+.gc-name{font-size:12.5px}
+.topbar-in{padding-left:max(10px,env(safe-area-inset-left,0px))!important;padding-right:max(10px,env(safe-area-inset-right,0px))!important}
+.bottom-nav{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.toast{left:12px;right:12px;margin-inline:auto;width:fit-content}
+@media(max-width:640px){
+  .wrap{padding-left:10px!important;padding-right:10px!important}
+  body.px-in-game .wrap{padding-left:0!important;padding-right:0!important}
+  .lobby-grid,.hot-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px 8px!important}
+  .card{padding:14px!important}
+  body.px-in-game .betpanel label{font-size:10.5px!important;white-space:normal}
+  body.px-in-game .betpanel input[type=number]{min-height:40px!important;height:40px;font-size:16px!important}
+  body.px-in-game .betpanel .chip,body.px-in-game .betpanel .px-betquick button{min-height:40px!important;height:40px;font-size:12px!important}
+  body.px-in-game .betpanel .switch-row{min-height:40px}
+  body.px-in-game .betpanel .action-btn{min-height:44px!important;height:44px}
+  body.px-in-game .controls input[type=number]{min-height:42px!important;font-size:16px!important}
+  body.px-in-game .px-betquick button,body.px-in-game .px-autorow button{min-height:40px}
+  body.px-in-game .pill{font-size:11px!important;padding:3px 7px!important}
+  .pf-login{padding-left:12px;padding-right:12px}
+  .pf-login-card{width:100%}
+}
+@media(max-width:400px){
+  .logo{padding:4px 7px 5px!important}
+  .logo b.nj-brand{font-size:17px!important}
+  .header-actions{gap:5px}
+  .lang-toggle button{padding:0 9px!important;font-size:12px}
+  .bnav{font-size:11px!important}
+}

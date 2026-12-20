@@ -98,7 +98,7 @@ uView.innerHTML=
   '<section class="pf-card"><h2 class="bn">⬇️ ডিপোজিট</h2>'+
    '<div class="pf-form">'+
    '<div><label for="uDepAmt">AMOUNT — অ্যামাউন্ট</label><input type="number" id="uDepAmt" min="1" step="1" placeholder="e.g. 500"></div>'+
-   '<div class="pf-qrbox" id="uQrBox"><img src="/qr.jpg" alt="QR code — scan to pay"></div>'+
+   '<div class="pf-qrbox" id="uQrBox"><img src="qr.jpg" alt="QR code — scan to pay"></div>'+
    '<div><label for="uDepTrx">TRANSACTION ID — ট্রানজেকশন আইডি</label><input type="text" id="uDepTrx" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Transaction ID লিখুন"></div>'+
    '<div class="pf-verify-box bn" id="uVerifyBox" role="status"></div>'+
    '<button class="btn btn-green action-btn" id="uDepBtn" style="margin-top:2px">Submit for Verification</button></div></section>'+

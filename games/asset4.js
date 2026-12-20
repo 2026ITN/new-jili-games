@@ -460,7 +460,7 @@ function settleBet(amt,payout,isMine){
     }
   }
   if(isMine){
-    if(payout>0) logTx("💸 Money returned — "+fmt(amt)+" stake back + "+fmt(payout-amt)+" profit",payout);
+    if(payout>0) logTx("🏆 Winning "+fmt(payout),payout);
     else logTx("✖ Bet lost — nothing returned (stake was taken when you bet)",0);
   }
   updateStatsUI();
@@ -782,7 +782,7 @@ function doCrash(){
   history.unshift(crashPoint); if(history.length>14) history.pop();
   renderHistory(); renderBots(); updatePanelBtns(); updateStatsUI();
   payoutEl.textContent="৳0.00";
-  var pb2=$("payoutBreakEl"); if(pb2) pb2.textContent="= your stake back + your profit — place a bet to see it live";
+  var pb2=$("payoutBreakEl"); if(pb2) pb2.textContent="";
   draw();
   setTimeout(startWaiting,3200);
 }
@@ -917,7 +917,7 @@ function crashLoop(now){
       if(anyOpen){
         payoutEl.textContent=fmt(pot); updatePanelBtns();
         var stakeOpen=0; panels.forEach(function(p){ if(p.bet&&!p.bet.cashedOut) stakeOpen+=p.bet.amount; });
-        var pb=$("payoutBreakEl"); if(pb) pb.textContent="= "+fmt(stakeOpen)+" stake back + "+fmt(pot-stakeOpen)+" profit if you cash out now";
+        var pb=$("payoutBreakEl"); if(pb) pb.textContent="Total winning: "+fmt(pot);
       }
       draw();
     } else if(changed){ updateStatsUI(); }
@@ -1000,7 +1000,7 @@ function minesPick(idx,el){
   if(mines.revealed>=25-mines.mines){
     var pay=Math.floor(mines.bet*minesMult(mines.revealed)*100)/100;
     settleBet(mines.bet,pay,true);
-    banner(minesBanner,true,"💎 PERFECT BOARD! Every safe tile found — you got back "+fmt(pay)+" ("+minesMult(mines.revealed).toFixed(2)+"×) = "+fmt(mines.bet)+" stake back + "+fmt(pay-mines.bet)+" profit.");
+    banner(minesBanner,true,"💎 PERFECT BOARD! Every safe tile found — you got back "+fmt(pay)+" ("+minesMult(mines.revealed).toFixed(2)+"×)");
     mines.active=false; minesRevealAll(-1); minesUI();
     toast("Perfect board! +"+fmt(pay));
     return;
@@ -1012,7 +1012,7 @@ minesBtn.addEventListener("click",function(){
     if(mines.revealed===0) return;
     var pay=Math.floor(mines.bet*minesMult(mines.revealed)*100)/100;
     settleBet(mines.bet,pay,true);
-    banner(minesBanner,true,"✅ Cashed out "+fmt(pay)+" at "+minesMult(mines.revealed).toFixed(2)+"× after "+mines.revealed+" gems = "+fmt(mines.bet)+" stake back + "+fmt(pay-mines.bet)+" profit.");
+    banner(minesBanner,true,"✅ Cashed out "+fmt(pay)+" at "+minesMult(mines.revealed).toFixed(2)+"× after "+mines.revealed+" gems");
     beep(880,0.18,"triangle");
     mines.active=false; minesRevealAll(-1); minesUI();
     toast("Mines: "+fmt(pay)+" back — profit "+signed(pay-mines.bet));
@@ -1132,7 +1132,7 @@ $("diceBtn").addEventListener("click",function(){
         var pay=Math.floor(amt*cfg.mult*100)/100;
         numEl.classList.add("win");
         settleBet(amt,pay,true);
-        banner($("diceBanner"),true,"🎉 Rolled "+roll.toFixed(2)+" — under "+cfg.target.toFixed(2)+"! You got back "+fmt(pay)+" ("+cfg.mult.toFixed(2)+"×) = "+fmt(amt)+" stake back + "+fmt(pay-amt)+" profit.");
+        banner($("diceBanner"),true,"🎉 Rolled "+roll.toFixed(2)+" — under "+cfg.target.toFixed(2)+"! You got back "+fmt(pay)+" ("+cfg.mult.toFixed(2)+"×)");
         $("diceSub").textContent="WINNER — rolled under the target";
         beep(880,0.18,"triangle");
         toast("Dice: "+fmt(pay)+" back — profit "+signed(pay-amt));

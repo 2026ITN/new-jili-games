@@ -209,3 +209,9 @@ th{padding:9px 11px!important} td{padding:9px 11px!important}
   .reqBtns .btn{flex:1 1 104px}
 }
 @media(max-width:380px){.grid.stats{grid-template-columns:1fr 1fr!important}}
+
+/* agent promo code pill in hierarchy table */
+.promo-pill{display:inline-block;margin-top:4px;padding:3px 11px;border-radius:999px;
+  background:rgba(245,184,61,.18);border:1px solid rgba(245,184,61,.6);color:#ffd97a;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.4px}
+.promo-pill b{color:#fff}

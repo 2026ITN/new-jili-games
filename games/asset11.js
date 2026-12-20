@@ -555,3 +555,12 @@ pxLabels();
 if(edgeEl) edgeEl.addEventListener("input",pxLabels);
 renderRail();
 })();
+
+/* short bet-panel labels: no wrap, clean columns */
+(function(){function shortLabels(){document.querySelectorAll('.betpanel label,.controls label').forEach(function(l){
+  var t=l.textContent.trim();
+  if(/^BET AMOUNT/i.test(t))l.textContent='Amount (\u09f3)';
+  else if(/^AUTO CASH OUT/i.test(t))l.textContent='Auto cash-out';
+});document.querySelectorAll('.betpanel .switch-row span,.controls .switch-row span').forEach(function(sp){
+  if(/^Auto-bet every round$/i.test(sp.textContent.trim()))sp.textContent='Auto-bet';
+});}shortLabels();setInterval(shortLabels,1500);})();

@@ -28,7 +28,7 @@ function errText(e){return {'invalid_login':'Username বা password মেল�
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক Unique ID দিন (NG-000123)','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই'}[e.message]||e.message}
+ 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: jili.support@proton.me','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই'}[e.message]||e.message}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function payoutSummary(x){var d=null;try{d=x.payout_details?JSON.parse(x.payout_details):null}catch(e){}
  if(x.type==='deposit')return 'Bangla QR'+(x.trxid?' · TrxID '+x.trxid:'')+(x.sender?' · Sender '+x.sender:'');
@@ -73,10 +73,32 @@ if(ROLE==='user'){
     api('login',{username:un,password:pw,role:'user'}).then(function(j){$('pfErr').textContent='';enter(j.user,pw)})
     .catch(function(e){$('pfErr').textContent='✖ '+errText(e)});
   }
+  var pendingSignup=null,resendTimer=null;
+  function startResendCooldown(btn,secs){
+    if(!btn)return;var left=secs||60;btn.disabled=true;
+    var tick=function(){btn.textContent='⟳ Resend Code ('+left+'s)';if(left<=0){btn.disabled=false;btn.textContent='⟳ Resend Code';clearInterval(resendTimer);return}left--};
+    tick();clearInterval(resendTimer);resendTimer=setInterval(tick,1000);
+  }
   function doCreate(){
     var un=$('pfNewUser').value.trim(), pw=$('pfNewPass').value, pw2=$('pfNewPass2').value;
+    var email=$('pfNewEmail')?$('pfNewEmail').value.trim().toLowerCase():'';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){$('pfCreateErr').textContent='✖ সঠিক email দিন';return}
+    if(pw.length<6){$('pfCreateErr').textContent='✖ Password কমপক্ষে ৬ অক্ষর';return}
     if(pw!==pw2){$('pfCreateErr').textContent='✖ দুইটা password মেলেনি';return}
-    api('register',{username:un,password:pw,promo_code:($('pfPromo')?$('pfPromo').value.trim():'')||undefined}).then(function(j){enter(j.user,pw)})
+    pendingSignup={username:un,email:email,password:pw};
+    api('register_request',{username:un,email:email,password:pw,promo_code:($('pfPromo')?$('pfPromo').value.trim():'')||undefined})
+    .then(function(){ $('pfCreateErr').textContent='';
+      if($('pfOtpWrap'))$('pfOtpWrap').hidden=false;
+      if($('pfOtpMsg'))$('pfOtpMsg').textContent='📧 '+email+'-এ 6-digit code পাঠানো হয়েছে (10 মিনিট valid)। Spam folder-ও দেখুন।';
+      startResendCooldown($('pfOtpResendBtn'),60);
+      if($('pfOtpCode'))$('pfOtpCode').focus(); })
+    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)});
+  }
+  function doVerifySignup(){
+    if(!pendingSignup){$('pfCreateErr').textContent='✖ আগে Create Account চাপ দিয়ে OTP পাঠান';return}
+    var code=$('pfOtpCode')?$('pfOtpCode').value.trim():'';
+    api('register_verify',{email:pendingSignup.email,code:code})
+    .then(function(j){var pw=pendingSignup.password;pendingSignup=null;enter(j.user,pw)})
     .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)});
   }
   var ngAgents=[];
@@ -89,6 +111,57 @@ if(ROLE==='user'){
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='uWdAgentSearch')fillWdAgents(e.target.value)});
   capture($('pfLoginBtn'),'click',doLogin);
   capture($('pfCreateBtn'),'click',doCreate);
+  capture($('pfOtpVerifyBtn'),'click',doVerifySignup);
+  capture($('pfOtpResendBtn'),'click',doCreate);
+  capture($('pfForgotLink'),'click',function(){
+    if($('pfLoginForm'))$('pfLoginForm').hidden=true;
+    if($('pfCreateForm'))$('pfCreateForm').hidden=true;
+    if($('pfForgotForm'))$('pfForgotForm').hidden=false;
+    var t=$('pfRoleTitle');if(t)t.textContent='Forgot Password';
+  });
+  capture($('pfForgotBack'),'click',function(){
+    if($('pfForgotForm'))$('pfForgotForm').hidden=true;
+    if($('pfLoginForm'))$('pfLoginForm').hidden=false;
+    var t=$('pfRoleTitle');if(t)t.textContent='ইউজার লগইন';
+  });
+  capture($('pfForgotSendBtn'),'click',function(){
+    var ident=$('pfForgotId')?$('pfForgotId').value.trim():'';
+    if(!ident){$('pfForgotErr').textContent='✖ Username বা email দিন';return}
+    api('forgot_request',{username_or_email:ident})
+    .then(function(){ $('pfForgotErr').textContent='';
+      if($('pfForgotOtpWrap'))$('pfForgotOtpWrap').hidden=false;
+      toast('📧 Verified email থাকলে reset code পাঠানো হয়েছে'); })
+    .catch(function(e){$('pfForgotErr').textContent='✖ '+errText(e)});
+  });
+  capture($('pfForgotResetBtn'),'click',function(){
+    var ident=$('pfForgotId').value.trim(),code=$('pfForgotCode').value.trim();
+    var pw=$('pfForgotPass').value,pw2=$('pfForgotPass2').value;
+    if(pw.length<6){$('pfForgotErr').textContent='✖ Password কমপক্ষে ৬ অক্ষর';return}
+    if(pw!==pw2){$('pfForgotErr').textContent='✖ দুইটা password মেলেনি';return}
+    api('forgot_verify',{username_or_email:ident,code:code,new_password:pw})
+    .then(function(){ if($('pfForgotForm'))$('pfForgotForm').hidden=true;
+      if($('pfLoginForm'))$('pfLoginForm').hidden=false;
+      var t=$('pfRoleTitle');if(t)t.textContent='ইউজার লগইন';
+      $('pfErr').textContent='✅ Password reset হয়েছে — নতুন password দিয়ে login করুন'; })
+    .catch(function(e){$('pfForgotErr').textContent='✖ '+errText(e)});
+  });
+  capture($('pfSetEmailBtn'),'click',function(){
+    var email=$('pfSetEmail')?$('pfSetEmail').value.trim().toLowerCase():'';
+    api('set_email_request',{email:email})
+    .then(function(){ $('pfSetEmailErr').textContent='';
+      if($('pfSetEmailOtpWrap'))$('pfSetEmailOtpWrap').hidden=false;
+      toast('📧 '+email+'-এ OTP পাঠানো হয়েছে'); })
+    .catch(function(e){$('pfSetEmailErr').textContent='✖ '+errText(e)});
+  });
+  capture($('pfSetEmailVerifyBtn'),'click',function(){
+    var email=$('pfSetEmail').value.trim().toLowerCase(),code=$('pfSetEmailCode').value.trim();
+    api('set_email_verify',{email:email,code:code})
+    .then(function(j){ NG.user=j.user; $('pfSetEmailErr').textContent='';
+      if($('pfSetEmailOtpWrap'))$('pfSetEmailOtpWrap').hidden=true;
+      var pet=$('profEmailTxt');if(pet)pet.textContent='✅ '+j.user.email+' (verified)';
+      toast('✅ Email verified'); })
+    .catch(function(e){$('pfSetEmailErr').textContent='✖ '+errText(e)});
+  });
   capture($('uDepBtn'),'click',function(){
     var amount=parseFloat($('uDepAmt').value), trx=String($('uDepTrx').value||'').replace(/\s+/g,'').toUpperCase();
     var sender=String($('uDepSender').value||'').replace(/[^0-9+]/g,'');
@@ -147,6 +220,12 @@ if(ROLE==='admin'){
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:x.created_at||''}});
       db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),time:l.created_at||''}});
       db.edge=r[4].settings.house_edge; save(); render();
+      var ms=r[4].settings||{};
+      var setPh=function(id,set,label){var e=$(id);if(e){e.value='';e.placeholder=set?(label+' set আছে — বদলাতে নতুনটা লিখুন'):(label+' set নেই');}};
+      setPh('mjApiKey',ms.mailjet_api_key_set,'Mailjet API key');
+      setPh('mjSecretKey',ms.mailjet_secret_key_set,'Mailjet secret key');
+      if($('mjFromEmail'))$('mjFromEmail').value=ms.mail_from_email||'jili.support@proton.me';
+      if($('mjFromName'))$('mjFromName').value=ms.mail_from_name||'Jili Support';
     });
   }
   NG.refresh=refresh;
@@ -213,6 +292,14 @@ if(ROLE==='admin'){
     api('admin_decide',{request_id:parseInt(id,10),approve:!!ap}).then(function(){toast(ap?'Approved.':'Rejected.');return refresh()})
     .catch(function(err){toast(errText(err))});
   },true);
+  capture($('mjSave'),'click',function(){
+    var payload={mail_from_email:$('mjFromEmail')?$('mjFromEmail').value.trim():'jili.support@proton.me',
+                 mail_from_name:$('mjFromName')?$('mjFromName').value.trim():'Jili Support'};
+    if($('mjApiKey')&&$('mjApiKey').value.trim())payload.mailjet_api_key=$('mjApiKey').value.trim();
+    if($('mjSecretKey')&&$('mjSecretKey').value.trim())payload.mailjet_secret_key=$('mjSecretKey').value.trim();
+    api('admin_settings',payload).then(function(){toast('Email (Mailjet) settings saved.');return refresh()})
+    .catch(function(e){toast(errText(e))});
+  });
   capture($('edgeSave'),'click',function(){
     var v=Math.min(30,Math.max(0,parseFloat($('edgeInput').value)||0));
     api('admin_settings',{house_edge:v}).then(function(){toast('House edge set to '+v+'%');return refresh()})
@@ -410,10 +497,10 @@ window.__ngForceBalance=function(serverBal){
 /* In-game Back button -> lobby (never exits the app). */
 ;(function(){
   if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
-  var b=document.createElement('button');b.textContent='←';
-  b.style.cssText='position:fixed;left:8px;top:8px;z-index:10002;width:38px;height:38px;padding:0;font-size:22px;line-height:38px;text-align:center;border-radius:50%;background:linear-gradient(135deg,#22c55e,#0ea5e9);color:#fff;border:2px solid rgba(255,255,255,.85);font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.45);display:none;cursor:pointer';
+  var b=document.createElement('button');b.textContent='←';b.className='ng-back-inline';b.setAttribute('aria-label','Back');
   b.onclick=function(){if(window.showView)window.showView('lobby');window.scrollTo(0,0)};
-  document.body.appendChild(b);
-  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});var act=document.querySelector('.view.active');
-    b.style.display=(act&&act.id!=='view-lobby')?'block':'none';},300);
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(x){x.textContent='←'});var act=document.querySelector('.view.active');
+    var head=act&&act.id!=='view-lobby'?act.querySelector('.game-head'):null;
+    if(head){if(b.parentNode!==head)head.insertBefore(b,head.firstChild);b.style.display='block';}
+    else if(b.parentNode)b.parentNode.removeChild(b);},300);
 })();

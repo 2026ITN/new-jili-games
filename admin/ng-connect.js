@@ -123,7 +123,7 @@ if(ROLE==='admin'){
     });
   }
   NG.refresh=refresh;
-  function clearLocal(){db.agents=[];db.users=[];db.requests=[];db.ledger=[];db.houseWallet=0;try{localStorage.removeItem('newJiliAdminBeta1')}catch(e){}render();}
+  function clearLocal(){try{db.agents=[];db.users=[];db.requests=[];db.ledger=[];db.houseWallet=0;try{localStorage.removeItem('newJiliAdminBeta1')}catch(e){}render();}catch(e){}}
   clearLocal();
   capture($('resetBtn'),'click',function(){clearLocal();toast('Local data cleared — reloading real data.');if(NG.user)refresh().catch(function(e){toast(errText(e))});});
   document.addEventListener('click',function(e){
@@ -205,7 +205,7 @@ if(ROLE==='agent'){
     });
   }
   NG.refresh=refresh;
-  function clearLocal(){var st=window.NGAgent.state();st.agentBalance=0;st.commissionWallet=0;st.commissionTotal=0;st.users=[];st.requests=[];st.ledger=[];st.commission=[];try{localStorage.removeItem('newJiliAgentBeta1_v2')}catch(e){}window.NGAgent.renderAll();}
+  function clearLocal(){try{var st=window.NGAgent.state();st.agentBalance=0;st.commissionWallet=0;st.commissionTotal=0;st.users=[];st.requests=[];st.ledger=[];st.commission=[];try{localStorage.removeItem('newJiliAgentBeta1_v2')}catch(e){}window.NGAgent.renderAll();}catch(e){}}
   clearLocal();
   capture($('resetBtn'),'click',function(){clearLocal();toast('Local data cleared — reloading real data.');if(NG.user)refresh().catch(function(e){toast(errText(e),true)});});
   document.addEventListener('click',function(e){

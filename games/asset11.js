@@ -56,6 +56,29 @@ var rp=$("rpPanel");
 if(rp&&rp.parentNode) rp.parentNode.insertBefore(rail,rp.nextSibling);
 
 var favs={}, recent=[];
+function pxSaveFavRecent(){
+  try{
+    var all=Array.prototype.slice.call(document.querySelectorAll(".game-card[data-goto]"));
+    localStorage.setItem("ng_fav_recent",JSON.stringify({
+      fav:Object.keys(favs).map(function(k){return all.indexOf(favs[k]);}).filter(function(i){return i>-1;}),
+      recent:recent.map(function(c){return all.indexOf(c);}).filter(function(i){return i>-1;})
+    }));
+  }catch(e){}
+}
+function pxRestoreFavRecent(){
+  try{
+    var d=JSON.parse(localStorage.getItem("ng_fav_recent")||"{}");
+    var all=Array.prototype.slice.call(document.querySelectorAll(".game-card[data-goto]"));
+    (d.fav||[]).forEach(function(i){
+      var card=all[i]; if(!card)return;
+      favs[cardKey(card)]=card;
+      var star=card.querySelector(".px-fav");
+      if(star){star.textContent="★";star.classList.add("on");}
+    });
+    recent=(d.recent||[]).map(function(i){return all[i];}).filter(Boolean).slice(0,12);
+    if(Object.keys(favs).length||recent.length)renderRail();
+  }catch(e){}
+}
 function cardKey(card){ var n=card.querySelector(".gc-name"); return (card.getAttribute("data-goto")||"")+"|"+(n?n.textContent.trim():""); }
 function renderRail(){
   var row=$("pxRailRow"); if(!row) return;
@@ -96,7 +119,7 @@ cards.forEach(function(card,idx){
       var k=cardKey(card);
       if(favs[k]){ delete favs[k]; fav.textContent="☆"; fav.classList.remove("on"); }
       else{ favs[k]=card; fav.textContent="★"; fav.classList.add("on"); tone(1047,.12,"triangle"); }
-      renderRail();
+      renderRail(); pxSaveFavRecent();
     }
     fav.addEventListener("click",toggleFav);
     fav.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key===" "){ toggleFav(ev); } });
@@ -488,7 +511,7 @@ cards.forEach(function(card){
     var title=nameEl?nameEl.textContent.trim():"";
     recent=recent.filter(function(c){ return c!==card; });
     recent.unshift(card); if(recent.length>12)recent.pop();
-    renderRail();
+    renderRail(); pxSaveFavRecent();
     setTimeout(function(){
       var view=$("view-"+engine); if(!view) return;
       var head=view.querySelector(".game-head"); if(!head) return;
@@ -501,6 +524,7 @@ cards.forEach(function(card){
     },40);
   });
 });
+pxRestoreFavRecent();
 document.querySelectorAll("[data-goto]:not(.game-card)").forEach(function(el){
   el.addEventListener("click",function(){
     var engine=el.getAttribute("data-goto");

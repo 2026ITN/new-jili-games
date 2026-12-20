@@ -215,3 +215,40 @@ th{padding:9px 11px!important} td{padding:9px 11px!important}
   background:rgba(245,184,61,.18);border:1px solid rgba(245,184,61,.6);color:#ffd97a;
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.4px}
 .promo-pill b{color:#fff}
+
+/* ===== Button overlap + status bar + dashboard fix (2026-12-21) =====
+   Causes fixed: safe-area top padding overridden by compact header rule;
+   sticky tabs slid under sticky header; header row squeezed house/lang/logout;
+   shine over text; table buttons touching. */
+button,.btn{min-width:0;max-width:100%;white-space:normal;line-height:1.18;text-align:center;flex-shrink:1}
+button>*,.btn>*{position:relative;z-index:1}
+button::after,.btn::after{z-index:0}
+.toolbar,.reqBtns{display:flex;flex-wrap:wrap;gap:8px!important;align-items:stretch}
+td .btn,td button{margin:3px!important}
+.loginWrap{padding-top:calc(16px + env(safe-area-inset-top,0px))!important}
+/* professional status/top bar with safe-area */
+header.top{position:sticky;top:0;z-index:60;
+  padding-top:calc(10px + env(safe-area-inset-top,0px))!important;gap:8px!important}
+header.top>div:nth-child(2){min-width:0;flex:1 1 auto}
+.houseBox{flex:none;white-space:nowrap}
+.lang-slot{flex:none}
+.lang-slot .lang-toggle button{padding:6px 11px!important;flex:none}
+header.top #logoutBtn{flex:none}
+/* tabs stick below header on desktop, scroll normally on mobile (no overlap) */
+nav.tabs{gap:8px!important;top:calc(66px + env(safe-area-inset-top,0px))}
+nav.tabs button{flex:none!important}
+.grid.stats>*{min-width:0}
+.stat b,.stat small{overflow-wrap:anywhere}
+.card{min-width:0}
+.toast{max-width:calc(100vw - 24px);z-index:90}
+@media(max-width:640px){
+  nav.tabs{position:static!important}
+  header.top{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"logo title lang" "house house logout";align-items:center}
+  header.top .logoMark{grid-area:logo}
+  header.top>div:nth-child(2){grid-area:title}
+  .lang-slot{grid-area:lang;order:0}
+  .houseBox{grid-area:house;order:0;justify-content:center;min-width:0}
+  header.top #logoutBtn{grid-area:logout;order:0}
+  .reqBtns .btn{flex:1 1 104px}
+}

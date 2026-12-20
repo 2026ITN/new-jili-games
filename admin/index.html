@@ -137,7 +137,7 @@ input,select{background:linear-gradient(180deg,#0d2452,#071638)!important;border
 input:focus,select:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgba(0,230,118,.22)}
 html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
 </style>
-<link rel="stylesheet" href="ng-m3.css?v=20261221bc">
+<link rel="stylesheet" href="ng-m3.css?v=20261221bn">
 </head>
 <body>
 
@@ -184,12 +184,12 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
   <!-- DASHBOARD -->
   <section data-panel="dashboard">
         <div class="card" style="margin-bottom:14px">
-      <h2 class="sec">Deposit to User</h2>
-      <p class="secSub">Give balance directly to any user with their Unique ID.</p>
+      <h2 class="sec">Topup by UID</h2>
+      <p class="secSub">Give balance directly to any user with their UID (e.g. 00001).</p>
       <form id="adminDepositUserForm" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-        <div style="flex:1;min-width:140px"><label for="aduId">Unique ID</label><input id="aduId" placeholder="NG-000123" required></div>
+        <div style="flex:1;min-width:140px"><label for="aduId">User UID</label><input id="aduId" placeholder="00001" inputmode="numeric" required></div>
         <div style="flex:1;min-width:120px"><label for="aduAmt">Amount (৳)</label><input id="aduAmt" type="number" min="1" step="1" placeholder="500" required></div>
-        <button class="btn" type="submit" style="background:var(--gold);color:#1a1200;border-color:var(--gold)">Deposit</button>
+        <button class="btn" type="submit" style="background:var(--gold);color:#1a1200;border-color:var(--gold)">Topup</button>
       </form>
     </div>
     <div class="grid stats" id="statGrid"></div>
@@ -429,7 +429,7 @@ function render(){
     '<table><tr><th>Hierarchy</th><th class="hideM">Commission D/W</th><th>Balance</th><th>Status</th><th></th></tr>'+
     db.agents.slice().sort(function(x,y){return (x.role===y.role?0:x.role==='master'?-1:1)||String(x.parent).localeCompare(String(y.parent));}).map(function(a){
       var users=db.users.filter(function(u){return u.agent===a.username;}).length;
-      return '<tr><td style="padding-left:'+(a.parent?28:8)+'px"><b>'+(a.role==='master'?'👑 ':'🤝 ')+esc(a.name)+'</b> <span class="pill agent">'+(a.role==='master'?'Master Agent':'Agent')+'</span><br><span class="muted small">Under: '+esc(a.parent||'Admin')+' · '+users+' users · '+(a.subAgents||0)+' sub-agents · <span class=\"promo-pill\">Promo: <b>'+esc(a.promo||'—')+'</b></span></span></td>'+
+      return '<tr><td style="padding-left:'+(a.parent?28:8)+'px"><b>'+(a.role==='master'?'👑 ':'🤝 ')+esc(a.name)+'</b> <span class="pill agent">'+(a.role==='master'?'Master Agent':'Agent')+'</span><br><span class="muted small">UID '+esc(a.uid||'—')+' · Under: '+esc(a.parent||'Admin')+' · '+users+' users · '+(a.subAgents||0)+' sub-agents · <span class=\"promo-pill\">Promo: <b>'+esc(a.promo||'—')+'</b></span></span></td>'+
       '<td class="hideM mono">'+a.commission+'%</td><td class="mono"><b>'+fmt(a.balance)+'</b><br><span class="muted small">Comm '+fmt(a.commissionBalance||0)+'</span></td>'+
       '<td><span class="pill '+a.status+'">'+a.status+'</span></td>'+
       '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(a.status==='active'?'red':'green')+'" data-toggle-agent="'+esc(a.username)+'">'+(a.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-agent="'+esc(a.username)+'">Remove</button></td></tr>';
@@ -444,7 +444,7 @@ function reqCard(r){
     ? '<div class="reqBtns"><button class="btn small green" data-approve="'+r.id+'">Approve</button><button class="btn small red" data-reject="'+r.id+'">Reject</button></div>'
     : '<span class="pill '+r.status+'">'+r.status+'</span>';
   return '<div class="reqCard"><div class="info">'+
-    '<b>'+esc(a?a.name:r.agent)+'</b> <span class="muted small">('+esc(r.agent)+')</span><br>'+
+    '<b>'+esc(a?a.name:r.agent)+'</b> <span class="muted small">('+esc(r.agent)+' · UID '+esc(r.uid||'—')+')</span><br>'+
     '<span class="pill '+(r.type==='deposit'?'approved':'pending')+'">'+r.type+'</span> '+
     '<span class="muted small">'+esc(r.method)+' · '+esc(r.time)+'</span></div>'+
     '<div class="amt mono '+(r.type==='deposit'?'pos':'neg')+'">'+(r.type==='deposit'?'+':'−')+fmt(r.amount)+'</div>'+actions+'</div>';
@@ -466,14 +466,14 @@ function renderAccounts(){
   var q=(document.getElementById('accSearch').value||'').toLowerCase();
   var f=document.getElementById('accFilter').value;
   var rows=[];
-  db.agents.forEach(function(a){if(f==='all'||f===a.role)rows.push({role:a.role,ngId:a.ngId,name:a.name,username:a.username,balance:a.balance,status:a.status,extra:(a.role==='master'?'Master Agent':'Agent')+' · Under: '+(a.parent||'Admin')+' · Promo: '+(a.promo||'—')+' · D/W '+a.commission+'%'});});
-  if(f==='all'||f==='user') db.users.forEach(function(u){rows.push({role:'user',ngId:u.ngId,name:u.name,username:u.username,balance:u.balance,status:u.status,extra:'Agent: '+(u.agent||'—')+(u.promoAgent?' · Promo agent: '+u.promoAgent:'')});});
-  rows=rows.filter(function(r){return !q||r.name.toLowerCase().indexOf(q)>-1||r.username.toLowerCase().indexOf(q)>-1;});
+  db.agents.forEach(function(a){if(f==='all'||f===a.role)rows.push({role:a.role,ngId:a.ngId,uid:a.uid,name:a.name,username:a.username,balance:a.balance,status:a.status,extra:(a.role==='master'?'Master Agent':'Agent')+' · Under: '+(a.parent||'Admin')+' · Promo: '+(a.promo||'—')+' · D/W '+a.commission+'%'});});
+  if(f==='all'||f==='user') db.users.forEach(function(u){rows.push({role:'user',ngId:u.ngId,uid:u.uid,name:u.name,username:u.username,balance:u.balance,status:u.status,extra:'Agent: '+(u.agent||'—')+(u.promoAgent?' · Promo agent: '+u.promoAgent:'')});});
+  rows=rows.filter(function(r){return !q||r.name.toLowerCase().indexOf(q)>-1||r.username.toLowerCase().indexOf(q)>-1||String(r.uid||'').indexOf(q)>-1;});
   document.getElementById('accCount').textContent=db.agents.length+' agents · '+db.users.length+' users';
   document.getElementById('accTable').innerHTML=rows.length?
     '<table><tr><th>Account</th><th>Role</th><th>Balance</th><th>Status</th><th></th></tr>'+
     rows.map(function(r){
-      return '<tr><td><b>'+esc(r.name)+'</b><br><span class="muted small">'+esc(r.username)+' · ID: NG-'+String(r.ngId||'').padStart(6,'0')+' · '+esc(r.extra)+'</span></td>'+
+      return '<tr><td><b>'+esc(r.name)+'</b><br><span class="muted small">'+esc(r.username)+' · UID '+esc(r.uid||'—')+' · '+esc(r.extra)+'</span></td>'+
       '<td><span class="pill '+r.role+'">'+r.role+'</span></td><td class="mono"><b>'+fmt(r.balance)+'</b></td>'+
       '<td><span class="pill '+r.status+'">'+r.status+'</span></td>'+
       '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(r.status==='active'?'red':'green')+'" data-toggle-acc="'+r.role+':'+esc(r.username)+'">'+(r.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-acc="'+r.role+':'+esc(r.username)+'">Remove</button></td></tr>';
@@ -671,7 +671,7 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221bc"></script><script src="ng-connect.js?v=20261221bc"></script>
+<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221bn"></script><script src="ng-connect.js?v=20261221bn"></script>
 <script>
 (function(){
   var btn=document.querySelector('.ng-refresh-btn');

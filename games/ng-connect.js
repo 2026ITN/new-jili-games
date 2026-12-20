@@ -1,0 +1,249 @@
+/* NG Core connect layer — Games / Agent / Admin frontends -> https://api.xnishat.pro.bd
+   Served same-origin via Vercel rewrite /ng-api/* (backend has no CORS and
+   SameSite=Lax session cookie, so direct cross-site fetch from vercel.app fails).
+   Set window.NG_ROLE = 'user'|'agent'|'admin' before this script. */
+(function(){
+"use strict";
+var ROLE = window.NG_ROLE || 'user';
+var BASE = (location.hostname.indexOf('vercel.app')>-1 || location.hostname.indexOf('xnishat.pro.bd')>-1)
+  ? '/ng-api' : 'https://api.xnishat.pro.bd';
+var csrf='';
+function api(action,data){
+  var p = csrf ? Promise.resolve() :
+    fetch(BASE+'/api.php?action=csrf',{credentials:'include'}).then(function(r){return r.json()}).then(function(j){csrf=j.csrf||''});
+  return p.then(function(){
+    var isPost = data!==undefined;
+    return fetch(BASE+'/api.php?action='+action,{
+      method:isPost?'POST':'GET', credentials:'include',
+      headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+      body:isPost?JSON.stringify(Object.assign({csrf:csrf},data||{})):undefined
+    });
+  }).then(function(r){return r.json()}).then(function(j){
+    if(j.csrf) csrf=j.csrf;
+    if(!j.ok) throw new Error(j.error||'request_failed');
+    return j;
+  });
+}
+window.jiliApi = api; window.NG = {api:api, role:ROLE, user:null};
+window.NGID=function(id){return id?('NG-'+String(id).padStart(6,'0')):'—'};
+function $(id){return document.getElementById(id)}
+function errText(e){return {'invalid_login':'Username বা password মেলেনি','wrong_panel':'এই পেজে এই অ্যাকাউন্ট চলবে না',
+ 'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
+ 'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
+ 'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক Unique ID দিন (NG-000123)','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
+ 'login_required':'আবার login করুন'}[e.message]||e.message}
+function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
+function capture(el,ev,fn){ if(el) el.addEventListener(ev,function(e){e.preventDefault();e.stopImmediatePropagation();fn(e)},true); }
+
+/* ---------------- GAMES (user) ---------------- */
+if(ROLE==='user'){
+  function shadow(u,pw){
+    var a=S.accounts.filter(function(x){return x.username.toLowerCase()===u.username.toLowerCase()})[0];
+    if(!a){a={id:'ng'+u.id,username:u.username,password:pw||'',role:'user',balance:u.balance,agentId:u.parent_id?('ng'+u.parent_id):null,commission:0,commissionEarned:0,wagered:0,returned:0,settledNet:0,commissionCredited:0};S.accounts.push(a)}
+    a.balance=u.balance; if(pw)a.password=pw; a.ngId=u.id; a.uniqueId=u.unique_id||window.NGID(u.id); a.ngParent=u.parent_id;
+    return a;
+  }
+  function syncRequests(){
+    return api('my_requests').then(function(j){
+      var mine=j.requests.map(function(r){return{id:'ngr'+r.id,kind:r.type,from:S.session,to:r.agent_id?('ng'+r.agent_id):'adm1',
+        amount:parseFloat(r.amount),method:r.method,trxId:r.trxid||null,payoutAccount:null,agentId:r.agent_id?('ng'+r.agent_id):null,
+        status:r.status,time:'',date:r.created_at||''}});
+      S.requests=mine.concat(S.requests.filter(function(r){return String(r.id).indexOf('ngr')!==0&&r.from!==S.session}));
+    }).catch(function(){});
+  }
+  function enter(u,pw){ NG.user=u; var a=shadow(u,pw); loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='Unique ID: '+(u.unique_id||window.NGID(u.id)); syncRequests().then(function(){save();renderAll()}); }
+  function doLogin(){
+    var un=$('pfUser').value.trim(), pw=$('pfPass').value;
+    api('login',{username:un,password:pw,role:'user'}).then(function(j){$('pfErr').textContent='';enter(j.user,pw)})
+    .catch(function(e){$('pfErr').textContent='✖ '+errText(e)});
+  }
+  function doCreate(){
+    var un=$('pfNewUser').value.trim(), pw=$('pfNewPass').value, pw2=$('pfNewPass2').value;
+    if(pw!==pw2){$('pfCreateErr').textContent='✖ দুইটা password মেলেনি';return}
+    api('register',{username:un,password:pw}).then(function(j){enter(j.user,pw)})
+    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)});
+  }
+  capture($('pfLoginBtn'),'click',doLogin);
+  capture($('pfCreateBtn'),'click',doCreate);
+  capture($('uDepBtn'),'click',function(){
+    var amount=parseFloat($('uDepAmt').value), trx=String($('uDepTrx').value||'').replace(/\s+/g,'').toUpperCase();
+    if(!(amount>0)){toast('সঠিক amount দিন');return}
+    if(!/^[A-Z0-9-]{6,40}$/.test(trx)){toast('Transaction ID ঠিকমতো দিন');return}
+    var send=function(agentId){api('user_request',{type:'deposit',amount:amount,trxid:trx,agent_id:agentId||undefined})
+      .then(function(){ if(window.showVerifyBox)showVerifyBox(trx,amount); $('uDepAmt').value='';$('uDepTrx').value='';
+        toast('✅ Transaction ID পাঠানো হয়েছে — ভেরিফাই করে আমরা জানাবো'); return syncRequests();})
+      .then(function(){save();renderAll()}).catch(function(e){toast('✖ '+errText(e))})};
+    if(NG.user&&NG.user.parent_id) send(null);
+    else api('agents_list').then(function(j){send(j.agents.length?j.agents[0].id:null)}).catch(function(e){toast('✖ '+errText(e))});
+  });
+  capture($('uWdBtn'),'click',function(){
+    var amount=Math.round(parseFloat($('uWdAmt').value)*100)/100;
+    var number=String($('uWdAccount').value||'').replace(/[^0-9]/g,'');
+    var pass=$('uWdPass').value||'', m=me();
+    if(!/^01[3-9][0-9]{8}$/.test(number)){$('uWdErr').textContent='✖ সঠিক 11 ডিজিট নম্বর দিন';return}
+    if(!(amount>0)){$('uWdErr').textContent='✖ সঠিক amount দিন';return}
+    if(m&&pass!==m.password){$('uWdErr').textContent='✖ Account password মেলেনি';return}
+    api('user_request',{type:'withdraw',amount:amount,sender:number}).then(function(){
+      return api('me');
+    }).then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
+    .then(function(){save();renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');$('uWdAmt').value='';$('uWdPass').value='';})
+    .catch(function(e){$('uWdErr').textContent='✖ '+errText(e)});
+  });
+  var origRefresh=window.refreshBalance;
+  window.refreshBalance=function(manual){
+    if(!NG.user){return origRefresh?origRefresh(manual):false}
+    api('me').then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
+      .then(function(){save();renderAll();if(manual)toast('⟳ Balance: ৳'+NG.user.balance)})
+      .catch(function(){if(origRefresh)origRefresh(manual)});
+    return true;
+  };
+  capture($('balRefreshBtn'),'click',function(){window.refreshBalance(true)});
+  capture($('profRefresh'),'click',function(){window.refreshBalance(true)});
+  capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;
+    S.session=null;save();if(window.showLoginPage)showLoginPage();});
+  /* restore session */
+  api('me').then(function(j){if(j.user.role==='user')enter(j.user)}).catch(function(){});
+  setInterval(function(){if(NG.user)window.refreshBalance(false)},30000);
+}
+
+/* ---------------- ADMIN ---------------- */
+if(ROLE==='admin'){
+  function refresh(){
+    return Promise.all([api('admin_agents'),api('admin_users'),api('admin_requests'),api('admin_ledger'),api('admin_settings')])
+    .then(function(r){
+      db.agents=r[0].agents.map(function(a){return{id:String(a.id),ngId:a.id,name:a.username,username:a.username,commission:10,balance:parseFloat(a.balance),status:a.is_blocked?'blocked':'active'}});
+      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',status:u.is_blocked?'blocked':'active'}});
+      db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,type:x.type,amount:parseFloat(x.amount),method:x.method,status:x.status,time:x.created_at||''}});
+      db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:l.ref||'',time:l.created_at||''}});
+      db.edge=r[4].settings.house_edge; save(); render();
+    });
+  }
+  NG.refresh=refresh;
+  function clearLocal(){db.agents=[];db.users=[];db.requests=[];db.ledger=[];db.houseWallet=0;try{localStorage.removeItem('newJiliAdminBeta1')}catch(e){}render();}
+  clearLocal();
+  capture($('resetBtn'),'click',function(){clearLocal();toast('Local data cleared — reloading real data.');if(NG.user)refresh().catch(function(e){toast(errText(e))});});
+  document.addEventListener('click',function(e){
+    var tg=e.target.closest&&e.target.closest('[data-toggle-agent],[data-toggle-acc]');
+    var del=e.target.closest&&e.target.closest('[data-delete-agent],[data-delete-acc]');
+    if(!tg&&!del)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    var raw=del?(del.dataset.deleteAgent||del.dataset.deleteAcc):(tg.dataset.toggleAgent||tg.dataset.toggleAcc);
+    var un=raw.indexOf(':')>-1?raw.split(':').slice(1).join(':'):raw;
+    var acc=db.agents.concat(db.users).filter(function(x){return x.username===un})[0];
+    if(!acc||!acc.ngId){toast('Real account পাওয়া যায়নি — refresh করুন');return}
+    if(del){
+      if(!confirm('Remove '+un+' permanently? Balance, requests and ledger will be deleted.'))return;
+      api('admin_delete_user',{user_id:acc.ngId}).then(function(){toast(un+' removed.');return refresh()}).catch(function(err){toast(errText(err))});
+    }else{
+      var blocked=acc.status==='active';
+      api('admin_block',{user_id:acc.ngId,blocked:blocked}).then(function(){toast(un+' is now '+(blocked?'blocked':'active')+'.');return refresh()}).catch(function(err){toast(errText(err))});
+    }
+  },true);
+  capture($('loginForm'),'submit',function(){
+    clearLocal();
+    api('login',{username:$('loginUser').value.trim(),password:$('loginPass').value,role:'admin'})
+    .then(function(j){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');return refresh()})
+    .catch(function(e){$('loginErr').textContent=errText(e)});
+  });
+  capture($('logoutBtn'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;clearLocal();
+    $('appView').classList.add('hidden');$('loginView').classList.remove('hidden')});
+  capture($('createAgentForm'),'submit',function(){
+    var user=$('naUser').value.trim().toLowerCase().replace(/\s+/g,'_'), pass=$('naPass').value,
+        bal=Math.max(0,parseInt($('naBal').value,10)||0);
+    api('admin_create_agent',{username:user,password:pass}).then(function(j){
+      if(bal>0)return api('admin_deposit_agent',{agent_id:j.agent_id,amount:bal});
+    }).then(function(){toast('Agent '+user+' created.');return refresh()})
+    .catch(function(e){toast(errText(e))});
+  });
+  capture($('depositForm'),'submit',function(){
+    var a=agentByUsername($('depAgent').value), amt=parseInt($('depAmt').value,10);
+    if(!a||!amt){toast('Enter a valid amount.');return}
+    if($('depType').value!=='deposit'){toast('Deduct is local-only — backend has no deduct endpoint.');return}
+    api('admin_deposit_agent',{agent_id:a.ngId,amount:amt}).then(function(){toast('Deposited to '+a.username);return refresh()})
+    .catch(function(e){toast(errText(e))});
+  });
+  document.addEventListener('click',function(e){
+    var ap=e.target.closest&&e.target.closest('[data-approve]'), rj=e.target.closest&&e.target.closest('[data-reject]');
+    if(!ap&&!rj)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    var id=(ap||rj).dataset.approve||(ap||rj).dataset.reject;
+    api('admin_decide',{request_id:parseInt(id,10),approve:!!ap}).then(function(){toast(ap?'Approved.':'Rejected.');return refresh()})
+    .catch(function(err){toast(errText(err))});
+  },true);
+  capture($('edgeSave'),'click',function(){
+    var v=Math.min(30,Math.max(0,parseFloat($('edgeInput').value)||0));
+    api('admin_settings',{house_edge:v}).then(function(){toast('House edge set to '+v+'%');return refresh()})
+    .catch(function(e){toast(errText(e))});
+  });
+  api('me').then(function(j){if(j.user.role==='admin'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
+}
+
+/* ---------------- AGENT ---------------- */
+if(ROLE==='agent'){
+  function refresh(){
+    return Promise.all([api('me'),api('agent_users'),api('agent_requests'),api('my_ledger')]).then(function(r){
+      var st=window.NGAgent.state();
+      st.agentBalance=r[0].user.balance; st.commissionWallet=r[0].user.commission_balance; st.commissionTotal=r[0].user.commission_balance;
+      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,name:u.username,username:u.username,passwordSet:true,balance:parseFloat(u.balance),status:u.is_blocked?'blocked':'active',joined:Date.parse(u.created_at)||Date.now()}});
+      st.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,userId:String(x.user_id),type:x.type,amount:parseFloat(x.amount),method:x.method+(x.trxid?' · '+x.trxid:''),status:x.status,time:Date.parse(x.created_at)||Date.now()}});
+      st.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,title:l.kind+(l.ref?' — '+l.ref:''),amount:parseFloat(l.delta),time:Date.parse(l.created_at)||Date.now()}});
+      window.NGAgent.save(); window.NGAgent.renderAll();
+    });
+  }
+  NG.refresh=refresh;
+  function clearLocal(){var st=window.NGAgent.state();st.agentBalance=0;st.commissionWallet=0;st.commissionTotal=0;st.users=[];st.requests=[];st.ledger=[];st.commission=[];try{localStorage.removeItem('newJiliAgentBeta1_v2')}catch(e){}window.NGAgent.renderAll();}
+  clearLocal();
+  capture($('resetBtn'),'click',function(){clearLocal();toast('Local data cleared — reloading real data.');if(NG.user)refresh().catch(function(e){toast(errText(e),true)});});
+  document.addEventListener('click',function(e){
+    var tg=e.target.closest&&e.target.closest('[data-toggle-user]');
+    var del=e.target.closest&&e.target.closest('[data-delete-user]');
+    if(!tg&&!del)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    var id=(del||tg).dataset.deleteUser||(del||tg).dataset.toggleUser;
+    var u=window.NGAgent.state().users.filter(function(x){return String(x.id)===String(id)})[0];
+    if(!u||!u.ngId){toast('Real user পাওয়া যায়নি — refresh করুন',true);return}
+    if(del){
+      if(!confirm('Remove '+u.username+' permanently? Balance, requests and ledger will be deleted.'))return;
+      api('agent_delete_user',{user_id:u.ngId}).then(function(){toast(u.username+' removed.');return refresh()}).catch(function(err){toast(errText(err),true)});
+    }else{
+      var blocked=u.status==='active';
+      api('agent_block',{user_id:u.ngId,blocked:blocked}).then(function(){toast(u.username+' is now '+(blocked?'blocked':'active')+'.');return refresh()}).catch(function(err){toast(errText(err),true)});
+    }
+  },true);
+  capture($('loginForm'),'submit',function(){
+    clearLocal();
+    api('login',{username:$('loginUser').value.trim(),password:$('loginPass').value,role:'agent'})
+    .then(function(j){NG.user=j.user;$('loginError').classList.remove('show');$('loginPass').value='';
+      $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
+      window.NGAgent.goto('dashboard');return refresh()})
+    .catch(function(){$('loginError').classList.add('show')});
+  });
+  capture($('logoutBtn'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;clearLocal();
+    $('appView').classList.add('hidden');$('loginView').classList.remove('hidden')});
+  capture($('createUserForm'),'submit',function(){
+    var username=$('newUsername').value.trim().toLowerCase().replace(/\s+/g,''),
+        password=$('newPassword').value.trim(), first=Math.max(0,Math.floor(Number($('newDeposit').value)||0));
+    api('agent_create_user',{username:username,password:password}).then(function(j){
+      if(first>0)return api('agent_deposit_user',{user_id:j.user_id,amount:first});
+    }).then(function(){toast('User '+username+' created.');return refresh()})
+    .catch(function(e){toast(errText(e),true)});
+  });
+  capture($('depositForm'),'submit',function(){
+    var amt=Math.floor(Number($('depositAmount').value)||0);
+    var uid=String($('depositUserId').value||'').trim().toUpperCase();
+    if(!/^NG-?\d{1,10}$/.test(uid)){toast('সঠিক Unique ID দিন (NG-000123)',true);return}
+    api('agent_deposit_user',{unique_id:uid,amount:amt})
+    .then(function(){window.NGAgent.closeDeposit();toast('Deposit sent.');return refresh()})
+    .catch(function(e){toast(errText(e),true)});
+  });
+  document.addEventListener('click',function(e){
+    var ap=e.target.closest&&e.target.closest('[data-approve]'), rj=e.target.closest&&e.target.closest('[data-reject]');
+    if(!ap&&!rj)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    api('agent_decide',{request_id:parseInt((ap||rj).dataset.approve||(ap||rj).dataset.reject,10),approve:!!ap})
+    .then(function(j){toast(ap?('Approved. Commission +৳'+(j.commission||0)):'Rejected.');return refresh()})
+    .catch(function(err){toast(errText(err),true)});
+  },true);
+  api('me').then(function(j){if(j.user.role==='agent'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
+}
+})();

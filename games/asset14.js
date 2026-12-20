@@ -30,7 +30,7 @@ var FEATURES={
  mines:[["💎","Every gem raises your multiplier"],["💣","Choose 1–24 bombs — more bombs, bigger jumps"],["💸","Cash out any time before a bomb"]],
  dice:[["🎲","Roll under or over your target to win"],["🎚️","You set the risk — the payout follows"],["💸","Profit on win is shown before you roll"]],
  hilo:[["🃏","Higher or lower than the card shown?"],["✖️","Every correct guess grows the multiplier"],["💸","Cash out before a wrong guess"]],
- wheel:[["🎡","Spin and land on a multiplier segment"],["💎","Top segment pays 10× before admin RTP"],["0️⃣","Land on 0× and the bet is lost"]],
+ wheel:[["🎡","Spin and land on a multiplier segment"],["💎","Top segment pays 10×"],["0️⃣","Land on 0× and the bet is lost"]],
  sicbo:[["🎲","Three dice — Small, Big, Odd, Even or Any Triple"],["👑","Any Triple pays 35× total return"],["💥","A triple beats Small/Big/Odd/Even bets"]],
  plinko:[["🔮","Drop the ball through the pegs"],["💎","Edge buckets pay the most"],["🎚️","Rows and risk change the paytable"]],
  scratch:[["🎟️","Scratch the foil with finger or mouse"],["💎","Match 3 symbols to win that prize"],["⚡","45% scratched auto-reveals the card"]],
@@ -170,7 +170,7 @@ function openSheet(card){
   $("sheetProv").textContent=provider(engine).toUpperCase()+"  •  ORIGINAL ENGINE";
   $("sheetName").textContent=title;
   var edgeEl=$("edgeRange");
-  $("sheetSub").textContent="RTP ~"+(edgeEl?(100-parseFloat(edgeEl.value)).toFixed(1):"95.0")+"% (admin-set) • Balance";
+  
   sheet.classList.add("open");
 }
 $("sheetClose").addEventListener("click",function(){sheet.classList.remove("open")});
@@ -294,7 +294,7 @@ function acePickTheme(title){
    '<button type="button" class="spin-gold" id="aceSpin">SPIN</button>'+
    '<div class="mini-ctl"><button type="button" id="aceAuto">▶ AUTO</button><button type="button" id="aceTurbo">⚡ TURBO</button></div>'+
    '</div>'+
-   '<div class="paytable" style="color:#a7d7c5"><b style="color:#fef9c3">Ways pay (3/4/5 reels, per way):</b> ♣ 0.06/0.15/0.50× · ♦ 0.05/0.12/0.40× · ♥ 0.04/0.10/0.30× · ♠ 0.03/0.08/0.25× · A/K 0.02/0.05/0.15× · Q/J 0.015/0.04/0.12× — ways multiply, combo multiplies, admin RTP scales the total. Golden card (reels 2–4) turns WILD after a win.</div>'+
+   '<div class="paytable" style="color:#a7d7c5"><b style="color:#fef9c3">Ways pay (3/4/5 reels, per way):</b> ♣ 0.06/0.15/0.50× · ♦ 0.05/0.12/0.40× · ♥ 0.04/0.10/0.30× · ♠ 0.03/0.08/0.25× · A/K 0.02/0.05/0.15× · Q/J 0.015/0.04/0.12× — ways multiply, combo multiplies, multipliers apply to the total. Golden card (reels 2–4) turns WILD after a win.</div>'+
    '</div>';
   var jack={g:125430,m:8215,n:642};
   setInterval(function(){
@@ -524,7 +524,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    '<button type="button" class="spin-gold" id="olySpin">SPIN</button>'+
    '<div class="mini-ctl"><button type="button" id="olyAuto">▶ AUTO</button><button type="button" id="olyTurbo">⚡ TURBO</button></div>'+
    '</div>'+
-   '<div class="paytable" style="color:#c4b5fd"><b style="color:#fef9c3">Pay anywhere (8–9 / 10–11 / 12+):</b> 👑 4/10/20× · 🏆 1/4/10× · 💍 0.8/2/6× · 🔴 0.6/0.9/5× · 🟣 0.4/0.6/4× · 🟡 0.3/0.5/3× · 🟢 0.25/0.4/2× · 🔵 0.2/0.35/1.6× — admin RTP scales the total.</div>'+
+   '<div class="paytable" style="color:#c4b5fd"><b style="color:#fef9c3">Pay anywhere (8–9 / 10–11 / 12+):</b> 👑 4/10/20× · 🏆 1/4/10× · 💍 0.8/2/6× · 🔴 0.6/0.9/5× · 🟣 0.4/0.6/4× · 🟡 0.3/0.5/3× · 🟢 0.25/0.4/2× · 🔵 0.2/0.35/1.6× — multipliers apply to the total.</div>'+
    '</div>';
   function olyBetVal(){return parseFloat($("olyBet").value)||0}
   function syncOlyBet(){
@@ -696,7 +696,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
 (function buildJetx(){
   var sec=stageSection("view-jetx"); if(!sec) return;
   sec.innerHTML='<div class="ostage jetx2-stage">'+
-   '<div class="jetx-hist" id="jetxHist"><span class="hl" style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0">HISTORY</span></div>'+
+   '<div class="jetx-hist" id="jetxHist"><span class="hl" style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0"></span></div>'+
    '<div style="position:relative"><canvas id="jetxCanvas" width="720" height="250"></canvas>'+
    '<div class="stage-center"><div class="big-mult white mono" id="jetxMult">1.00×</div><div class="stage-sub" id="jetxSub">Bet দিয়ে LAUNCH চাপুন</div></div></div>'+
    '<div style="padding:0 14px"><div class="result-banner" id="jetxBanner"></div></div>'+
@@ -704,7 +704,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    '</div>';
   var hist=[1.24,3.81,1.02,7.45,2.10,1.67,12.30,1.45];
   function renderHist(){
-    $("jetxHist").innerHTML='<span style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0">HISTORY</span>'+
+    $("jetxHist").innerHTML='<span style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0"></span>'+
      hist.slice(0,10).map(function(m){
        var cls=m<2?"low":(m<5?"mid":"high");
        return '<span class="pill '+cls+'">'+m.toFixed(2)+'×</span>';
@@ -852,7 +852,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
 (function buildBacc(){
   var sec=stageSection("view-baccarat"); if(!sec) return;
   sec.innerHTML='<div class="felt" id="baccTable">'+
-   '<div style="text-align:center;color:#ffd900;font-weight:900;letter-spacing:.14em;font-size:12.5px">LIVE TABLE • ADMIN RTP</div>'+
+   '<div style="text-align:center;color:#ffd900;font-weight:900;letter-spacing:.14em;font-size:12.5px">LIVE TABLE</div>'+
    '<div class="bacc-hands"><div><div style="font-weight:900">PLAYER<span class="score-badge mono" id="baccPScore">—</span></div><div id="baccPCards" style="margin-top:8px"><span class="mini-card card-back">🂠</span><span class="mini-card card-back">🂠</span></div></div>'+
    '<div style="font-size:26px;font-weight:900;align-self:center;color:#ffd900">VS</div>'+
    '<div><div style="font-weight:900">BANKER<span class="score-badge mono" id="baccBScore">—</span></div><div id="baccBCards" style="margin-top:8px"><span class="mini-card card-back">🂠</span><span class="mini-card card-back">🂠</span></div></div></div>'+
@@ -968,7 +968,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     }else if(winner==="tie"&&pick!=="tie"){
       var refund=Math.floor(amt*sc*100)/100;
       PX.settleBet(amt,refund,true);
-      PX.banner($("baccBanner"),true,"Tie — bet প্রায় পুরো ফেরত: "+fmt(refund)+" of "+fmt(amt)+" stake (admin RTP).");
+      PX.banner($("baccBanner"),true,"Tie — bet প্রায় পুরো ফেরত: "+fmt(refund)+" of "+fmt(amt)+" stake.");
     }else{
       PX.settleBet(amt,0,true);
       PX.banner($("baccBanner"),false,winner.toUpperCase()+" জিতেছে — হারলেন "+fmt(amt)+".");
@@ -1393,7 +1393,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    '<div class="pile-box" id="baharBox"><b style="color:#ff5c8a;font-size:17px">BAHAR</b><div id="baharPile" style="margin-top:9px;min-height:86px"><span class="mini-card card-back">🂠</span></div><div class="mono" id="baharCount">0 cards</div></div></div>'+
    '<div class="spot-row" style="grid-template-columns:1fr 1fr"><button type="button" class="spot sel" id="spotAndar">ANDAR<small id="spotAndarPay">1.90×</small></button>'+
    '<button type="button" class="spot" id="spotBahar">BAHAR<small id="spotBaharPay">2.00×</small></button></div>'+
-   '<div class="hist-strip" id="andarHist" style="padding:11px 2px 0"><span class="hl" style="color:#b7e4c7">HISTORY</span></div>'+
+   '<div class="hist-strip" id="andarHist" style="padding:11px 2px 0"><span class="hl" style="color:#b7e4c7"></span></div>'+
    '</div><div style="padding:12px 14px"><div class="result-banner" id="andarBanner"></div></div>';
   function drawCard(){
     var ranks=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
@@ -1424,7 +1424,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   syncPick("andar");
   var edgeEl=$("edgeRange"); if(edgeEl) edgeEl.addEventListener("input",function(){syncPick(pick)});
   function renderHist(){
-    $("andarHist").innerHTML='<span class="hl" style="color:#b7e4c7">HISTORY</span>'+hist.slice(0,14).map(function(w){
+    $("andarHist").innerHTML='<span class="hl" style="color:#b7e4c7"></span>'+hist.slice(0,14).map(function(w){
       return '<span class="hc '+(w==="A"?"win":"lose")+'">'+(w==="A"?"ANDAR":"BAHAR")+'</span>';
     }).join("");
   }
@@ -1492,7 +1492,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    '<div class="dice3" id="sicDice"><span id="sic0">⚀</span><span id="sic1">⚂</span><span id="sic2">⚅</span></div>'+
    '<div style="text-align:center;font-weight:900;font-size:19px;color:#fef9c3" id="sicTotal">Total: —</div>'+
    '<div class="sic-spots" id="sicSpots"></div>'+
-   '<div class="hist-strip" id="sicHist" style="padding:0 14px 14px"><span class="hl">HISTORY</span></div>'+
+   '<div class="hist-strip" id="sicHist" style="padding:0 14px 14px"><span class="hl"></span></div>'+
    '<div style="padding:0 14px 14px"><div class="result-banner" id="sicBanner"></div></div></div>';
   var TYPES=[
     ["small","SMALL 4–10",2],["big","BIG 11–17",2],["odd","ODD",2],["even","EVEN",2],["triple","ANY TRIPLE",35]
@@ -1527,7 +1527,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   });
   var faces=["⚀","⚁","⚂","⚃","⚄","⚅"];
   function renderHist(){
-    $("sicHist").innerHTML='<span class="hl">HISTORY</span>'+hist.slice(0,12).map(function(h){
+    $("sicHist").innerHTML='<span class="hl"></span>'+hist.slice(0,12).map(function(h){
       return '<span class="hc '+(h.win?"win":"lose")+'">'+h.total+(h.triple?" TRIPLE":"")+'</span>';
     }).join("");
   }
@@ -1668,7 +1668,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   var stage=view.querySelector(".hilo-stage"); if(!stage) return;
   var strip=document.createElement("div");
   strip.className="hist-strip"; strip.id="hiloHist";
-  strip.innerHTML='<span class="hl">CARD HISTORY</span>';
+  strip.innerHTML='<span class="hl"></span>';
   stage.parentNode.insertBefore(strip,stage.nextSibling);
   var cards=[];
   var main=$("hiloCardMain");
@@ -1678,7 +1678,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
       if(!t||t==="?") return;
       if(cards[0]===t) return;
       cards.unshift(t);
-      strip.innerHTML='<span class="hl">CARD HISTORY</span>'+cards.slice(0,14).map(function(c){
+      strip.innerHTML='<span class="hl"></span>'+cards.slice(0,14).map(function(c){
         var red=c.indexOf("♥")>-1||c.indexOf("♦")>-1;
         return '<span class="hc" style="color:'+(red?"#ff8ba0":"#fff")+'">'+c+'</span>';
       }).join("");
@@ -1722,7 +1722,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   var banner=$("wheelBanner"); if(!banner) return;
   var strip=document.createElement("div");
   strip.className="hist-strip"; strip.id="wheelHist";
-  strip.innerHTML='<span class="hl">SEGMENT HISTORY</span>';
+  strip.innerHTML='<span class="hl"></span>';
   banner.parentNode.parentNode.insertBefore(strip,banner.parentNode);
   var hist=[], last="";
   new MutationObserver(function(){
@@ -1731,7 +1731,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     last=t;
     var m=t.match(/([0-9.]+)×/);
     hist.unshift(m?m[1]+"×":"—");
-    strip.innerHTML='<span class="hl">SEGMENT HISTORY</span>'+hist.slice(0,12).map(function(h){
+    strip.innerHTML='<span class="hl"></span>'+hist.slice(0,12).map(function(h){
       var v=parseFloat(h);
       return '<span class="hc '+(v>1?"win":(v===0?"lose":""))+'">'+h+'</span>';
     }).join("");

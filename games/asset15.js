@@ -190,37 +190,54 @@ document.querySelectorAll('.game-card').forEach(function(cardEl,i){
 })();
 
 /* Small horizontal ad box — game screen only, reserved 50px, no tap overlap.
-   Adsterra 320x50 banner. Invoke uses document.write, so it must run inside
-   an srcdoc iframe (dynamic script append after parse = blank). House promo
-   fallback shows if no ad fills in ~4s; ad keeps retrying. */
+   Adsterra 320x50. Invoke uses document.write, so web runs it in an srcdoc
+   iframe; the local app (appassets origin, not the approved site) loads the
+   hosted ad.html instead so the ad network sees the approved domain.
+   House promo fallback (EN|বাংলা) shows if no fill in ~4s. Ads load lazily
+   on first game view, pause off-game/hidden, refresh every 60s.
+   Remote config feat_ads off -> body.ng-ads-off hides box + reserved space. */
 (function(){try{
  if(document.getElementById('ngAdBox'))return;
  var KEY='10bf6c473d4bb4118a892ea4e809f02d';
+ var isApp=/appassets\.androidplatform\.net/i.test(location.hostname);
  var box=document.createElement('div');box.id='ngAdBox';box.setAttribute('aria-label','Advertisement');
- box.innerHTML='<div id="ngAdSlot" style="position:relative;width:320px;max-width:100%;height:50px;margin:0 auto">'
-  +'<iframe id="ngAdFrame" title="Advertisement" scrolling="no" frameborder="0" width="320" height="50" style="display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent"></iframe>'
+ box.innerHTML='<div id="ngAdSlot" style="position:relative;width:min(320px,100vw);height:50px;margin:0 auto;overflow:hidden">'
+  +'<iframe id="ngAdFrame" title="Advertisement" scrolling="no" frameborder="0" width="320" height="50" style="display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent;margin:0 auto"></iframe>'
   +'<div id="ngAdFallback" role="button" tabindex="0" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:linear-gradient(90deg,#04102e,#0a2a6b 55%,#065f46);color:#f5c542;font-weight:800;font-size:13px;letter-spacing:.04em;text-align:center;padding:0 10px">'
-  +'<span>\uD83C\uDFB0 NEW JILI \u00B7 159+ GAMES</span><span style="color:#fff;background:#16a34a;border-radius:4px;padding:4px 10px;font-size:12px">DEPOSIT</span></div></div>';
+  +'<span id="ngAdFbText"></span><span id="ngAdFbBtn" style="color:#fff;background:#16a34a;border-radius:4px;padding:4px 10px;font-size:12px;white-space:nowrap"></span></div></div>';
  document.body.appendChild(box);
  var frame=document.getElementById('ngAdFrame'),fb=document.getElementById('ngAdFallback');
- function loadAd(){
-  frame.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>'
-   +'<scr'+'ipt type="text/javascript">atOptions={\'key\':\''+KEY+'\',\'format\':\'iframe\',\'height\':50,\'width\':320,\'params\':{}};</scr'+'ipt>'
-   +'<scr'+'ipt type="text/javascript" src="//www.highperformanceformat.com/'+KEY+'/invoke.js"></scr'+'ipt>'
-   +'</body></html>';
- }
- function adFilled(){try{var d=frame.contentDocument;if(!d||!d.body)return false;
+ function lang(){var bn=(document.documentElement.lang||'').indexOf('bn')===0;
+  document.getElementById('ngAdFbText').textContent=bn?'\uD83C\uDFB0 NEW JILI \u00B7 ১৫৯+ গেম':'\uD83C\uDFB0 NEW JILI \u00B7 159+ GAMES';
+  document.getElementById('ngAdFbBtn').textContent=bn?'ডিপোজিট':'DEPOSIT';
+  fb.setAttribute('aria-label',bn?'ডিপোজিট করুন':'Deposit');}
+ lang();
+ if(window.MutationObserver)new MutationObserver(lang).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ var filled=false,loaded=false,lastLoad=0;
+ function loadAd(){loaded=true;lastLoad=Date.now();
+  if(isApp){frame.removeAttribute('srcdoc');
+   frame.src='https://new-jili-games.pages.dev/games/ad.html?r='+lastLoad;}
+  else{frame.removeAttribute('src');
+   frame.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>'
+    +'<scr'+'ipt type="text/javascript">atOptions={\'key\':\''+KEY+'\',\'format\':\'iframe\',\'height\':50,\'width\':320,\'params\':{}};</scr'+'ipt>'
+    +'<scr'+'ipt type="text/javascript" src="//www.highperformanceformat.com/'+KEY+'/invoke.js"></scr'+'ipt>'
+    +'</body></html>';}
+  setTimeout(check,4000);setTimeout(check,8000);}
+ function adFilled(){if(isApp)return filled;
+  try{var d=frame.contentDocument;if(!d||!d.body)return false;
    return !!(d.querySelector('iframe,img,a')&&d.body.innerHTML.replace(/<script[\s\S]*?<\/script>/gi,'').trim().length>20);}catch(e){return true;}}
- function check(){ if(adFilled()){fb.style.display='none';} else {fb.style.display='flex';} }
- loadAd();
- setTimeout(check,4000); setTimeout(check,8000);
- setInterval(function(){ if(!adFilled()){loadAd(); setTimeout(check,4000);} },45000);
- function goDeposit(){ if(window.showView)window.showView('deposit'); }
+ function check(){fb.style.display=adFilled()?'none':'flex';}
+ window.addEventListener('message',function(e){
+  if(e.data&&e.data.ngAd==='filled'){filled=true;fb.style.display='none';}
+  else if(e.data&&e.data.ngAd==='empty'){filled=false;fb.style.display='flex';}});
+ function goDeposit(){if(window.showView)window.showView('deposit');}
  fb.addEventListener('click',goDeposit);
  fb.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')goDeposit();});
  var games=['slots','crash','jetx','olympus','baccarat','roulette','fishing','teenpatti','andar','sicbo','dice','mines','hilo','wheel','plinko','scratch'];
  function sync(){var a=document.querySelector('.view.active');var id=a?a.id.replace('view-',''):'';
-  document.body.classList.toggle('ng-ad-on',games.indexOf(id)>=0);}
+  var on=games.indexOf(id)>=0&&!document.body.classList.contains('ng-ads-off');
+  document.body.classList.toggle('ng-ad-on',on);
+  if(on&&!document.hidden&&(!loaded||Date.now()-lastLoad>60000))loadAd();}
  sync();setInterval(sync,600);
- new MutationObserver(sync).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',sync);
 }catch(e){}})();

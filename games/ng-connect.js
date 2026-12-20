@@ -34,7 +34,7 @@ function errText(e){return {'invalid_login':'Username বা password মেল�
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: jili.support@proton.me','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
+ 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function payoutSummary(x){var d=null;try{d=x.payout_details?JSON.parse(x.payout_details):null}catch(e){}
  if(x.type==='deposit')return 'Bangla QR'+(x.trxid?' · TrxID '+x.trxid:'')+(x.sender?' · Sender '+x.sender:'');
@@ -210,7 +210,7 @@ if(ROLE==='user'){
   capture($('balRefreshBtn'),'click',function(){window.refreshBalance(true)});
   capture($('profRefresh'),'click',function(){window.refreshBalance(true)});
   capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;window.__ngUser=null;window.__ngAuthKnown=true;
-    window.S.session=null;save();if(window.showLoginPage)showLoginPage();});
+    window.S.session=null;save();if(window.PF&&PF.showLoginPage)PF.showLoginPage();else if(window.showLoginPage)showLoginPage();if(window.showView)showView('lobby');document.body.classList.add('pf-locked');});
   /* restore session */
   api('me').then(function(j){window.__ngAuthKnown=true;window.__ngUser=(j.user&&j.user.role==='user')?j.user:null;if(j.user.role==='user')enter(j.user)}).catch(function(){window.__ngAuthKnown=true;window.__ngUser=null;});
   setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='←'});if(NG.user&&!document.hidden)window.refreshBalance(false)},2000);
@@ -230,7 +230,7 @@ if(ROLE==='admin'){
       var setPh=function(id,set,label){var e=$(id);if(e){e.value='';e.placeholder=set?(label+' set আছে — বদলাতে নতুনটা লিখুন'):(label+' set নেই');}};
       setPh('mjApiKey',ms.mailjet_api_key_set,'Mailjet API key');
       setPh('mjSecretKey',ms.mailjet_secret_key_set,'Mailjet secret key');
-      if($('mjFromEmail'))$('mjFromEmail').value=ms.mail_from_email||'jili.support@proton.me';
+      if($('mjFromEmail'))$('mjFromEmail').value=ms.mail_from_email||'newjili@mailfence.com';
       if($('mjFromName'))$('mjFromName').value=ms.mail_from_name||'Jili Support';
     });
   }
@@ -299,7 +299,7 @@ if(ROLE==='admin'){
     .catch(function(err){toast(errText(err))});
   },true);
   capture($('mjSave'),'click',function(){
-    var payload={mail_from_email:$('mjFromEmail')?$('mjFromEmail').value.trim():'jili.support@proton.me',
+    var payload={mail_from_email:$('mjFromEmail')?$('mjFromEmail').value.trim():'newjili@mailfence.com',
                  mail_from_name:$('mjFromName')?$('mjFromName').value.trim():'Jili Support'};
     if($('mjApiKey')&&$('mjApiKey').value.trim())payload.mailjet_api_key=$('mjApiKey').value.trim();
     if($('mjSecretKey')&&$('mjSecretKey').value.trim())payload.mailjet_secret_key=$('mjSecretKey').value.trim();
@@ -581,7 +581,7 @@ window.NGUpdate={verCmp:verCmp,decide:decide,cfgFor:cfgFor,appKey:function(){ret
 function bn(){return (document.documentElement.lang||"").indexOf("bn")===0}
 function pick(en,b){return bn()?(b||en||""):(en||b||"")}
 function el(id,css){var e=document.getElementById(id);if(!e){e=document.createElement("div");e.id=id;e.style.cssText=css;document.body.appendChild(e)}return e}
-function toast(m){if(window.PX&&PX.toast)PX.toast(m);else if(window.toast)window.toast(m);else console.log(m)}
+function toast(m){if(window.PX&&PX.toast)PX.toast(m);else if(window.NGAgent&&NGAgent.toast)NGAgent.toast(m);else if(window.toast)window.toast(m);else console.log(m)}
 function curVersion(){
   if(window.NG_APP_VERSION)return String(window.NG_APP_VERSION);
   try{if(window.NewJILIApp&&NewJILIApp.version)return String(NewJILIApp.version()||"")}catch(e){}
@@ -593,12 +593,10 @@ function applyFlags(f){
      fallback's display:none, covering real ads every remote sync). */
   document.body.classList.toggle("ng-ads-off",!f.ads);
   if(!f.ads)document.body.classList.remove("ng-ad-on");
-  var rules=[["deposit",/deposit|ডিপোজিট/i],["withdraw",/withdraw|উইথড্র|তোল/i],["registration",/register|sign ?up|রেজিস্টার|অ্যাকাউন্ট খুল/i]];
-  document.querySelectorAll("button,a,[role=button]").forEach(function(e){
-    var t=(e.id+" "+(e.textContent||"")).trim();
-    rules.forEach(function(r){ if(r[1].test(t)){ var on=f[r[0]];
-      if(r[0]==="registration")e.style.display=on?"":"none";
-      else{e.disabled=!on;e.style.opacity=on?"":"0.45";e.style.pointerEvents=on?"":"none";} }});});
+  var targets={deposit:["uDepBtn"],withdraw:["uWdBtn"],registration:["pfTabCreate"]};
+  Object.keys(targets).forEach(function(k){targets[k].forEach(function(id){var e=document.getElementById(id);if(!e)return;var on=f[k];
+    if(k==="registration")e.style.display=on?"":"none";
+    else{e.disabled=!on;e.style.opacity=on?"":"0.45";e.style.pointerEvents=on?"":"none";}})});
 }
 /* ---- Update prompt (optional = Later allowed; force = no dismiss) ---- */
 var upd={key:"",state:"none",phase:"idle",pct:-1,msg:"",dismissedFor:""};
@@ -729,10 +727,10 @@ function startDownload(d){
 function render(){
   if(!RC||!document.body)return;
   var banner=pick(RC.banner_en,RC.banner_bn),notice=pick(RC.notice_en,RC.notice_bn);
-  var b=el("rcBanner","position:sticky;top:0;z-index:9990;background:linear-gradient(90deg,#14532d,#b8860b);color:#fff;text-align:center;padding:8px 12px;font-weight:700;font-size:14px");
+  var b=el("rcBanner","position:sticky;top:0;z-index:65;background:linear-gradient(90deg,#14532d,#b8860b);color:#fff;text-align:center;padding:8px 12px;font-weight:700;font-size:14px");
   b.textContent=banner;b.style.display=banner?"block":"none";
   if(banner&&document.body.firstChild!==b)document.body.insertBefore(b,document.body.firstChild);
-  var n=el("rcNotice","position:sticky;top:0;z-index:9989;background:#0b1e3f;color:#fde68a;text-align:center;padding:7px 12px;font-size:13px;border-bottom:1px solid rgba(253,230,138,.35)");
+  var n=el("rcNotice","position:sticky;top:0;z-index:64;background:#0b1e3f;color:#fde68a;text-align:center;padding:7px 12px;font-size:13px;border-bottom:1px solid rgba(253,230,138,.35)");
   n.textContent=notice;n.style.display=notice?"block":"none";
   if(notice&&b.nextSibling!==n)document.body.insertBefore(n,banner?b.nextSibling:document.body.firstChild);
   var m=el("rcMaint","position:fixed;inset:0;z-index:9995;background:rgba(3,8,24,.96);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px");

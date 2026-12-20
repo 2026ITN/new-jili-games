@@ -598,7 +598,7 @@ body.px-in-game .action-btn,body.px-in-game .bet-opt,body.px-in-game .spot{min-h
 }
 
 /* menu popup fixed to body: always visible under ☰, never clipped */
-.px-menu-pop{position:fixed!important;z-index:9999!important;width:224px;max-width:calc(100vw - 16px)}
+.px-menu-pop{position:fixed!important;top:auto!important;z-index:150!important;width:224px;max-width:calc(100vw - 16px)}
 .px-menu-pop:not(.open){display:none!important}
 .px-menu-pop.open{display:block!important}
 .px-menu-row{min-height:52px!important;touch-action:manipulation}
@@ -1128,3 +1128,12 @@ footer{text-align:center;color:#7189b5!important;font-size:12.5px;padding:10px 8
   .px-quickbar button{flex:1 1 44%}
 }
 @media(prefers-reduced-motion:reduce){.info-item,.px-quickbar button{transition:none}}
+
+/* ===== Ad fix final (2026-12-21): exact 50px reserved, feat_ads off
+   removes box AND reserved padding, never overlaps nav/bet ===== */
+:root{--ng-ad-h:50px!important}
+#ngAdBox{height:50px!important;overflow:hidden!important}
+body.ng-ads-off #ngAdBox{display:none!important}
+body.ng-ads-off{padding-bottom:calc(var(--ng-nav-h) + 14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+body.ng-ads-off .view.active{padding-bottom:12px!important;scroll-padding-bottom:12px}
+@media(max-width:340px){#ngAdSlot{width:100vw!important}}

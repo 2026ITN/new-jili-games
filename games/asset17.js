@@ -375,7 +375,7 @@ function submitDeposit(){
   }
 }
 $("uDepBtn").addEventListener("click",submitDeposit);
-$("uDepTrx").addEventListener("keydown",function(e){if(e.key==="Enter")submitDeposit()});
+$("uDepTrx").addEventListener("keydown",function(e){if(e.key==="Enter")$("uDepBtn").click()});
 var wdCategory="MFS", wdMethod="MFS · bKash";
 var WD_PROVIDERS={
   MFS:["bKash","Nagad","Rocket","Upay"],
@@ -457,10 +457,10 @@ function submitWithdraw(){
   }
 }
 $("uWdBtn").addEventListener("click",submitWithdraw);
-$("uWdPass").addEventListener("keydown",function(e){if(e.key==="Enter")submitWithdraw()});
+$("uWdPass").addEventListener("keydown",function(e){if(e.key==="Enter")$("uWdBtn").click()});
 /* cancel a pending withdrawal — held amount returns to the balance */
 document.addEventListener("click",function(e){
-  var b=e.target.closest?e.target.closest("[data-wd-cancel]"):null; if(!b)return;
+  var b=e.target.closest?e.target.closest("[data-wd-cancel]"):null; if(!b)return; if(window.__ngUser){PX.toast(document.documentElement.lang==="bn"?"Withdraw cancel করতে support-এ যোগাযোগ করুন":"Contact support to cancel a withdrawal");return;}
   var u=me(); if(!u)return;
   var r=S.requests.filter(function(x){return String(x.id)===b.getAttribute("data-wd-cancel")})[0];
   if(!r||r.kind!=="withdraw"||r.status!=="pending"||r.from!==u.id)return;
@@ -540,8 +540,8 @@ function tryLogin(un,pw){
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash="#/"}
 }
 $("pfLoginBtn").addEventListener("click",function(){tryLogin($("pfUser").value,$("pfPass").value)});
-$("pfPass").addEventListener("keydown",function(e){if(e.key==="Enter")tryLogin($("pfUser").value,$("pfPass").value)});
-$("pfUser").addEventListener("keydown",function(e){if(e.key==="Enter")tryLogin($("pfUser").value,$("pfPass").value)});
+$("pfPass").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfLoginBtn").click()});
+$("pfUser").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfPass").focus()});
 /* ---------- create account (saved in localStorage with the platform state) ---------- */
 function setAuthMode(mode){
   var create=mode==="create";
@@ -577,7 +577,7 @@ function tryCreateAccount(){
   PX.toast("✅ অ্যাকাউন্ট তৈরি হয়েছে: "+account.username+" — ব্যালেন্স 0, QR দিয়ে ডিপোজিট করুন");
 }
 $("pfCreateBtn").addEventListener("click",tryCreateAccount);
-$("pfNewPass2").addEventListener("keydown",function(e){if(e.key==="Enter")tryCreateAccount()});
+$("pfNewPass2").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfCreateBtn").click()});
 $("pfNewPass").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfNewPass2").focus()});
 $("pfNewUser").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfNewPass").focus()});
 function switchAccount(){

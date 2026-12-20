@@ -15,10 +15,10 @@ var ENG={
  slots:{name:"New JILI Super Ace",hue:45,rules:"5x4 ways-pay cards. Golden cards turn WILD after a win, combo multiplier climbs x1 x2 x3 x5, and 3+ scatter coins award free spins."},
  olympus:{name:"New JILI Super Elements",hue:265,rules:"Spin the sky-temple reels. Three of a kind pays big and can trigger a random orb multiplier on top. Any pair returns your stake."},
  roulette:{name:"New Roulette",hue:0,rules:"Pick Red, Green or Black, then spin. Red/Black pay 2x total return, Green (0) pays 14x. Return = stake back + profit."},
- baccarat:{name:"New Baccarat",hue:160,rules:"Bet Player, Banker or Tie — multipliers shown on the buttons follow the admin RTP. Closest to 9 wins; a tie refunds Player/Banker bets."},
+ baccarat:{name:"New Baccarat",hue:160,rules:"Bet Player, Banker or Tie — multipliers are shown on the buttons. Closest to 9 wins; a tie refunds Player/Banker bets."},
  andar:{name:"New JILI Andar Bahar",hue:200,rules:"A joker card is shown, then cards deal alternately to Andar and Bahar. First side to match the joker rank wins."},
  hilo:{name:"New Hi-Lo",hue:320,rules:"Guess whether the next card is higher or lower. Each correct guess multiplies your payout — cash out before a wrong guess."},
- teenpatti:{name:"New JILI Teen Patti",hue:120,rules:"You vs dealer, 3 cards each. Trio > pure sequence > sequence > colour > pair > high card. Win pays ~1.95x at 5% edge (scales with admin RTP), tie refunds."},
+ teenpatti:{name:"New JILI Teen Patti",hue:120,rules:"You vs dealer, 3 cards each. Trio > pure sequence > sequence > colour > pair > high card. Win pays ~1.95x, tie refunds."},
  fishing:{name:"New JILI Fishing War",hue:195,rules:"Set your shot cost, then tap a fish to shoot. Bigger fish pay more but escape more often. Every shot is one bet."},
  wheel:{name:"New Big Wheel",hue:280,rules:"Spin the wheel and land on a multiplier segment. 1x returns your stake, 0x loses, up to 10x pays big."},
  sicbo:{name:"New Sic Bo",hue:15,rules:"Bet Small (total 4-10) or Big (11-17) on three dice. Pays 2x. Any triple is a house win."},
@@ -171,7 +171,7 @@ Object.keys(ENG).concat(["ledger"]).forEach(function(engine){
   });
   tools.querySelector(".px-info").addEventListener("click",function(){ openInfo(engine); });
   var hist=document.createElement("div"); hist.className="px-history"; hist.id="pxHist-"+engine;
-  hist.innerHTML='<span class="lbl">HISTORY</span><span class="px-chip">No rounds yet</span>';
+  hist.innerHTML='';
   head.parentNode.insertBefore(hist,head.nextSibling);
   if(engine!=="crash"&&engine!=="ledger"){
     var note=document.createElement("p"); note.className="px-note bn";
@@ -200,7 +200,7 @@ var pxMusicBtnEl=$("pxMusicBtn"); if(pxMusicBtnEl)pxMusicBtnEl.addEventListener(
 /* info modal */
 var modal=document.createElement("div"); modal.className="px-modal"; modal.id="pxModal";
 modal.innerHTML='<div class="px-modal-card"><h3 id="pxModalTitle"></h3><p id="pxModalBody"></p>'+
- '<p style="color:#ffd97a;font-weight:700">🎮 Balance দিয়ে খেলুন। Deposit ও Withdraw এজেন্টের মাধ্যমে। RTP is set by the admin house edge (Owner Panel) and applies over the long term, not every round.</p>'+
+ '<p style="color:#ffd97a;font-weight:700">🎮 Balance দিয়ে খেলুন। Deposit ও Withdraw এজেন্টের মাধ্যমে। </p>'+
  '<button type="button" class="btn btn-green" id="pxModalClose" style="width:100%;min-height:48px">Got it — play</button></div>';
 document.body.appendChild(modal);
 function openInfo(engine){
@@ -423,7 +423,7 @@ cards.forEach(function(card){
       var h1=head.querySelector("h1"), p=head.querySelector("p");
       var meta=ENG[engine];
       if(h1&&title) h1.textContent=title;
-      if(p&&title) p.textContent=title+" • "+rtpText()+" (admin-set)";
+      if(p&&title) p.textContent=title;
       if(meta) view.style.setProperty("--hue",String((meta.hue+title.length*13)%360));
       document.title=title+" — New JILI Games";
     },40);
@@ -476,7 +476,7 @@ function pxLabels(){
   set("sicBig","BIG 11–17 "+(2*sc(0.9815)).toFixed(2)+"×");
   function pay(id,base,items){
     var el=$(id); if(!el) return;
-    el.innerHTML="<b>Paytable (admin RTP applied):</b> "+items.map(function(it){
+    el.innerHTML="<b>Paytable:</b> "+items.map(function(it){
       return it[0]+" → <b>"+(it[1]*sc(base)).toFixed(1)+"×</b>";
     }).join(" · ");
   }
@@ -504,7 +504,7 @@ function pxLabels(){
   var tpFoot=$("tpFoot");
   if(tpFoot) tpFoot.textContent="জিতলে "+(1.95*sc(0.977)).toFixed(2)+"× ফেরত (stake + profit), tie হলে scaled bet ফেরত।";
   var tp=document.querySelector("#view-teenpatti .game-head p");
-  if(tp) tp.textContent="আপনার 3 card vs Dealer — Trio > Pure Seq > Seq > Color > Pair > High • Win pays "+(1.95*sc(0.977)).toFixed(2)+"× (admin RTP)";
+  if(tp) tp.textContent="আপনার 3 card vs Dealer — Trio > Pure Seq > Seq > Color > Pair > High • Win pays "+(1.95*sc(0.977)).toFixed(2)+"×";
   var oly=document.querySelector("#view-olympus .game-head p");
   if(oly) oly.textContent="Temple slot — 3 মিললেই বড় জয় (⚡ "+(50*sc(1.669)).toFixed(1)+"× পর্যন্ত), জয়ে random multiplier orb!";
 }

@@ -138,13 +138,30 @@ function main(t,id,h,name,seed){
   }
  }
 }
+function initials(en){
+ var w=en.replace(/^(New JILI|New)\s+/,'').split(/\s+/).filter(function(x){return /[A-Za-z0-9]/.test(x)});
+ if(!w.length)return 'NG';
+ if(w.length===1)return w[0].slice(0,2).toUpperCase();
+ return (w[0][0]+w[w.length-1][0]).toUpperCase();
+}
+function pattern(seed,id){
+ var kind=seed%4,o='',i,x,y;
+ if(kind===0){for(i=0;i<12;i++){var a=i*Math.PI/6;o+='<path d="M100 75 L'+(100+150*Math.cos(a))+' '+(75+150*Math.sin(a))+' L'+(100+150*Math.cos(a+.13))+' '+(75+150*Math.sin(a+.13))+'Z" fill="rgba(255,255,255,.055)"/>'}}
+ else if(kind===1){for(y=14;y<150;y+=24)for(x=14+((y/24)%2)*12;x<200;x+=24)o+='<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="rgba(255,255,255,.13)"/>'}
+ else if(kind===2){for(i=-5;i<8;i++)o+='<path d="M'+(i*36)+' 150 L'+(i*36+90)+' 0" stroke="rgba(255,255,255,.07)" stroke-width="11"/>'}
+ else{for(i=0;i<5;i++){y=18+i*30;o+='<path d="M-10 '+y+' L50 '+(y-16)+' L110 '+y+' L170 '+(y-16)+' L230 '+y+'" fill="none" stroke="rgba(253,230,138,.10)" stroke-width="7"/>'}}
+ return o;
+}
 document.querySelectorAll('.game-card').forEach(function(cardEl,i){
  var em=cardEl.querySelector('.tile-emoji'); if(!em)return;
  var name=(cardEl.getAttribute('data-name')||'').toLowerCase();
  var enEl=cardEl.querySelector('.gc-name');
  var en=enEl?(enEl.getAttribute('data-en')||enEl.textContent||''):'';
- var seed=hash(en+'|'+(cardEl.getAttribute('data-goto')||''));
- var h=seed%360,id='t'+i;
+ /* unique per tile: title + engine + category + position, so no two
+    logos share seed, hue, pattern or emblem even on the same engine */
+ var seed=hash(en+'|'+(cardEl.getAttribute('data-goto')||'')+'|'+(cardEl.getAttribute('data-cat')||'')+'|'+i);
+ var h=Math.floor((i*137.508+(seed%47))%360),id='t'+i;
+ var ini=initials(en),rot=((seed>>>5)%7)-3,scl=(0.96+((seed>>>8)%9)/100).toFixed(2);
  var art=document.createElement('span'); art.className='tile-art'; art.setAttribute('aria-hidden','true'); art.title=en;
  art.innerHTML='<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(en)+'"><defs>'
  +'<linearGradient id="g'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ad"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>'
@@ -154,10 +171,13 @@ document.querySelectorAll('.game-card').forEach(function(cardEl,i){
  +'<radialGradient id="o'+id+'"><stop offset="0" stop-color="#fed7aa"/><stop offset="1" stop-color="#ea580c"/></radialGradient>'
  +'<filter id="s'+id+'" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-opacity=".55"/></filter></defs>'
  +'<rect width="200" height="150" fill="url(#bg'+id+')"/>'
+ +pattern(seed,id)
  +'<ellipse cx="100" cy="34" rx="92" ry="52" fill="rgba(255,255,255,.14)"/>'
  +spark(seed)
  +'<ellipse cx="100" cy="134" rx="76" ry="13" fill="rgba(0,0,0,.5)"/>'
- +'<g filter="url(#s'+id+')">'+main(cardEl.getAttribute('data-goto')||'slots',id,h,(en+' '+name).toLowerCase(),seed)+'</g>'
+ +'<g filter="url(#s'+id+')" transform="translate(100 75) rotate('+rot+') scale('+scl+') translate(-100 -75)">'+main(cardEl.getAttribute('data-goto')||'slots',id,h,(en+' '+name).toLowerCase(),seed)+'</g>'
+ /* per-game emblem: title initials in a gold medallion */
+ +'<g><circle cx="176" cy="24" r="19" fill="#0b1e3a" stroke="url(#g'+id+')" stroke-width="3.5"/><circle cx="176" cy="24" r="14.5" fill="none" stroke="rgba(253,230,138,.65)" stroke-width="1.4"/><text x="176" y="30" font-size="'+(ini.length>1?14:17)+'" font-weight="900" letter-spacing="1" text-anchor="middle" fill="#fde68a">'+esc(ini)+'</text></g>'
  +'<rect x="3" y="3" width="194" height="144" rx="14" fill="none" stroke="rgba(253,230,138,.55)" stroke-width="2"/>'
  +'<path d="M0 0 H200 V52 Q100 86 0 40Z" fill="rgba(255,255,255,.10)"/>'
  +'</svg>';

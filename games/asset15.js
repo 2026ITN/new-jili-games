@@ -184,3 +184,17 @@ document.querySelectorAll('.game-card').forEach(function(cardEl,i){
  em.replaceWith(art);
 });
 })();
+
+/* Small horizontal ad box — game screen only, reserved space, no tap overlap.
+   Adsterra: paste 320x50 banner code inside #ngAdSlot (replace placeholder). */
+(function(){try{
+ if(document.getElementById('ngAdBox'))return;
+ var box=document.createElement('div');box.id='ngAdBox';box.setAttribute('aria-label','Advertisement');
+ box.innerHTML='<div id="ngAdSlot"><!-- Adsterra 320x50 code here -->Advertisement</div>';
+ document.body.appendChild(box);
+ var games=['slots','crash','jetx','olympus','baccarat','roulette','fishing','teenpatti','andar','sicbo','dice','mines','hilo','wheel','plinko','scratch'];
+ function sync(){var a=document.querySelector('.view.active');var id=a?a.id.replace('view-',''):'';
+  document.body.classList.toggle('ng-ad-on',games.indexOf(id)>=0);}
+ sync();setInterval(sync,600);
+ new MutationObserver(sync).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
+}catch(e){}})();

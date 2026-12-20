@@ -467,7 +467,8 @@ function settleBet(amt,payout,isMine){
 }
 function takeBet(inputEl){
   var amt=parseFloat(inputEl.value);
-  if(isNaN(amt)||amt<=0){ toast("Enter a valid bet amount"); return 0; }
+  if(isNaN(amt)||amt<10){ toast("Minimum bet ৳10"); return 0; }
+  if(amt>20000){ toast("Maximum bet ৳20,000"); return 0; }
   if(amt>balance){ toast("ব্যালেন্স যথেষ্ট নয় — ওয়ালেট থেকে এজেন্টের কাছে ডিপোজিট রিকোয়েস্ট পাঠান"); return 0; }
   if(window.__rpBlock&&window.__rpBlock()) return 0;
   var cfg=window.__gameConfig&&window.__gameConfig[gameCode()];

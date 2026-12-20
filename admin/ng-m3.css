@@ -297,3 +297,5 @@ button,.btn{min-height:40px}
   .lang-slot .lang-toggle button{padding:6px 9px!important;font-size:12px}
   header.top #logoutBtn{padding:8px 11px}
 }
+
+/* ng-audit-fix */ input[type=checkbox]{width:auto!important;min-height:0!important;padding:0!important} textarea{width:100%} .overlay{z-index:80!important} .lang-toggle{z-index:90!important}

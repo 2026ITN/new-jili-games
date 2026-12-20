@@ -91,7 +91,7 @@ if(ROLE==='user'){
     (NG.user&&NG.user.parent_id?sendWd(null):api('agents_list').then(function(j){return sendWd(j.agents.length?j.agents[0].id:null)})).then(function(){
       return api('me');
     }).then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
-    .then(function(){window.PF.save();window.PF.renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');$('uWdAmt').value='';$('uWdPass').value='';})
+    .then(function(){window.PF.save();window.PF.renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');ok.style.display='block';alert('✅ Withdraw PENDING');$('uWdAmt').value='';$('uWdPass').value='';})
     .catch(function(e){$('uWdErr').textContent='✖ '+errText(e)});
   });
   var origRefresh=window.refreshBalance;
@@ -108,7 +108,7 @@ if(ROLE==='user'){
     window.S.session=null;save();if(window.showLoginPage)showLoginPage();});
   /* restore session */
   api('me').then(function(j){if(j.user.role==='user')enter(j.user)}).catch(function(){});
-  setInterval(function(){if(NG.user)window.refreshBalance(false)},5000);
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});if(NG.user)window.refreshBalance(false)},5000);
 }
 
 /* ---------------- ADMIN ---------------- */
@@ -262,7 +262,7 @@ if(ROLE==='agent'){
   api('me').then(function(j){if(j.user.role==='agent'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
 }
 })();
-setInterval(function(){if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
+setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
 document.addEventListener('click',function(e){if(e.target.closest('.game-card'))setTimeout(function(){window.scrollTo(0,0)},100)},true);
 
 
@@ -301,10 +301,10 @@ window.__ngForceBalance=function(serverBal){
   var chip=document.createElement('div');
   chip.style.cssText='position:fixed;right:8px;top:10px;z-index:10001;padding:3px 9px;line-height:20px;border-radius:20px;background:rgba(10,14,30,.92);color:#ffd54f;border:1px solid #ffd54f;font-weight:800;font-size:13px;display:none';
   document.body.appendChild(chip);
-  setInterval(function(){
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});
     var act=document.querySelector('.view.active');
     var inGame=act&&act.id!=='view-lobby';
-    if(inGame&&window.PX){chip.style.display='block';chip.textContent='💰 ৳'+PX.getBalance().toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+    if(inGame&&window.PX){chip.style.display='block';chip.textContent='🪙 ৳'+PX.getBalance().toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
     else chip.style.display='none';
   },400);
 })();
@@ -312,7 +312,7 @@ window.__ngForceBalance=function(serverBal){
 /* Game isolation: exactly one view visible; in a game, lobby extras hidden. */
 ;(function(){
   if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
-  setInterval(function(){
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});
     var act=[].slice.call(document.querySelectorAll('.view.active'));
     if(act.length>1){var keep=act.filter(function(v){return v.id!=='view-lobby'})[0]||act[0];
       act.forEach(function(v){if(v!==keep)v.classList.remove('active')});act=[keep];}
@@ -342,6 +342,6 @@ window.__ngForceBalance=function(serverBal){
   b.style.cssText='position:fixed;left:8px;top:10px;z-index:10001;padding:3px 9px;font-size:13px;line-height:20px;border-radius:20px;background:rgba(10,14,30,.92);color:#ffd54f;border:1px solid #ffd54f;font-weight:800;display:none';
   b.onclick=function(){if(window.showView)window.showView('lobby');window.scrollTo(0,0)};
   document.body.appendChild(b);
-  setInterval(function(){var act=document.querySelector('.view.active');
+  setInterval(function(){document.querySelectorAll('.back-btn').forEach(function(b){b.textContent='← Back'});var act=document.querySelector('.view.active');
     b.style.display=(act&&act.id!=='view-lobby')?'block':'none';},300);
 })();

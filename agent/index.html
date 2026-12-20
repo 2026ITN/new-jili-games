@@ -257,7 +257,7 @@ body{background:radial-gradient(900px 500px at 90% -10%,rgba(11,79,214,.35),tran
 .input:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgba(0,230,118,.22)}
 html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
 </style>
-<link rel="stylesheet" href="ng-m3.css?v=20261221as">
+<link rel="stylesheet" href="ng-m3.css?v=20261221at">
 </head>
 <body>
 
@@ -353,8 +353,20 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
             <div class="row"><span class="k">Pending requests</span><span class="v" id="heroPending">0</span></div>
             <div class="row"><span class="k">Pending withdraws</span><span class="v" id="heroWithdraw">0</span></div>
             <div class="row"><span class="k">Commission rate</span><span class="v" id="heroRate">Deposit 5% · Withdraw 5%</span></div>
-            <div class="row"><span class="k">My promo code</span><span class="v" id="myPromoCode">—</span></div>
             <div class="row"><span class="k">Payment method</span><span class="v">Bangla QR</span></div>
+          </div>
+        </div>
+
+        <div class="promo-card" id="promoCard">
+          <div class="promo-main">
+            <div class="promo-label">My Promo Code</div>
+            <div class="promo-code" id="myPromoCode">—</div>
+            <p class="promo-note">Give this code when a user opens an account. The user ID syncs under you automatically, and you earn 5% commission from admin profit on their gameplay.</p>
+            <div class="promo-sync"><span>Synced users under you:</span> <b id="promoSyncedCount">0</b><button class="link-btn" type="button" data-goto="team">View Team</button></div>
+          </div>
+          <div class="promo-actions">
+            <button class="btn btn-gold" id="promoCopyBtn" type="button">Copy Code</button>
+            <button class="btn btn-ghost" id="promoShareBtn" type="button">Share</button>
           </div>
         </div>
 
@@ -1107,5 +1119,26 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
   renderAll();
 })();
 </script>
-<script>window.NG_ROLE="agent";</script><script src="ng-i18n.js?v=20261221as"></script><script src="ng-connect.js?v=20261221as"></script></body>
+<script>
+(function(){
+  function code(){var e=document.getElementById('myPromoCode');var c=e?e.textContent.trim():'';return (c&&c!=='—')?c:'';}
+  function toast(m){if(window.NGAgent&&NGAgent.toast)NGAgent.toast(m);}
+  function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+    return new Promise(function(res,rej){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();try{document.execCommand('copy');res();}catch(e){rej(e);}ta.remove();});}
+  function doCopy(){var c=code();if(!c){toast('Promo code is loading, try again in a moment.');return;}
+    copyText(c).then(function(){toast('Promo code copied: '+c);}).catch(function(){toast(c);});}
+  var cb=document.getElementById('promoCopyBtn');if(cb)cb.addEventListener('click',doCopy);
+  var sb=document.getElementById('promoShareBtn');
+  if(sb)sb.addEventListener('click',function(){var c=code();if(!c){toast('Promo code is loading, try again in a moment.');return;}
+    var bn=document.documentElement.lang==='bn';
+    var text=bn?('আমার প্রোমো কোড দিয়ে New JILI Games অ্যাকাউন্ট খুলুন: '+c):('Open your New JILI Games account with my promo code: '+c);
+    if(navigator.share){navigator.share({title:'New JILI Games',text:text}).catch(function(){});}
+    else{copyText(text).then(function(){toast('Promo code copied: '+c);}).catch(function(){toast(c);});}});
+  var src=document.getElementById('statUsers'),dst=document.getElementById('promoSyncedCount');
+  function sync(){if(src&&dst)dst.textContent=src.textContent;}
+  if(src&&dst){sync();new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true});}
+})();
+</script>
+<script>window.NG_ROLE="agent";</script><script src="ng-i18n.js?v=20261221at"></script><script src="ng-connect.js?v=20261221at"></script></body>
 </html>

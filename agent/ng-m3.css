@@ -264,3 +264,22 @@ label.field span{font-size:12.5px!important;margin-bottom:6px!important}
   .hero-actions .btn{flex:1 1 42%}
   .hero-actions .btn:first-child{flex:1 1 100%}
 }
+
+/* ===== My Promo Code card (dashboard) ===== */
+.promo-card{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  margin:18px 0 0;padding:20px 22px;border-radius:24px;color:#eef3ff;
+  background:linear-gradient(135deg,rgba(245,184,61,.20),rgba(0,230,118,.10) 55%,rgba(56,189,248,.14)),rgba(10,18,36,.72);
+  border:1px solid rgba(245,184,61,.55);backdrop-filter:blur(16px) saturate(1.35);
+  box-shadow:0 16px 38px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(245,184,61,.12)}
+.promo-main{min-width:min(420px,100%);flex:1 1 340px}
+.promo-label{font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#ffd97a}
+.promo-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(28px,6vw,42px);
+  font-weight:800;letter-spacing:1.5px;line-height:1.15;margin:6px 0 8px;color:#fff;word-break:break-all;
+  text-shadow:0 2px 18px rgba(245,184,61,.45)}
+.promo-note{font-size:14px;line-height:1.55;color:#c9d8f2;max-width:560px}
+.promo-sync{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:700;color:#c9d8f2}
+.promo-sync b{color:#7dffb8;font-size:17px}
+.promo-actions{display:flex;flex-direction:column;gap:10px;flex:0 1 190px}
+.promo-actions .btn{min-height:52px;width:100%;font-size:15.5px}
+@media(max-width:640px){.promo-card{padding:18px 16px}.promo-actions{flex:1 1 100%;flex-direction:row}
+  .promo-actions .btn{flex:1}}

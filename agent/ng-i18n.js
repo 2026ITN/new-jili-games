@@ -444,7 +444,7 @@ PAIRS=PAIRS.concat([
 ["Transactions","লেনদেন"],["Search ledger...","লেজার খুঁজুন..."],["Export CSV","সিএসভি রপ্তানি"],
 ["Ledger CSV downloaded.","লেজার সিএসভি ডাউনলোড হয়েছে।"],["No transactions found.","কোনো লেনদেন পাওয়া যায়নি।"],
 ["Every balance movement in your agent account.","আপনার এজেন্ট অ্যাকাউন্টের প্রতিটি ব্যালেন্স নড়াচড়া।"],
-["My Team","আমার দল"],["My promo code","আমার প্রোমো কোড"],["Sub-agent","উপ-এজেন্ট"],
+["My Team","আমার দল"],["My promo code","আমার প্রোমো কোড"],["Copy Code","কোড কপি করুন"],["Share","শেয়ার করুন"],["Give this code when a user opens an account. The user ID syncs under you automatically, and you earn 5% commission from admin profit on their gameplay.","ব্যবহারকারী অ্যাকাউন্ট খোলার সময় এই কোডটি দিন। ব্যবহারকারীর আইডি নিজে থেকেই আপনার অধীনে যুক্ত হবে, আর তার খেলা থেকে প্রশাসকের লাভের ৫% কমিশন আপনি পাবেন।"],["Synced users under you:","আপনার অধীনে যুক্ত ব্যবহারকারী:"],["View Team","দল দেখুন"],["Promo code copied:","প্রোমো কোড কপি হয়েছে:"],["Promo code is loading, try again in a moment.","প্রোমো কোড আসছে, একটু পরে আবার চেষ্টা করুন।"],["Sub-agent","উপ-এজেন্ট"],
 ["Create Agent (Master only)","এজেন্ট তৈরি করুন (শুধু মাস্টার)"],["Create Agent (5% / 5%)","এজেন্ট তৈরি করুন (৫% / ৫%)"],
 ["Agent username","এজেন্ট ব্যবহারকারীর নাম"],["New agent stays under you and gets their own unique promo code.","নতুন এজেন্ট আপনার অধীনে থাকবে এবং নিজের অনন্য প্রোমো কোড পাবে।"],
 ["Deposit to My Agent","আমার এজেন্টকে ডিপোজিট করুন"],["Deposit to User","ব্যবহারকারীকে ডিপোজিট করুন"],

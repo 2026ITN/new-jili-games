@@ -487,6 +487,7 @@ function takeBet(inputEl){
     var isBuyCost=!!(inputEl.dataset&&String(inputEl.dataset.buyCost)==="1");
     if((isFinite(cfgMin)&&amt<cfgMin)||(!isBuyCost&&isFinite(cfgMax)&&amt>cfgMax)){ toast("Bet must be between ৳"+cfg.min+" and ৳"+cfg.max+" for this game (admin config)"); return 0; }
   }
+  if(window.__ngBetStart)window.__ngBetStart(amt,gameCode());
   balance-=amt; $("balanceEl").textContent=fmt(balance);
   stats.wagered+=amt; myStats.wagered+=amt;
   trackGameWager(gameCode(),amt);
@@ -854,7 +855,7 @@ panels.forEach(function(p){
       var amt=p.bet.amount; balance+=amt; $("balanceEl").textContent=fmt(balance);
       stats.wagered-=amt; myStats.wagered-=amt;
       for(var i=openDebits.length-1;i>=0;i--){if(openDebits[i].uuid===p.bet.debitUuid)openDebits.splice(i,1);}
-      recordWallet("CREDIT",amt,"crash",null,"Crash bet cancelled before takeoff — refund");
+      recordWallet("CREDIT",amt,"crash",null,"Crash bet cancelled before takeoff — refund"); if(window.__ngCancelBet)window.__ngCancelBet(amt,"crash");
       logTx("↩ Crash bet cancelled before takeoff — refund "+fmt(amt),amt);
       p.bet=null; toast("Bet cancelled — "+fmt(amt)+" refunded"); updatePanelBtns(); updateStatsUI();
     }

@@ -435,9 +435,8 @@ document.addEventListener('click',function(e){if(e.target.closest('.game-card'))
 /* Server balance is the truth: force local display to match it. */
 window.__ngForceBalance=function(serverBal){
   if(window.PX&&isFinite(serverBal)){
-    var openDebit=window.__ngOpenDebitTotal?window.__ngOpenDebitTotal():0;
-    if(!isFinite(openDebit)||openDebit<0)openDebit=0;
-    var effective=Math.max(0,Math.round((serverBal-openDebit)*100)/100);
+    /* Stake already debited server-side at bet_start: no local subtraction. */
+    var effective=Math.max(0,Math.round(serverBal*100)/100);
     var delta=Math.round((effective-window.PX.getBalance())*100)/100;
     if(delta!==0)window.PX.rawAdjust(delta);
   }
@@ -446,22 +445,44 @@ window.__ngForceBalance=function(serverBal){
     if(a){a.balance=serverBal;window.PF.save();}
   }
 };
-/* Server balance settle: every finished bet -> game_result (stake out, payout in).
-   Queued sequentially so rapid spins cannot race the server balance. */
+/* Server-authoritative funds: stake debited by bet_start before play,
+   payout credited once by bet_settle. Local balance is display only. */
 ;(function(){
-  var q=Promise.resolve();
+  var q=Promise.resolve(),pending=[]; // {game,stake,promise}
+  function applyUser(j){if(j&&j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}}
+  function ref(){return 'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);}
+  function saveRetry(item){try{var a=JSON.parse(localStorage.getItem('ng_settle_retry')||'[]');a.push(item);localStorage.setItem('ng_settle_retry',JSON.stringify(a.slice(-50)));}catch(e){}}
+  function settleNow(betId,payout){
+    return window.jiliApi('bet_settle',{bet_id:betId,payout:payout}).then(applyUser)
+    .catch(function(e){
+      if(/bet_expired|bet_not_found|payout_over_cap|bad_payout/.test(e.message))return window.jiliApi('me').then(applyUser).catch(function(){});
+      saveRetry({bet_id:betId,payout:payout});throw e;});}
+  window.__ngBetStart=function(stake,game){
+    if(!(window.NG&&NG.user&&NG.role==='user'))return null;
+    var entry={game:game||'',stake:stake,promise:null};
+    entry.promise=window.jiliApi('bet_start',{stake:stake,game:game||'',client_ref:ref()})
+      .then(function(j){applyUser(j);return j.bet_id;});
+    pending.push(entry);return entry.promise;};
   window.__ngSettle=function(stake,payout,game){
     if(!(window.NG&&NG.user&&NG.role==='user'))return;
+    var idx=-1;
+    for(var i=0;i<pending.length;i++){if(pending[i].game===(game||'')&&Math.abs(pending[i].stake-stake)<0.001){idx=i;break;}}
+    if(idx<0)for(var j=0;j<pending.length;j++){if(Math.abs(pending[j].stake-stake)<0.001){idx=j;break;}}
+    var entry=idx>=0?pending.splice(idx,1)[0]:null;
     q=q.then(function(){
-      return window.jiliApi('game_result',{stake:stake,payout:payout,game:game||''}).then(function(j){
-        if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
-      }).catch(function(){
-        return window.jiliApi('me').then(function(j){
-          if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngForceBalance(parseFloat(j.user.balance));}
-        }).catch(function(){});
-      });
-    });
-  };
+      if(entry)return entry.promise.then(function(betId){return settleNow(betId,payout);})
+        .catch(function(){return window.jiliApi('me').then(applyUser).catch(function(){});});
+      /* Legacy fallback (settle without takeBet, e.g. free-spin chain):
+         capped + idempotent on server, Admin can disable legacy_game_result. */
+      return window.jiliApi('game_result',{stake:stake,payout:payout,game:game||'',client_ref:ref()}).then(applyUser)
+        .catch(function(){return window.jiliApi('me').then(applyUser).catch(function(){});});
+    });};
+  window.__ngCancelBet=function(stake,game){window.__ngSettle(stake,stake,game);};
+  function retrySaved(){
+    var a=[];try{a=JSON.parse(localStorage.getItem('ng_settle_retry')||'[]');localStorage.removeItem('ng_settle_retry');}catch(e){}
+    a.forEach(function(it){q=q.then(function(){return settleNow(it.bet_id,it.payout).catch(function(){});});});}
+  window.addEventListener('online',retrySaved);
+  setTimeout(function(){if(window.NG&&NG.user)retrySaved();},3000);
 })();
 
 /* Always-visible balance chip inside a game (header balance hides on mobile). */

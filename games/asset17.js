@@ -102,9 +102,9 @@ uView.innerHTML=
   '<img src="qr.jpg" alt="Bangla QR code — scan to pay">'+
   '<p class="bn banglaqr-note"><b>এটা Bangla QR</b> — সব Bank ও MFS app থেকে scan করে payment করা যাবে।</p></div>'+
   '<div class="pf-form pay-next-box"><h3 class="bn">পেমেন্টের পর এই তথ্যগুলো দিন</h3>'+
-   '<div><label for="uDepAmt">AMOUNT — অ্যামাউন্ট (৳)</label><input type="number" id="uDepAmt" min="1" step="1" inputmode="decimal" placeholder="e.g. 500"></div>'+
-   '<div><label for="uDepTrx">TRANSACTION ID — ট্রানজেকশন আইডি</label><input type="text" id="uDepTrx" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Transaction ID লিখুন"></div>'+
-   '<div><label for="uDepSender">SENDER NUMBER — যে নম্বর থেকে পাঠিয়েছেন</label><input type="tel" id="uDepSender" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01XXXXXXXXX"></div>'+
+   '<div><label for="uDepAmt">AMOUNT (৳)</label><input type="number" id="uDepAmt" min="1" step="1" inputmode="decimal" placeholder="e.g. 500"></div>'+
+   '<div><label for="uDepTrx">TRANSACTION ID</label><input type="text" id="uDepTrx" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Transaction ID লিখুন"></div>'+
+   '<div><label for="uDepSender">SENDER NUMBER — the number you sent from</label><input type="tel" id="uDepSender" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01XXXXXXXXX"></div>'+
    '<p class="hint bn">TallyPay থেকে payment confirmation SMS পেলেই auto verify হবে। SMS match না হলে রিকোয়েস্ট PENDING থাকবে এবং manual verify করা হবে।</p>'+
    '<div class="pf-verify-box bn" id="uVerifyBox" role="status"></div>'+
    '<button class="btn btn-green action-btn" id="uDepBtn" style="margin-top:2px">Submit for Verification</button></div></section>'+
@@ -119,7 +119,7 @@ wView.innerHTML=
  '<div class="pf-stats">'+statBox("Balance","wBal")+statBox("PENDING (HOLD)","wPend")+statBox("আমার এজেন্ট","wAgent")+'</div>'+
  '<section class="pf-card" id="uWithdrawCard"><h2 class="bn">Withdraw Request</h2><p class="hint bn">Method বেছে সঠিক account তথ্য দিন, তারপর account password দিয়ে confirm করুন। রিকোয়েস্ট পাঠালেই amount hold হয়ে যাবে — approve হলে ওই account-এ টাকা পাঠানো হবে, reject হলে ব্যালেন্সে ফেরত আসবে।</p>'+
   '<div class="pf-form">'+
-  '<div><label>WITHDRAW OPTION — কোন মাধ্যমে নেবেন</label><div class="wd-methods wd-cats" id="uWdCats" role="group" aria-label="Withdrawal category">'+
+  '<div><label>WITHDRAW OPTION — choose how you receive it</label><div class="wd-methods wd-cats" id="uWdCats" role="group" aria-label="Withdrawal category">'+
    '<button type="button" class="wd-method on" data-wd-cat="MFS">📱 MFS</button>'+
    '<button type="button" class="wd-method" data-wd-cat="PSP">💳 PSP</button>'+
    '<button type="button" class="wd-method" data-wd-cat="Crypto">₮ Crypto (USDT)</button>'+
@@ -127,8 +127,8 @@ wView.innerHTML=
   '</div></div>'+
   '<div id="uWdProviderBox"><label for="uWdProvider">PROVIDER / NETWORK</label><select id="uWdProvider" class="pf-input" style="width:100%"></select></div>'+
   '<div id="uWdCommonFields">'+
-   '<div><label for="uWdName">ACCOUNT NAME — অ্যাকাউন্টের নাম</label><input type="text" id="uWdName" autocomplete="name" maxlength="80" placeholder="Account holder name"></div>'+
-   '<div style="margin-top:10px"><label for="uWdAccount" id="uWdAccountLabel">NUMBER — আপনার নম্বর</label><input type="text" id="uWdAccount" autocomplete="off" maxlength="100" placeholder="01XXXXXXXXX"></div>'+
+   '<div><label for="uWdName">ACCOUNT NAME</label><input type="text" id="uWdName" autocomplete="name" maxlength="80" placeholder="Account holder name"></div>'+
+   '<div style="margin-top:10px"><label for="uWdAccount" id="uWdAccountLabel">NUMBER — your number</label><input type="text" id="uWdAccount" autocomplete="off" maxlength="100" placeholder="01XXXXXXXXX"></div>'+
   '</div>'+
   '<div id="uWdBankFields" hidden>'+
    '<div><label for="uWdHolder">ACCOUNT HOLDER NAME</label><input type="text" id="uWdHolder" autocomplete="name" maxlength="80" placeholder="Holder name"></div>'+
@@ -137,9 +137,9 @@ wView.innerHTML=
    '<div style="margin-top:10px"><label for="uWdBranch">BRANCH</label><input type="text" id="uWdBranch" maxlength="80" placeholder="Branch name"></div>'+
    '<div style="margin-top:10px"><label for="uWdRouting">ROUTING NUMBER</label><input type="text" id="uWdRouting" inputmode="numeric" maxlength="9" placeholder="9-digit routing number"></div>'+
   '</div>'+
-  '<div><label for="uWdAgentSearch">AGENT — এজেন্ট খুঁজুন / বেছে নিন</label><input type="text" id="uWdAgentSearch" placeholder="Search agent..." autocomplete="off"><select id="uWdAgent" class="pf-input" style="width:100%;margin-top:6px"><option value="">Loading agents...</option></select></div>'+
-  '<div><label for="uWdAmt">AMOUNT — অ্যামাউন্ট (৳)</label><input type="number" id="uWdAmt" min="1" step="1" placeholder="e.g. 200"><div class="wd-avail bn" id="uWdAvail" style="margin-top:6px"></div></div>'+
-  '<div><label for="uWdPass">ACCOUNT PASSWORD — confirm করতে password দিন</label><input type="password" class="pf-input" id="uWdPass" aria-label="Account password" autocomplete="current-password" placeholder="••••••••"></div>'+
+  '<div><label for="uWdAgentSearch">AGENT — search / choose an agent</label><input type="text" id="uWdAgentSearch" placeholder="Search agent..." autocomplete="off"><select id="uWdAgent" class="pf-input" style="width:100%;margin-top:6px"><option value="">Loading agents...</option></select></div>'+
+  '<div><label for="uWdAmt">AMOUNT (৳)</label><input type="number" id="uWdAmt" min="1" step="1" placeholder="e.g. 200"><div class="wd-avail bn" id="uWdAvail" style="margin-top:6px"></div></div>'+
+  '<div><label for="uWdPass">ACCOUNT PASSWORD — enter it to confirm</label><input type="password" class="pf-input" id="uWdPass" aria-label="Account password" autocomplete="current-password" placeholder="••••••••"></div>'+
   '<div class="wd-err bn" id="uWdErr" role="alert"></div>'+
   '<div class="pf-verify-box bn" id="uWdOk" role="status"></div>'+
   '<button class="btn btn-amber action-btn" id="uWdBtn" style="margin-top:2px">⬆️ Confirm Withdraw</button></div></section>'+
@@ -169,6 +169,15 @@ pView.innerHTML=
    '<button class="btn btn-ghost" id="profLedger" style="min-height:50px">📋 Wallet Ledger</button>'+
    '<button class="btn btn-red" id="profLogout" style="min-height:50px">🚪 Logout</button>'+
    '<button class="btn btn-green" id="profLogin" style="min-height:50px;display:none">🎮 Login</button>'+
+  '</div>'+
+  '<div style="margin-top:14px;text-align:left">'+
+   '<label>EMAIL (OTP / PASSWORD RESET)</label><div class="bn" id="profEmailTxt" style="margin:4px 0 8px">Email যোগ করা নেই</div>'+
+   '<input type="email" class="pf-input" id="pfSetEmail" autocomplete="email" placeholder="your@email.com">'+
+   '<button class="btn btn-amber action-btn bn" id="pfSetEmailBtn" type="button" style="margin-top:6px">📧 Email-এ OTP পাঠান</button>'+
+   '<div id="pfSetEmailOtpWrap" hidden><label>OTP CODE</label><input type="text" class="pf-input" id="pfSetEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">'+
+   '<button class="btn btn-green action-btn bn" id="pfSetEmailVerifyBtn" type="button" style="margin-top:6px">✅ Email Verify করুন</button></div>'+
+   '<div class="pf-err" id="pfSetEmailErr"></div>'+
+   '<p class="pf-auth-hint bn">Support / Contact: <a href="mailto:newjili@mailfence.com" style="color:#ffd54f">newjili@mailfence.com</a></p>'+
   '</div></section>';
 wrap.insertBefore(pView,wrap.firstChild);
 
@@ -186,6 +195,7 @@ login.innerHTML=
  '<div class="pf-login-in" style="max-width:440px">'+
  '<div style="text-align:center;margin:18px 0 10px"><h1 class="cond" style="margin:0"><span class="ly">New JILI</span> Games</h1></div>'+
  '<div style="text-align:center;margin:0 0 14px"><span class="lang-toggle" role="group" aria-label="Language"><button type="button" class="lang-en-btn on">EN</button><button type="button" class="lang-bn-btn">বাংলা</button></span></div>'+
+ '<div class="pf-hero" aria-hidden="true"></div>'+
  '<div class="pf-login-card">'+
  '<div class="pf-role-head"><span class="ic" id="pfRoleIcon">🎮</span><div><h2 class="bn" id="pfRoleTitle">ইউজার লগইন</h2><p class="bn" id="pfRoleDesc">লগইন করে গেম খেলুন — ওয়ালেট, ডিপোজিট ও উত্তোলন এখানেই।</p></div></div>'+
  '<div class="pf-auth-tabs" role="tablist" aria-label="Login or create account"><button type="button" id="pfTabLogin" class="on bn" aria-selected="true">🎮 লগইন</button><button type="button" id="pfTabCreate" class="bn" aria-selected="false">✨ Create Account</button></div>'+
@@ -194,17 +204,35 @@ login.innerHTML=
  '<label>PASSWORD</label><input type="password" class="pf-input" id="pfPass" aria-label="Password" autocomplete="current-password" placeholder="••••••••">'+
  '<div class="pf-err" id="pfErr"></div>'+
  '<button class="btn btn-amber action-btn bn" id="pfLoginBtn" style="margin-top:4px">🎮 লগইন করুন</button>'+
+ '<p class="pf-auth-hint bn"><a href="#" id="pfForgotLink" style="color:#ffd54f">Forgot password?</a></p>'+
  '<p class="pf-auth-hint bn">অ্যাকাউন্ট নেই? উপরে <b style="color:#7dffb8">Create Account</b> চাপ দিয়ে নতুন অ্যাকাউন্ট তৈরি করুন।</p>'+
+ '</div>'+
+ '<div id="pfForgotForm" hidden>'+
+ '<label>USERNAME OR EMAIL</label><input type="text" class="pf-input" id="pfForgotId" autocomplete="username" placeholder="username বা verified email">'+
+ '<div class="pf-err" id="pfForgotErr"></div>'+
+ '<button class="btn btn-amber action-btn bn" id="pfForgotSendBtn" type="button" style="margin-top:4px">📧 Reset Code পাঠান</button>'+
+ '<div id="pfForgotOtpWrap" hidden>'+
+ '<label>OTP CODE</label><input type="text" class="pf-input" id="pfForgotCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">'+
+ '<label>NEW PASSWORD</label><input type="password" class="pf-input" id="pfForgotPass" autocomplete="new-password" placeholder="••••••••">'+
+ '<label>CONFIRM NEW PASSWORD</label><input type="password" class="pf-input" id="pfForgotPass2" autocomplete="new-password" placeholder="••••••••">'+
+ '<button class="btn btn-green action-btn bn" id="pfForgotResetBtn" type="button" style="margin-top:4px">✅ Password Reset করুন</button></div>'+
+ '<p class="pf-auth-hint bn"><a href="#" id="pfForgotBack" style="color:#ffd54f">← Back to Login</a></p>'+
  '</div>'+
  '<div id="pfCreateForm" hidden>'+
  '<label>NEW USERNAME</label><input type="text" class="pf-input" id="pfNewUser" autocomplete="username" placeholder="নতুন username">'+
+ '<label>EMAIL</label><input type="email" class="pf-input" id="pfNewEmail" autocomplete="email" placeholder="your@email.com (OTP যাবে)">'+
  '<label>NEW PASSWORD</label><input type="password" class="pf-input" id="pfNewPass" aria-label="New password" autocomplete="new-password" placeholder="••••••••">'+
  '<label>CONFIRM PASSWORD</label><input type="password" class="pf-input" id="pfNewPass2" aria-label="Confirm password" autocomplete="new-password" placeholder="••••••••">'+
- '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent promo code (optional)">'+
+ '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent promo code (optional)"><p class="pf-promo-hint bn">Agent-এর promo code থাকলে এখানে দিন — account ওই agent-এর under-এ sync হবে।</p>'+
  '<div class="pf-err" id="pfCreateErr"></div>'+
- '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">✅ Create Account</button>'+
+ '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">📧 OTP পাঠিয়ে Create Account</button>'+
+ '<div id="pfOtpWrap" hidden><label>EMAIL OTP CODE</label><input type="text" class="pf-input" id="pfOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">'+
+ '<p class="pf-auth-hint bn" id="pfOtpMsg"></p>'+
+ '<button class="btn btn-green action-btn bn" id="pfOtpVerifyBtn" type="button" style="margin-top:4px">✅ Verify করে অ্যাকাউন্ট খুলুন</button>'+
+ '<button class="btn btn-ghost action-btn bn" id="pfOtpResendBtn" type="button" style="margin-top:6px">⟳ Resend Code</button></div>'+
  '<p class="pf-auth-hint bn">নতুন অ্যাকাউন্টের ব্যালেন্স <b style="color:#ffe97a">0</b> থেকে শুরু হবে। Bangla QR scan করে পেমেন্ট করে Amount, Transaction ID ও Sender Number Submit করুন — verify হলেই ব্যালেন্সে টাকা যোগ হবে।</p>'+
  '</div>'+
+ '<p class="pf-auth-hint bn" style="text-align:center">Contact: <a href="mailto:newjili@mailfence.com" style="color:#ffd54f">newjili@mailfence.com</a></p>'+
  '</div></div>';
 document.body.insertBefore(login,document.body.firstChild);
 
@@ -297,6 +325,7 @@ function renderProfile(){
   $("profPend").textContent=loggedIn?S.requests.filter(function(r){return r.from===m.id&&r.status==="pending"}).length:"—";
   var ag=loggedIn?acc(m.agentId):null;
   $("profAgent").textContent=ag?ag.username:"—";
+  var pet=$("profEmailTxt"); if(pet)pet.textContent=(window.NG&&NG.user&&NG.user.email)?("✅ "+NG.user.email+(NG.user.email_verified?" (verified)":"")):"Email যোগ করা নেই — password reset-এর জন্য email verify করুন।";
   $("profLogout").style.display=loggedIn?"":"none";
   $("profLogin").style.display=loggedIn?"none":"";
 }
@@ -361,9 +390,9 @@ function syncWdFields(){
   if($("uWdCommonFields"))$("uWdCommonFields").hidden=wdCategory==="Bank";
   if($("uWdBankFields"))$("uWdBankFields").hidden=wdCategory!=="Bank";
   var lab=$("uWdAccountLabel"), acc=$("uWdAccount");
-  if(wdCategory==="Crypto"){if(lab)lab.textContent="USDT WALLET ADDRESS — ওয়ালেট অ্যাড্রেস";if(acc){acc.placeholder="USDT wallet address";acc.inputMode="text"}}
-  else if(wdCategory==="PSP"){if(lab)lab.textContent="NUMBER / ACCOUNT — নম্বর / অ্যাকাউন্ট";if(acc){acc.placeholder="Number / account";acc.inputMode="text"}}
-  else{if(lab)lab.textContent="NUMBER — আপনার নম্বর";if(acc){acc.placeholder="01XXXXXXXXX";acc.inputMode="numeric"}}
+  if(wdCategory==="Crypto"){if(lab)lab.textContent="USDT WALLET ADDRESS";if(acc){acc.placeholder="USDT wallet address";acc.inputMode="text"}}
+  else if(wdCategory==="PSP"){if(lab)lab.textContent="NUMBER / ACCOUNT";if(acc){acc.placeholder="Number / account";acc.inputMode="text"}}
+  else{if(lab)lab.textContent="NUMBER — your number";if(acc){acc.placeholder="01XXXXXXXXX";acc.inputMode="numeric"}}
   wdMethod=wdCategory==="Bank"?"Bank":(wdCategory+" · "+(sel?sel.value:providers[0]));
 }
 document.querySelectorAll("[data-wd-cat]").forEach(function(b){
@@ -487,7 +516,7 @@ function showLoginPage(){
   login.dataset.role="user";
   login.classList.remove("hidden");
   $("pfUser").value="";$("pfPass").value="";$("pfErr").textContent="";
-  $("pfNewUser").value="";$("pfNewPass").value="";$("pfNewPass2").value="";$("pfCreateErr").textContent="";
+  $("pfNewUser").value="";if($("pfNewEmail"))$("pfNewEmail").value="";$("pfNewPass").value="";$("pfNewPass2").value="";$("pfCreateErr").textContent="";if($("pfOtpWrap"))$("pfOtpWrap").hidden=true;if($("pfForgotForm"))$("pfForgotForm").hidden=true;
   setAuthMode("login");
   login.scrollTop=0;
 }
@@ -518,6 +547,7 @@ function setAuthMode(mode){
   var create=mode==="create";
   $("pfLoginForm").hidden=create;
   $("pfCreateForm").hidden=!create;
+  if($("pfForgotForm"))$("pfForgotForm").hidden=true;
   $("pfTabLogin").classList.toggle("on",!create);
   $("pfTabCreate").classList.toggle("on",create);
   $("pfTabLogin").setAttribute("aria-selected",create?"false":"true");

@@ -781,3 +781,40 @@ body.px-in-game .betpanel .odds-presets button{height:38px;min-height:38px;paddi
 body.px-in-game .betpanel .odds-presets button.sel{background:linear-gradient(180deg,#ffe94d,#f5b83d);border-color:#ffe94d;color:#1a1302}
 body.px-in-game .betpanel .odds-presets button:disabled{opacity:.35;cursor:default}
 body.px-in-game .betpanel input:disabled{opacity:.4}
+
+/* toggle knob fix: generic button shine (button::after inset/translateX)
+   was hijacking .toggle::after knob and flying it out of the track.
+   Track fixed 52x30, knob 24px absolute inside, translate bounded 22px. */
+button.toggle,.toggle{
+  width:52px!important;min-width:52px!important;max-width:52px!important;
+  height:30px!important;min-height:30px!important;max-height:30px!important;
+  padding:0!important;flex:none!important;position:relative!important;
+  overflow:hidden!important;border-radius:999px!important;border:0!important;
+  background:#26355a!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.45)!important;
+  transform:none!important;transition:background .2s ease!important;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button.toggle.on,.toggle.on{background:linear-gradient(180deg,#00c853,#009e57)!important}
+button.toggle:active,.toggle:active{transform:none!important;filter:brightness(1.08)}
+button.toggle::after,.toggle::after{
+  content:""!important;position:absolute!important;top:3px!important;left:3px!important;
+  right:auto!important;bottom:auto!important;inset:auto!important;
+  width:24px!important;height:24px!important;border-radius:50%!important;
+  background:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.45)!important;
+  transform:translateX(0)!important;transition:transform .2s ease!important;
+  pointer-events:none!important;z-index:1!important}
+button.toggle.on::after,.toggle.on::after{left:3px!important;transform:translateX(22px)!important}
+button.toggle:hover::after,.toggle:hover::after{transform:translateX(0)!important}
+button.toggle.on:hover::after,.toggle.on:hover::after{transform:translateX(22px)!important}
+body.px-in-game .betpanel .toggle{transform:none!important}
+
+/* odds history: each multiplier in a small word-size pill box, neat row */
+body.px-in-game .hist-odds{gap:6px!important}
+body.px-in-game .expanded .hist-odds{row-gap:6px!important}
+body.px-in-game .hist-odds .odds{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  padding:2px 7px!important;border-radius:999px!important;
+  font-size:12px!important;line-height:1.35!important;white-space:nowrap;
+  box-shadow:none!important}
+body.px-in-game .hist-odds .odds.low{color:#ff8b96!important;background:rgba(255,93,108,.13)!important;border:1px solid rgba(255,93,108,.38)!important}
+body.px-in-game .hist-odds .odds.mid{color:#7dd3fc!important;background:rgba(56,189,248,.12)!important;border:1px solid rgba(56,189,248,.36)!important}
+body.px-in-game .hist-odds .odds.high{color:#5ff5b0!important;background:rgba(43,245,152,.12)!important;border:1px solid rgba(43,245,152,.38)!important}

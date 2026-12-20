@@ -334,3 +334,31 @@ button::after,.btn::after{z-index:0}
 .ng-refresh-btn.spinning svg{animation:ngRefreshSpin .7s linear infinite}
 @keyframes ngRefreshSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ng-refresh-btn.spinning svg{animation:none}}
+
+/* ===== Mobile view enhance 360px (2026-12-21) ===== */
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+body{font-size:15px;line-height:1.45}
+.card,.promo-card,.hero,.stat{max-width:100%;overflow-wrap:anywhere}
+.card table,.ledger-box table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+input,select,textarea,.input{font-size:16px!important}
+button,.btn,.chip,.filter-btn,.method-btn{min-height:40px}
+.ng-refresh-btn{width:40px;height:40px;min-height:40px}
+.sheet{max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.toast{left:12px;right:12px;margin-inline:auto;width:fit-content}
+@media(max-width:960px){
+  main{padding:12px 10px calc(116px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+  .sidebar{border-radius:0!important;padding-left:max(6px,env(safe-area-inset-left,0px))!important;padding-right:max(6px,env(safe-area-inset-right,0px))!important}
+  .nav-btn{font-size:11px!important;min-height:56px!important}
+  .stat .cap{font-size:11.5px!important}
+  .card{padding:14px!important;width:100%}
+  .promo-card{padding:16px 14px!important;margin-top:12px!important}
+  .promo-code{font-size:clamp(24px,7.5vw,34px)}
+  .promo-actions .btn{min-height:48px}
+  .topbar{padding-left:max(10px,env(safe-area-inset-left,0px))!important;padding-right:max(10px,env(safe-area-inset-right,0px))!important}
+  .login-card{width:100%}
+}
+@media(max-width:400px){
+  .hero .amount{font-size:30px!important}
+  .req-btns .btn,.row-actions .btn{min-height:48px}
+}

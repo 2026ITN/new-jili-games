@@ -435,3 +435,5 @@ html,body{width:100%;overflow-x:hidden!important;position:relative}*{max-width:1
 .card{border-radius:14px}.game-head{padding:8px 10px}.betpanels{gap:8px;padding:8px}
 
 .wrap,.view,.card{overflow-x:hidden!important;max-width:100%!important}body{touch-action:pan-y}
+
+.px-rtp{display:none!important}

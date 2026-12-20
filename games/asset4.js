@@ -571,7 +571,7 @@ var multEl=$("multEl"),stageSub=$("stageSub"),countdownEl=$("countdownEl"),waitB
     payoutEl=$("payoutEl"),planeSvg=$("planeSvg");
 var canvas=$("graph"),ctx=canvas.getContext("2d");
 var cState="waiting", waitEnds=0, flyStart=0, crashPoint=1, currentMult=1;
-var roundNo=0, history=[], bots=[], points=[];
+var roundNo=0, history=Array.from({length:40},function(){var r=Math.random();return Math.max(1,Math.floor((0.97/(1-r))*100)/100)}), bots=[], points=[];
 var roundSnap={wagered:0,paid:0,settled:0};
 var ledgerRows=[];
 var WAIT_MS=5000, GROWTH=0.16;

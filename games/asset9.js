@@ -1,5 +1,5 @@
 
-// Now-playing chip: show which catalog title was opened, and which beta engine runs it
+// Now-playing chip: show which catalog title was opened, and which engine runs it
 (function(){
   var ENG={crash:"New Aviator",jetx:"New Jet",slots:"New JILI Super Ace",olympus:"New JILI Super Elements",mines:"New Mines",roulette:"New Roulette",dice:"New Dice",hilo:"New Hi-Lo",baccarat:"New Baccarat",andar:"New JILI Andar Bahar",fishing:"New JILI Fishing War",wheel:"New Big Wheel",sicbo:"New Sic Bo",teenpatti:"New JILI Teen Patti",plinko:"New Plinko",scratch:"New Scratch Card"};
   document.querySelectorAll('.game-card[data-goto]').forEach(function(card){

@@ -297,9 +297,9 @@ if(stageSub){
     }
   }).observe(stageSub,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
 }
-/* crash live-bets beta label */
+/* crash live-bets players label */
 document.querySelectorAll("#view-crash .card-h h2").forEach(function(h){
-  if(h.textContent.indexOf("LIVE BETS")>-1&&h.textContent.indexOf("BETA")<0)
+  if(h.textContent.indexOf("LIVE BETS")>-1&&h.textContent.indexOf("PLAYERS")<0)
     h.innerHTML=h.innerHTML+' <span style="font-size:11px;color:#ffd97a">(PLAYERS)</span>';
 });
 

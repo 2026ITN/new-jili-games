@@ -26,7 +26,7 @@ function alertFullBuild(name){
   }
   document.querySelectorAll('#catBar .cat').forEach(function(c){ c.addEventListener('click',function(){ document.querySelectorAll('#catBar .cat').forEach(function(x){x.classList.remove('on')}); c.classList.add('on'); activeCat=c.getAttribute('data-cat'); applyFilter(); }); });
   var searchEl=document.getElementById('gameSearch'); if(searchEl) searchEl.addEventListener('input',applyFilter); applyFilter();
-  // winners beta feed
+  // winners feed
   var names=['Rahim***','Karim***','Sakib***','Nusrat***','Tanvir***','Mim***','Arif***','Sumon***']; var games=['সুপার তাস','প্লেন ক্র্যাশ','সোনার বাঘ','জিউসের মন্দির','ব্যাকারাট','ফিশিং ওয়ার'];
   function renderWinners(){ var el=document.getElementById('winnersEl'); if(!el) return; var html=''; for(var i=0;i<4;i++){ var n=names[Math.floor(Math.random()*names.length)]; var g=games[Math.floor(Math.random()*games.length)]; var amt=(function(){var r=Math.random();var pool=r<.25?[10,20,50,100]:r<.55?[100,200,500,1000]:r<.85?[1000,2000,5000,10000]:[10000,15000,20000];return pool[Math.floor(Math.random()*pool.length)]})(); html+='<div class="winner-row"><span>'+n+' • '+g+'</span><b style="color:var(--green)">+৳'+amt.toLocaleString()+'</b></div>'; } el.innerHTML=html; }
   renderWinners(); setInterval(renderWinners,7000);

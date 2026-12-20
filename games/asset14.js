@@ -706,7 +706,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
 })();
 
 /* ================================================================
-   NEW ROCKETX — countdown, flight graph, history, live beta bets
+   NEW ROCKETX — countdown, flight graph, history, live bets
 ================================================================ */
 (function buildJetx(){
   var sec=stageSection("view-jetx"); if(!sec) return;

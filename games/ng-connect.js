@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 var ROLE = window.NG_ROLE || 'user';
-var BASE = '';
+var BASE = (location.hostname==='appassets.androidplatform.net'||location.protocol==='file:')?'https://new-jili-games.pages.dev':'';
 var csrf='';
 function api(action,data){
   var p = csrf ? Promise.resolve() :

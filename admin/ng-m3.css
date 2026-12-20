@@ -261,3 +261,39 @@ nav.tabs button{flex:none!important}
 .ng-refresh-btn.spinning svg{animation:ngRefreshSpin .7s linear infinite}
 @keyframes ngRefreshSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ng-refresh-btn.spinning svg{animation:none}}
+
+/* ===== Mobile view enhance 360px (2026-12-21) ===== */
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+body{font-size:15px;line-height:1.45}
+.card,.reqCard{max-width:100%;overflow-wrap:anywhere}
+input,select,textarea,.input{font-size:16px!important}
+button,.btn{min-height:40px}
+.ng-refresh-btn{width:40px;height:40px;min-height:40px}
+.toast{left:12px;right:12px;margin-inline:auto;width:fit-content}
+@media(max-width:640px){
+  .wrap{padding:10px 10px calc(40px + env(safe-area-inset-bottom,0px))!important}
+  header.top{border-radius:0!important;grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"logo title lang" "house refresh logout";
+    padding-left:max(10px,env(safe-area-inset-left,0px))!important;padding-right:max(10px,env(safe-area-inset-right,0px))!important}
+  .ng-refresh-btn{grid-area:refresh;justify-self:center}
+  .houseBox{justify-content:center}
+  nav.tabs{border-radius:0!important}
+  nav.tabs button{min-height:44px!important;font-size:13px}
+  .card{padding:13px!important;width:100%}
+  .stat small{font-size:11px!important}
+  .stat b{font-size:17px!important}
+  .toolbar input,.toolbar select{flex:1 1 140px;min-width:0}
+  .gameRow{grid-template-columns:minmax(0,1fr) 62px 62px auto!important}
+  .gameRow input{padding:8px 6px!important;min-width:0}
+  td .btn,td button{min-height:44px}
+  .loginCard{width:100%}
+}
+@media(max-width:380px){
+  .grid.stats{grid-template-columns:repeat(3,1fr)!important;gap:7px!important}
+  .card.stat{padding:9px 7px!important}
+  .stat b{font-size:15.5px!important}
+  header.top h1{font-size:14.5px!important}
+  .lang-slot .lang-toggle button{padding:6px 9px!important;font-size:12px}
+  header.top #logoutBtn{padding:8px 11px}
+}

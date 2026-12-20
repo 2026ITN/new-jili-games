@@ -10,6 +10,24 @@ const RATES={agent:{deposit:5,withdraw:5},master:{deposit:8,withdraw:6}};
 const pub=u=>({id:u.id,username:u.username,role:u.role,parent_id:u.parent_id||null,promo_code:u.promo_code||null,promo_agent_id:u.promo_agent_id||null,rates:RATES[u.role]||null,unique_id:'NG-'+String(u.id).padStart(6,'0'),balance:+u.balance,commission_balance:+u.commission_balance});
 const promoFor=(username,id)=>(String(username).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)||'NG')+'-'+String(id).padStart(6,'0');
 const amt=v=>{const a=Math.round(+v*100)/100;return a>0?a:null};
+const clean=(v,n=80)=>String(v||'').trim().slice(0,n);
+const normSender=v=>{let x=String(v||'').replace(/[^0-9+]/g,'');if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880')&&x.length===13)x='0'+x.slice(3);return x};
+const WD_PROVIDERS={MFS:['bKash','Nagad','Rocket','Upay'],PSP:['tap','Dmoney','iPay','OK Wallet','SureCash','TeleCash','CellFin','mCash','MyCash'],Crypto:['USDT (TRC20)','USDT (BEP20)','USDT (ERC20)']};
+function parsePayout(inp){
+ const category=clean(inp.category,20);
+ if(category==='Bank'){
+  const d={category,provider:'Bank',holder_name:clean(inp.holder_name||inp.payout_name),account:clean(inp.payout_account||inp.sender,30).replace(/[\s-]/g,''),bank_name:clean(inp.bank_name),branch:clean(inp.branch),routing_number:clean(inp.routing_number,9).replace(/[^0-9]/g,'')};
+  if(d.holder_name.length<2||!/^[A-Za-z0-9]{6,30}$/.test(d.account)||d.bank_name.length<2||d.branch.length<2||!/^[0-9]{9}$/.test(d.routing_number))throw['bad_bank_details',422];
+  return{method:'Bank',account:d.account,details:d};
+ }
+ const provider=clean(inp.provider,40),name=clean(inp.payout_name||inp.name);
+ let account=clean(inp.payout_account||inp.sender,100);
+ if(!WD_PROVIDERS[category]?.includes(provider)||name.length<2)throw['bad_payout',422];
+ if(category==='MFS'){account=normSender(account);if(!/^01[3-9][0-9]{8}$/.test(account))throw['bad_payout',422]}
+ if(category==='PSP'&&!/^[A-Za-z0-9+.-]{6,30}$/.test(account))throw['bad_payout',422];
+ if(category==='Crypto'&&!/^[A-Za-z0-9]{20,100}$/.test(account))throw['bad_payout',422];
+ return{method:`${category} · ${provider}`,account,details:{category,provider,name,account}};
+}
 
 async function ensure(DB){
  await DB.batch([
@@ -25,6 +43,8 @@ async function ensure(DB){
  if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
  if(!lcols.includes('request_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN request_id INTEGER`).run();
  if(!lcols.includes('wallet'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN wallet TEXT DEFAULT 'balance'`).run();
+ const rcols=(await DB.prepare(`PRAGMA table_info(requests)`).all()).results.map(c=>c.name);
+ if(!rcols.includes('payout_details'))await DB.prepare(`ALTER TABLE requests ADD COLUMN payout_details TEXT`).run();
  const cols=(await DB.prepare(`PRAGMA table_info(users)`).all()).results.map(c=>c.name);
  if(!cols.includes('promo_code'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_code TEXT`).run();
  if(!cols.includes('promo_agent_id'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_agent_id INTEGER`).run();
@@ -105,14 +125,22 @@ export async function onRequest({request,env}){
    case 'user_request':{csrf();const u=await need('user');const type=inp.type==='withdraw'?'withdraw':'deposit';const a=amt(inp.amount);if(!a)return err('bad_amount');
      const agentId=+inp.agent_id||u.parent_id||0;if(!agentId)return err('choose_agent');
      if(!await DB.prepare(`SELECT id FROM users WHERE id=? AND role IN('agent','master') AND is_blocked=0`).bind(agentId).first())return err('choose_agent');
-     const trxid=String(inp.trxid||'').trim().toUpperCase()||null;
-     if(type==='deposit'&&trxid&&await DB.prepare(`SELECT id FROM requests WHERE trxid=? AND status<>'rejected'`).bind(trxid).first())return err('trxid_already_used',409);
-     if(type==='withdraw'&&u.balance<a)return err('insufficient_balance');
-     const r=await DB.prepare(`INSERT INTO requests(user_id,agent_id,type,amount,method,trxid,sender) VALUES(?,?,?,?,?,?,?)`).bind(u.id,agentId,type,a,'Bangla QR',trxid,String(inp.sender||'').trim()||null).run();
+     let method='Bangla QR',trxid=null,sender=null,payoutDetails=null;
+     if(type==='deposit'){
+       trxid=String(inp.trxid||'').trim().toUpperCase();
+       sender=normSender(inp.sender);
+       if(!/^[A-Z0-9-]{6,40}$/.test(trxid))return err('bad_trxid');
+       if(!/^[0-9]{6,20}$/.test(sender))return err('bad_sender');
+       if(await DB.prepare(`SELECT id FROM requests WHERE trxid=? AND status<>'rejected'`).bind(trxid).first())return err('trxid_already_used',409);
+     }else{
+       if(u.balance<a)return err('insufficient_balance');
+       const pay=parsePayout(inp);method=pay.method;sender=pay.account;payoutDetails=JSON.stringify(pay.details);
+     }
+     const r=await DB.prepare(`INSERT INTO requests(user_id,agent_id,type,amount,method,trxid,sender,payout_details) VALUES(?,?,?,?,?,?,?,?)`).bind(u.id,agentId,type,a,method,trxid,sender,payoutDetails).run();
      const rid=r.meta.last_row_id;
-     if(type==='withdraw'){if(!await adjust(DB,u.id,-a,'withdraw_hold','req:'+rid,agentId,rid)){await DB.prepare(`DELETE FROM requests WHERE id=?`).bind(rid).run();return err('insufficient_balance')}}
-     else await adjust(DB,u.id,0,'deposit_request','req:'+rid+(trxid?':'+trxid:''),agentId,rid);
-     return J({ok:true,request_id:rid,status:'pending',method:'Bangla QR',user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
+     if(type==='withdraw'){if(!await adjust(DB,u.id,-a,'withdraw_hold','req:'+rid+':'+method,agentId,rid)){await DB.prepare(`DELETE FROM requests WHERE id=?`).bind(rid).run();return err('insufficient_balance')}}
+     else await adjust(DB,u.id,0,'deposit_request','req:'+rid+':'+trxid+':sender:'+sender,agentId,rid);
+     return J({ok:true,request_id:rid,status:'pending',method,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
    case 'my_requests':{const u=await need();const{results}=await DB.prepare(`SELECT * FROM requests WHERE user_id=? ORDER BY id DESC LIMIT 100`).bind(u.id).all();return J({ok:true,requests:results});}
    case 'my_ledger':{const u=await need();const{results}=await DB.prepare(`SELECT l.*,c.username AS counterparty FROM ledger l LEFT JOIN users c ON c.id=l.counterparty_id WHERE l.user_id=? ORDER BY l.id DESC LIMIT 300`).bind(u.id).all();return J({ok:true,ledger:results});}
    case 'sync':{const u=await need();
@@ -228,14 +256,15 @@ export async function onRequest({request,env}){
        pending_requests:await q(`SELECT COUNT(*) v FROM requests WHERE status='pending'`)}});}
    case 'sms_webhook':{const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'')||inp.token||'';
      const stored=await setting(DB,'sms_token');if(!stored||await sha(String(token))!==stored)return err('bad_token',401);
-     const method=String(inp.method||'Bangla QR'),aAmt=Math.round(+inp.amount*100)/100,trxid=String(inp.trxid||'').trim().toUpperCase(),sender=String(inp.sender||'').trim()||null;
+     const rawMethod=String(inp.method||'Bangla QR');const method=/bangla\s*qr|bangqr|tally\s*pay/i.test(rawMethod)?'Bangla QR':rawMethod;const aAmt=Math.round(+inp.amount*100)/100,trxid=String(inp.trxid||'').trim().toUpperCase(),sender=normSender(inp.sender)||null;
      if(!trxid||!(aAmt>0))return err('bad_payload');
      const eh=await sha(`${method}|${trxid}|${aAmt.toFixed(2)}|${sender||''}`);
      const prev=await DB.prepare(`SELECT * FROM sms_events WHERE event_hash=? OR trxid=? LIMIT 1`).bind(eh,trxid).first();
-     if(prev)return J({ok:true,duplicate:true,result:prev.result,request_id:prev.request_id});
-     const r=await DB.prepare(`SELECT * FROM requests WHERE trxid=? AND type='deposit' AND status='pending' AND amount=? LIMIT 1`).bind(trxid,aAmt).first();
-     if(!r){await DB.prepare(`INSERT INTO sms_events(event_hash,trxid,method,amount,sender,result) VALUES(?,?,?,?,?,'unmatched')`).bind(eh,trxid,method,aAmt,sender).run();
-       return J({ok:true,matched:false,result:'unmatched'});}
+     if(prev&&prev.result==='approved')return J({ok:true,duplicate:true,result:prev.result,request_id:prev.request_id});
+     const cand=(await DB.prepare(`SELECT * FROM requests WHERE trxid=? AND type='deposit' AND status='pending' AND amount=? ORDER BY id LIMIT 10`).bind(trxid,aAmt).all()).results;
+     const r=cand.find(x=>!x.sender||!sender||normSender(x.sender)===sender)||null;
+     if(!r){if(!prev)await DB.prepare(`INSERT INTO sms_events(event_hash,trxid,method,amount,sender,result) VALUES(?,?,?,?,?,'unmatched')`).bind(eh,trxid,method,aAmt,sender).run();
+       return J({ok:true,matched:false,result:cand.length?'sender_mismatch':'unmatched'});}
      let commission=0,ag=null;
      if(r.agent_id){ag=await DB.prepare(`SELECT id,balance,role FROM users WHERE id=?`).bind(r.agent_id).first();
        if(!ag||ag.balance<aAmt)return J({ok:true,matched:true,result:'agent_insufficient',request_id:r.id});}
@@ -247,7 +276,8 @@ export async function onRequest({request,env}){
        commission=await creditCommission(DB,ag,aAmt,'deposit','sms:req:'+r.id+':'+trxid);}
      else await adjust(DB,r.user_id,aAmt,'deposit','sms:req:'+r.id+':'+trxid,null,r.id);
      await DB.prepare(`UPDATE requests SET sender=COALESCE(sender,?) WHERE id=?`).bind(sender,r.id).run();
-     await DB.prepare(`INSERT INTO sms_events(event_hash,trxid,method,amount,sender,request_id,result) VALUES(?,?,?,?,?,?,'approved')`).bind(eh,trxid,method,aAmt,sender,r.id).run();
+     if(prev)await DB.prepare(`UPDATE sms_events SET event_hash=?,method=?,amount=?,sender=?,request_id=?,result='approved' WHERE id=?`).bind(eh,method,aAmt,sender,r.id,prev.id).run();
+     else await DB.prepare(`INSERT INTO sms_events(event_hash,trxid,method,amount,sender,request_id,result) VALUES(?,?,?,?,?,?,'approved')`).bind(eh,trxid,method,aAmt,sender,r.id).run();
      return J({ok:true,matched:true,result:'approved',request_id:r.id,commission});}
    default:return err('unknown_action',404);
   }

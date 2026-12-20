@@ -378,7 +378,7 @@
             <label class="field"><span>Password</span><input class="input" id="newPassword" type="password" placeholder="Set a password" autocomplete="new-password" required></label>
             <label class="field"><span>First deposit (৳) — optional</span><input class="input" id="newDeposit" type="number" min="0" step="1" placeholder="0"></label>
             <button class="btn btn-gold btn-block" type="submit">Create User</button>
-            <p class="form-note">First deposit is taken from your agent balance and added to the user. You earn 10% commission on every deposit and withdraw. The password stays private — it is never shown in this panel after creation.</p>
+            <p class="form-note">First deposit is taken from your agent balance and added to the user. You earn 5% commission on every deposit and withdraw. The password stays private — it is never shown in this panel after creation.</p>
           </form>
           <div class="card">
             <div class="card-head"><h2>All Users</h2><span class="spacer"></span><span class="pill pill-method" id="userCountPill">0 users</span></div>
@@ -390,7 +390,7 @@
       <!-- ===== Requests ===== -->
       <section class="view" id="view-requests">
         <div class="section-head">
-          <div><h2>Deposit &amp; Withdraw Requests</h2><p class="sub">User deposit &amp; <b>withdraw requests come to you, the agent</b>. Payment method: <b>Bangla QR</b> — QR code only. Approve to move the balance and earn <b>10% commission</b>.</p></div>
+          <div><h2>Deposit &amp; Withdraw Requests</h2><p class="sub">User deposit &amp; <b>withdraw requests come to you, the agent</b>. Payment method: <b>Bangla QR</b> — QR code only. Approve to move the balance and earn <b>5% commission</b>.</p></div>
         </div>
         <div class="filters" id="requestFilters">
           <button class="filter-btn active" data-filter="all">All</button>
@@ -406,7 +406,7 @@
       <!-- ===== Commission ===== -->
       <section class="view" id="view-commission">
         <div class="section-head">
-          <div><h2>Commission</h2><p class="sub">You earn a flat 10% commission on every deposit and withdraw you approve. It is added to your commission wallet automatically.</p></div>
+          <div><h2>Commission</h2><p class="sub">You earn a flat 5% commission on every deposit and withdraw you approve. It is added to your commission wallet automatically.</p></div>
         </div>
         <div class="stats">
           <div class="stat">
@@ -501,7 +501,7 @@
     </div>
     <div class="deposit-qr">
       <div class="qr-box"><div id="depositQr"></div><div class="qr-cap" id="depositQrCap">Bangla QR</div></div>
-      <div class="txt" id="depositSummary">Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>10% commission</b>.</div>
+      <div class="txt" id="depositSummary">Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>5% commission</b>.</div>
     </div>
     <button class="btn btn-gold btn-block" type="submit">Confirm Deposit</button>
   </form>
@@ -687,7 +687,7 @@
     if(compact){
       return '<div class="req-row"><div class="avatar '+(isDep?"green":"red")+'">'+(isDep?"↓":"↑")+'</div>'+
         '<div class="row-main"><div class="row-title">'+(isDep?"Deposit":"Withdraw")+' — '+esc(uname)+'</div>'+
-        '<div class="row-sub">'+esc(r.method)+' · '+timeText(r.time)+' · 10% commission '+fmt(r.amount*COMMISSION_RATE)+'</div></div>'+
+        '<div class="row-sub">'+esc(r.method)+' · '+timeText(r.time)+' · 5% commission '+fmt(r.amount*COMMISSION_RATE)+'</div></div>'+
         '<div style="text-align:right"><div class="row-amt">'+fmt(r.amount)+'</div></div>'+actions+'</div>';
     }
     return '<div class="req-card">'+
@@ -914,7 +914,7 @@
     $("depositQrCap").textContent = depositMethod;
     $("depositSummary").innerHTML = amt > 0 && u
       ? "Scan the QR code to pay <b>" + fmt(amt) + "</b>. It is taken from your agent balance and added to <b>" + esc(u.username) + "</b>. You earn <b>" + fmt(amt*DEPOSIT_RATE) + " commission (10%)</b>."
-      : "Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>10% commission</b>.";
+      : "Scan the QR code to pay. The amount is taken from your agent balance and added to the user. You earn <b>5% commission</b>.";
     document.querySelectorAll("#amountChips .chip").forEach(function(c){
       c.classList.toggle("active", Number(c.dataset.amt) === amt);
     });

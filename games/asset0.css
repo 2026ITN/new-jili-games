@@ -400,3 +400,5 @@ body.in-game .wrap>*:not(.view.active),body.in-game .announce{display:none!impor
 .px-chip.hist-bar{border-radius:4px 4px 0 0;padding:10px 6px 4px;min-width:34px;text-align:center}
 .px-chip.hist-row{display:block;width:100%;border-radius:8px;padding:7px 10px;text-align:left}
 .px-chip.hist-chip{border-radius:20px;padding:5px 10px}
+
+#appCheckBtn{display:none!important}

@@ -261,7 +261,6 @@ if(ROLE==='agent'){
   api('me').then(function(j){if(j.user.role==='agent'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
 }
 })();
-;(function(){var b=document.createElement('button');b.textContent='🔄 Refresh';b.style.cssText='position:fixed;right:12px;bottom:80px;z-index:9999;padding:10px 14px;border-radius:20px;background:#00c853;color:#fff;border:0;font-weight:700';b.onclick=function(){location.reload()};document.body.appendChild(b)})();
 setInterval(function(){if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
 document.addEventListener('click',function(e){if(e.target.closest('.game-card'))setTimeout(function(){window.scrollTo(0,0)},100)},true);
 

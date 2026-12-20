@@ -246,16 +246,14 @@ function renderUser(){
   $("uReqList").innerHTML=reqs.length?reqs.map(function(r){return reqRow(r,false)}).join(""):'<div class="pf-empty bn">এখনো কোনো রিকোয়েস্ট নেই — উপরে Amount, QR ও Transaction ID দিয়ে Submit করুন, verify হলে এখানে APPROVED দেখাবে।</div>';
   renderWdRecord(u);
   var avail=$("uWdAvail"); if(avail)avail.textContent="উত্তোলনযোগ্য ব্যালেন্স: "+money(u.balance);
-  var hist=S.ledger.filter(function(e){return e.from===u.id||e.to===u.id}).slice(0,30);
+  var hist=S.ledger.filter(function(e){return e.from===u.id||e.to===u.id}).slice(0,100);
   $("uHistList").innerHTML=hist.length?hist.map(ledgerRow).join(""):'<div class="pf-empty bn">এখনো কোনো ট্রান্সফার নেই।</div>';
 }
 function renderHeader(){
   var m=me(); if(!m||m.role!=="user")return;
   var balEl=$("balanceEl");
   var balLabel=document.querySelector(".balance-pill small");
-  var plLabel=document.querySelector(".mypl-pill small");
   if(balLabel)balLabel.textContent="BALANCE";
-  if(plLabel)plLabel.textContent="YOUR P/L";
   if(balEl)balEl.textContent=money(PX.getBalance());
   var chipTxt=$("pfChipTxt");
   if(chipTxt)chipTxt.textContent=m.username;

@@ -225,3 +225,7 @@ input:focus,select:focus{border-color:var(--nj-green)!important;box-shadow:0 0 0
 @keyframes tileShine{0%,55%{transform:translateX(-60%)}85%,100%{transform:translateX(60%)}}
 .sheet-icon svg{width:100%;height:100%;display:block;border-radius:inherit}
 @media(prefers-reduced-motion:reduce){.game-card .thumb::before{animation:none}}
+
+/* Total balance only — no P/L pill */
+.mypl-pill{display:none!important}
+.head-wallet .balance-pill{flex:1 1 auto}

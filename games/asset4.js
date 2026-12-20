@@ -666,14 +666,14 @@ function renderBots(){
   panels.forEach(function(p,idx){
     if(!p.bet) return;
     var b=p.bet,mr;
-    if(b.cashedOut) mr='<span class="out">'+fmt(b.amount*b.cashMult)+' back ('+signed(b.amount*b.cashMult-b.amount)+' profit) @ '+b.cashMult.toFixed(2)+'×</span>';
+    if(b.cashedOut) mr='<span class="out">'+b.cashMult.toFixed(2)+'× · '+fmt(b.amount*b.cashMult)+'</span>';
     else if(cState==="crashed") mr='<span class="lost">-'+fmt(b.amount)+'</span>';
     else mr='<span style="color:var(--amber);font-weight:800">in flight…</span>';
     html+='<div class="bet-row" style="background:#1a1405"><span class="who" style="color:var(--amber);font-weight:800">★ YOU — BET '+(idx+1)+'</span><span class="amt mono">'+fmt(b.amount)+'</span>'+mr+'</div>';
   });
   bots.forEach(function(b){
     var right;
-    if(b.cashed) right='<span class="out">'+fmt(b.amount*b.cashMult)+' back ('+signed(b.amount*b.cashMult-b.amount)+' profit) @ '+b.cashMult.toFixed(2)+'×</span>';
+    if(b.cashed) right='<span class="out">'+b.cashMult.toFixed(2)+'× · '+fmt(b.amount*b.cashMult)+'</span>';
     else if(b.dead) right='<span class="lost">-'+fmt(b.amount)+'</span>';
     else if(cState==="flying") right='<span style="color:var(--cyan);font-weight:700">in flight…</span>';
     else right='<span style="color:var(--muted)">waiting</span>';

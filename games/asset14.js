@@ -14,6 +14,14 @@ function scale(base){return window.__pxScale?window.__pxScale(base):(1-PX.houseE
 function settleGame(amt,pay,game){ if(PX.settleBet.length>=4) PX.settleBet(amt,pay,true,game); else PX.settleBet(amt,pay,true); }
 function cloneBtn(id){var b=$(id);if(!b)return null;var c=b.cloneNode(true);b.parentNode.replaceChild(c,b);return c}
 function winText(pay,amt){return fmt(pay)+" returned"}
+/* vibe2 table/card visual layer (vibe2.css) — style only, no game logic */
+(function vibe2Load(){
+  if(document.getElementById("vibe2Css")) return;
+  var l=document.createElement("link");
+  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221bv";
+  document.head.appendChild(l);
+  document.body.classList.add("vibe2");
+})();
 function retText(pay,amt){return pay>amt?winText(pay,amt):(pay>0?fmt(pay)+" returned (net −"+fmt(amt-pay)+")":"lost "+fmt(amt))}
 var JILI={slots:1,fishing:1,teenpatti:1,andar:1,olympus:1};
 function prefix(engine){return JILI[engine]?"New JILI":"New"}
@@ -1869,6 +1877,85 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   ladder.className="prize-ladder";
   ladder.innerHTML="<span>💎 20×</span><span>7️⃣ 15×</span><span>🔔 8×</span><span>⭐ 5×</span><span>🍒 3×</span><span>🍋 2×</span><span style='background:#0f3d27;border-color:#1d8b57;color:#7dffb8'>Match 3 to win</span>";
   wrap.parentNode.insertBefore(ladder,wrap);
+})();
+
+/* ---------- vibe2 visual hooks: tag state classes for vibe2.css only.
+   Observers watch text/class changes the engines already make; nothing
+   here reads or writes bets, payouts, RNG or rules. ---------- */
+(function vibe2Hooks(){
+  if(!window.MutationObserver) return;
+  function pop(el){ if(!el) return; el.classList.remove("v2-pop"); void el.offsetWidth; el.classList.add("v2-pop"); }
+  function watch(el,opts,fn){ if(el) new MutationObserver(fn).observe(el,opts); }
+  var TEXT={childList:true,characterData:true,subtree:true};
+
+  /* baccarat: score coin pops; winning hand glows, other dims */
+  ["baccPScore","baccBScore"].forEach(function(id){
+    var el=$(id), last=el?el.textContent:"";
+    watch(el,TEXT,function(){ if(el.textContent!==last){ last=el.textContent; if(last!=="—") pop(el); } });
+  });
+  var baccTable=$("baccTable");
+  watch(baccTable,{attributes:true,attributeFilter:["class"],subtree:true},function(){
+    var won=baccTable.querySelector(".spot.won");
+    var p=$("baccPCards"), b=$("baccBCards"); if(!p||!b) return;
+    var winEl=won?(won.id==="spotPlayer"?p:(won.id==="spotBanker"?b:null)):null;
+    [p,b].forEach(function(el){
+      el.classList.toggle("v2-hand-win",el===winEl);
+      el.classList.toggle("v2-hand-dim",!!winEl&&el!==winEl);
+    });
+  });
+
+  /* roulette: wheel glow while spinning; landed pocket pulses on board */
+  var roulBtn=$("rouletteBtn"), wheelWrap=document.querySelector("#view-roulette .wheel-wrap");
+  watch(roulBtn,{attributes:true,attributeFilter:["disabled"]},function(){
+    if(wheelWrap) wheelWrap.classList.toggle("v2-spinning",!!roulBtn.disabled);
+    if(roulBtn.disabled) document.querySelectorAll("#roulTable .v2-hit").forEach(function(c){c.classList.remove("v2-hit")});
+  });
+  var roulBanner=$("rouletteBanner"), roulLast="";
+  watch(roulBanner,{attributes:true,attributeFilter:["class"],childList:true,subtree:true},function(){
+    var t=roulBanner.textContent||"";
+    if(!roulBanner.classList.contains("show")||t===roulLast) return;
+    roulLast=t;
+    var m=t.match(/landed on (\d+)/); if(!m) return;
+    var cell=document.querySelector('#roulTable .roul-num[data-n="'+m[1]+'"]');
+    if(cell){ cell.classList.remove("v2-hit"); void cell.offsetWidth; cell.classList.add("v2-hit"); }
+  });
+
+  /* teen patti: pot coin pops on chaal; winner's cards glow at show */
+  var tpPot=$("tpPot"), potLast=tpPot?tpPot.textContent:"";
+  watch(tpPot,TEXT,function(){ if(tpPot.textContent!==potLast){ potLast=tpPot.textContent; pop(tpPot); } });
+  var tpBanner=$("tpBanner");
+  watch(tpBanner,{attributes:true,attributeFilter:["class"]},function(){
+    var you=$("tpYou"), dealer=$("tpDealer"); if(!you||!dealer) return;
+    var shown=tpBanner.classList.contains("show"), won=tpBanner.classList.contains("win");
+    var tie=shown&&won&&/Tie/.test(tpBanner.textContent||"");
+    you.classList.toggle("v2-hand-win",shown&&won&&!tie);
+    dealer.classList.toggle("v2-hand-dim",shown&&won&&!tie);
+    dealer.classList.toggle("v2-hand-win",shown&&!won&&!dealer.querySelector(".card-back"));
+    you.classList.toggle("v2-hand-dim",shown&&!won);
+  });
+
+  /* andar bahar: winning pile ring follows the engine's own outline */
+  ["andarBox","baharBox"].forEach(function(id){
+    var box=$(id); if(!box) return;
+    watch(box,{attributes:true,attributeFilter:["style"]},function(){
+      var won=!!box.style.outline;
+      box.classList.toggle("v2-pile-win",won);
+      var other=$(id==="andarBox"?"baharBox":"andarBox");
+      if(other) other.classList.toggle("v2-pile-dim",won);
+    });
+  });
+
+  /* hi-lo: flip the new card in, tint by whether the rank rose/fell */
+  var hiloMain=$("hiloCardMain"), hiloCard=$("hiloCard"), hiloPrev=null;
+  function rankOf(t){ var m=String(t).match(/^(10|[2-9JQKA])/); if(!m) return null;
+    return m[1]==="A"?14:m[1]==="K"?13:m[1]==="Q"?12:m[1]==="J"?11:parseInt(m[1],10); }
+  watch(hiloMain,TEXT,function(){
+    var r=rankOf(hiloMain.textContent); if(r===null||!hiloCard) return;
+    hiloCard.classList.toggle("v2-up",hiloPrev!==null&&r>hiloPrev);
+    hiloCard.classList.toggle("v2-down",hiloPrev!==null&&r<hiloPrev);
+    hiloPrev=r;
+    hiloCard.classList.remove("v2-flip"); void hiloCard.offsetWidth; hiloCard.classList.add("v2-flip");
+  });
 })();
 
 syncBalLvl("ace"); syncBalLvl("oly"); syncBalLvl("fish");

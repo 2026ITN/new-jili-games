@@ -1,0 +1,415 @@
+/* ================================================================
+   vibe2.css — table/card games real-table vibe layer (2026-12-21)
+   Baccarat · Roulette · Teen Patti · Andar Bahar · Hi-Lo
+   Visual only. Loaded by asset14.js (body.vibe2). No layout boxes
+   inside boxes: piles/hands sit directly on the felt. Animations
+   are transform/opacity only; no blur filters.
+================================================================ */
+body.vibe2{
+  --v2-gold:#ffd900; --v2-gold2:#b8860b; --v2-cream:#fff6d8;
+  --v2-felt-hi:#1d8a52; --v2-felt:#0c5a34; --v2-felt-lo:#052e1b;
+  --v2-rail:#4a2c12; --v2-win:#2bf598;
+}
+body.vibe2 :is(#view-baccarat,#view-roulette,#view-teenpatti,#view-andar,#view-hilo){
+  --v2-scope:1;
+}
+
+/* ---------- felt table depth (baccarat / andar / teen patti) ---------- */
+body.vibe2 :is(#view-baccarat,#view-andar) .felt,
+body.vibe2 #view-teenpatti .tp-table{
+  position:relative; isolation:isolate; overflow:hidden;
+  border-radius:18px; border:7px solid var(--v2-rail);
+  background:
+    radial-gradient(90% 62% at 50% 34%, rgba(255,246,216,.14), rgba(255,246,216,0) 62%),
+    radial-gradient(130% 120% at 50% 0%, var(--v2-felt-hi), var(--v2-felt) 52%, var(--v2-felt-lo) 88%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255,217,0,.28),
+    inset 0 18px 34px rgba(255,255,255,.07),
+    inset 0 -46px 64px rgba(0,0,0,.55),
+    inset 0 0 90px rgba(0,0,0,.5),
+    0 18px 38px rgba(0,0,0,.6);
+}
+/* felt grain + printed centre ring, painted on the cloth itself */
+body.vibe2 :is(#view-baccarat,#view-andar) .felt::before,
+body.vibe2 #view-teenpatti .tp-table::before{
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.4px) 0 0/7px 7px,
+    radial-gradient(rgba(0,0,0,.14) 1px, transparent 1.4px) 3px 4px/9px 9px;
+  opacity:.55;
+}
+body.vibe2 :is(#view-baccarat,#view-andar) .felt::after,
+body.vibe2 #view-teenpatti .tp-table::after{
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  left:50%; top:44%; width:min(74%,430px); aspect-ratio:1.9;
+  transform:translate(-50%,-50%);
+  border:2px solid rgba(255,217,0,.20); border-radius:50%;
+  box-shadow:inset 0 0 0 7px rgba(0,0,0,.10), 0 0 0 7px rgba(0,0,0,.08);
+}
+/* teen patti keeps its royal-purple cloth */
+body.vibe2 #view-teenpatti .tp-table{
+  background:
+    radial-gradient(90% 62% at 50% 34%, rgba(255,246,216,.13), rgba(255,246,216,0) 62%),
+    radial-gradient(130% 120% at 50% 0%, #6d28d9, #3b1478 54%, #17063a 90%);
+}
+body.vibe2 #view-teenpatti .tp-table::after{ border-color:rgba(196,181,253,.30); }
+
+/* ---------- cards: stock, sheen, deal + flip feel ---------- */
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) :is(#baccPCards,#baccBCards,#tpYou,#tpDealer,#andarPile,#baharPile,#andarJoker){
+  perspective:640px;
+}
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card{
+  position:relative; border-radius:8px; border:1px solid #b9c4d6;
+  background:linear-gradient(155deg,#ffffff 0%,#f4f6fb 55%,#dde4f0 100%);
+  box-shadow:
+    inset 0 0 0 3px #fff, inset 0 0 0 4px rgba(120,140,175,.35),
+    inset 0 -10px 16px rgba(90,110,150,.14),
+    0 3px 0 rgba(0,0,0,.22), 0 12px 20px rgba(0,0,0,.5);
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card.red{ color:#c40e31; }
+/* card back: diamond lattice + gilt frame */
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card.card-back{
+  color:#ffe9b0; border-color:#f3d27a;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,217,0,.20) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(255,217,0,.20) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg,#a31621,#6d0d18 60%,#4d0810);
+  box-shadow:
+    inset 0 0 0 3px #7a101c, inset 0 0 0 5px rgba(255,217,0,.75),
+    0 3px 0 rgba(0,0,0,.25), 0 12px 20px rgba(0,0,0,.5);
+}
+/* deal: flies in from the shoe, turning over as it lands */
+@keyframes v2Deal{
+  0%{ opacity:0; transform:translate3d(26px,-44px,0) rotate(-13deg) rotateY(74deg) scale(.82); }
+  55%{ opacity:1; transform:translate3d(-3px,4px,0) rotate(2.5deg) rotateY(-12deg) scale(1.03); }
+  100%{ opacity:1; transform:none; }
+}
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card.deal-card{
+  animation:v2Deal .52s cubic-bezier(.22,.9,.3,1.15) both;
+  transform-origin:50% 80%; backface-visibility:hidden;
+}
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card:nth-child(2){ animation-delay:.13s; }
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card:nth-child(3){ animation-delay:.26s; }
+body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card:nth-child(4){ animation-delay:.39s; }
+/* hands fan very slightly once settled (andar piles keep their overlap) */
+body.vibe2 :is(#baccPCards,#baccBCards,#tpYou,#tpDealer) .mini-card:first-child{ rotate:-2.4deg; }
+body.vibe2 :is(#baccPCards,#baccBCards,#tpYou,#tpDealer) .mini-card:last-child{ rotate:2.4deg; }
+body.vibe2 :is(#baccPCards,#baccBCards,#tpYou,#tpDealer) .mini-card:only-child{ rotate:0deg; }
+
+/* winning hand lifts + glows, losing hand settles back (JS hook tags) */
+body.vibe2 .v2-hand-win .mini-card{
+  box-shadow:
+    inset 0 0 0 3px #fff, inset 0 0 0 4px rgba(43,245,152,.65),
+    0 0 0 2px rgba(43,245,152,.85), 0 0 22px rgba(43,245,152,.55),
+    0 16px 26px rgba(0,0,0,.55);
+}
+body.vibe2 .v2-hand-dim{ opacity:.55; }
+body.vibe2 :is(.v2-hand-win,.v2-hand-dim){ transition:opacity .45s ease; }
+
+/* ---------- score badges: gilt coins ---------- */
+body.vibe2 #view-baccarat .score-badge{
+  width:34px; height:34px; margin-left:8px; font-size:16px; color:#2a1a02;
+  background:radial-gradient(circle at 34% 28%, #fff3b0, var(--v2-gold) 46%, var(--v2-gold2) 92%);
+  border:2px dashed rgba(122,84,4,.75);
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.85), inset 0 -3px 5px rgba(122,84,4,.55),
+             0 5px 12px rgba(0,0,0,.5);
+}
+@keyframes v2Pop{ 0%{transform:scale(.55)} 55%{transform:scale(1.28)} 100%{transform:scale(1)} }
+body.vibe2 .v2-pop{ animation:v2Pop .42s cubic-bezier(.2,1.5,.4,1) both; }
+
+/* bead road: glossy beads, newest ringed */
+body.vibe2 #view-baccarat .road i{
+  background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.75), rgba(255,255,255,0) 46%), #2563eb;
+  box-shadow:inset 0 -3px 5px rgba(0,0,0,.4), 0 3px 7px rgba(0,0,0,.45);
+}
+body.vibe2 #view-baccarat .road i.B{ background-color:#d80f36; }
+body.vibe2 #view-baccarat .road i.T{ background-color:#16a34a; }
+body.vibe2 #view-baccarat .road i:last-child{
+  outline:2px solid var(--v2-cream); outline-offset:1px; animation:v2Pop .42s cubic-bezier(.2,1.5,.4,1) both;
+}
+
+/* ---------- chip spots: printed circles, raised when bet ---------- */
+body.vibe2 :is(#view-baccarat,#view-andar) .spot{
+  position:relative; border:2px dashed rgba(255,246,216,.55); border-radius:14px;
+  background:radial-gradient(120% 130% at 50% 0%, rgba(255,255,255,.10), rgba(0,0,0,.30) 70%);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.10);
+  letter-spacing:.04em; transition:transform .14s ease, opacity .2s ease;
+}
+body.vibe2 :is(#view-baccarat,#view-andar) .spot small{ color:#ffe27a; letter-spacing:.08em; }
+body.vibe2 :is(#view-baccarat,#view-andar) .spot:disabled{ opacity:.72; }
+/* the chip that lands on your spot */
+body.vibe2 :is(#view-baccarat,#view-andar) .spot.sel,
+body.vibe2 #view-roulette :is(.roul-num,.roul-out button).sel{
+  transform:translateY(-3px);
+}
+body.vibe2 :is(#view-baccarat,#view-andar) .spot.sel{
+  border-style:solid; border-color:var(--v2-gold);
+  background:radial-gradient(120% 130% at 50% 0%, rgba(255,217,0,.30), rgba(0,0,0,.34) 72%);
+  box-shadow:0 5px 0 rgba(0,0,0,.42), 0 12px 22px rgba(0,0,0,.5),
+             inset 0 1px 0 rgba(255,255,255,.35), 0 0 18px rgba(255,217,0,.40);
+}
+body.vibe2 :is(#view-baccarat,#view-andar) .spot.sel::after,
+body.vibe2 #view-roulette :is(.roul-num,.roul-out button).sel::after{
+  content:""; position:absolute; top:-11px; right:-7px; width:27px; height:27px;
+  border-radius:50%; pointer-events:none;
+  background:
+    radial-gradient(circle, #fff6d8 0 34%, transparent 35%),
+    repeating-conic-gradient(#f8fafc 0 26deg, #c40e31 26deg 52deg);
+  border:2px solid rgba(0,0,0,.35);
+  box-shadow:0 4px 9px rgba(0,0,0,.55), inset 0 -3px 5px rgba(0,0,0,.30);
+  animation:v2ChipDrop .38s cubic-bezier(.2,1.5,.4,1) both;
+}
+@keyframes v2ChipDrop{
+  0%{ opacity:0; transform:translateY(-16px) scale(1.25); }
+  60%{ opacity:1; transform:translateY(2px) scale(.94); }
+  100%{ opacity:1; transform:none; }
+}
+/* win spot highlight: green ring breathes via a fading halo layer */
+body.vibe2 :is(#view-baccarat,#view-andar) .spot.won{
+  border-style:solid; border-color:var(--v2-win); color:#eafff4;
+  background:radial-gradient(120% 130% at 50% 0%, rgba(43,245,152,.42), rgba(0,0,0,.30) 74%);
+  box-shadow:0 5px 0 rgba(0,0,0,.42), 0 0 0 2px rgba(43,245,152,.8), 0 0 26px rgba(43,245,152,.65);
+}
+body.vibe2 :is(#view-baccarat,#view-andar) .spot.won::before{
+  content:""; position:absolute; inset:-7px; border-radius:18px; pointer-events:none;
+  border:2px solid rgba(43,245,152,.85);
+  animation:v2Halo 1s ease-out infinite;
+}
+@keyframes v2Halo{
+  0%{ opacity:.95; transform:scale(.985); }
+  100%{ opacity:0; transform:scale(1.07); }
+}
+body.vibe2 :is(#view-baccarat,#view-andar) .spot.won::after{
+  background:
+    radial-gradient(circle, #2a1a02 0 34%, transparent 35%),
+    repeating-conic-gradient(#fff3b0 0 26deg, var(--v2-gold2) 26deg 52deg);
+}
+
+/* ---------- roulette: glowing wheel, raised board chips ---------- */
+body.vibe2 #view-roulette .ostage{
+  background:
+    radial-gradient(90% 55% at 50% 22%, rgba(255,246,216,.12), rgba(255,246,216,0) 60%),
+    radial-gradient(130% 120% at 50% 0%, var(--v2-felt-hi), var(--v2-felt) 52%, var(--v2-felt-lo) 90%);
+  box-shadow:inset 0 0 0 2px rgba(255,217,0,.22), inset 0 -40px 60px rgba(0,0,0,.5);
+}
+body.vibe2 #view-roulette .wheel-wrap{ position:relative; isolation:isolate; }
+body.vibe2 #view-roulette .wheel-wrap::before{
+  content:""; position:absolute; z-index:-1; left:50%; top:52%;
+  width:min(340px,86vw); aspect-ratio:1; border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle, rgba(255,217,0,.30), rgba(43,245,152,.14) 52%, rgba(0,0,0,0) 72%);
+  opacity:.55; transition:opacity .4s ease;
+}
+body.vibe2 #view-roulette .wheel-wrap.v2-spinning::before{
+  opacity:1; animation:v2WheelGlow 1.15s ease-in-out infinite alternate;
+}
+@keyframes v2WheelGlow{ from{opacity:.55} to{opacity:1} }
+body.vibe2 #view-roulette #roulWheelSvg{
+  border-radius:50%;
+  box-shadow:0 0 0 7px #3a2410, 0 0 0 9px rgba(255,217,0,.55),
+             0 24px 44px rgba(0,0,0,.65), 0 0 34px rgba(255,217,0,.22);
+}
+body.vibe2 #view-roulette .wheel-pointer{
+  border-left-width:13px; border-right-width:13px; border-top-width:22px;
+  border-top-color:var(--v2-gold);
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));
+}
+body.vibe2 #view-roulette #roulPickLabel{
+  display:table; margin:2px auto 0; padding:5px 16px; border-radius:999px;
+  background:rgba(0,0,0,.38); border:1px solid rgba(255,217,0,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 6px 14px rgba(0,0,0,.4);
+  letter-spacing:.05em;
+}
+/* board cells sit proud of the cloth; selected carries a chip */
+body.vibe2 #view-roulette .roul-num,
+body.vibe2 #view-roulette .roul-out button{
+  position:relative; border:1px solid rgba(255,246,216,.4);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.28), inset 0 -8px 12px rgba(0,0,0,.35),
+             0 3px 0 rgba(0,0,0,.45), 0 7px 13px rgba(0,0,0,.38);
+  transition:transform .12s ease, opacity .2s ease;
+}
+body.vibe2 #view-roulette .roul-num.r{ background:linear-gradient(180deg,#d81b45,#8f0a28); }
+body.vibe2 #view-roulette .roul-num.b{ background:linear-gradient(180deg,#334155,#111827); }
+body.vibe2 #view-roulette .roul-num.g{ background:linear-gradient(180deg,#12a85c,#076b38); }
+body.vibe2 #view-roulette .roul-out button{
+  background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.34));
+}
+body.vibe2 #view-roulette :is(.roul-num,.roul-out button):active{ transform:translateY(2px); }
+body.vibe2 #view-roulette :is(.roul-num,.roul-out button):disabled{ opacity:.78; }
+body.vibe2 #view-roulette :is(.roul-num,.roul-out button).sel{
+  outline:2px solid var(--v2-gold); outline-offset:-2px; color:#fffbe8;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4), 0 6px 0 rgba(0,0,0,.45),
+             0 12px 20px rgba(0,0,0,.5), 0 0 18px rgba(255,217,0,.55);
+}
+body.vibe2 #view-roulette :is(.roul-num,.roul-out button).sel::after{
+  width:21px; height:21px; top:-8px; right:-5px; z-index:2;
+}
+/* winning pocket on the board (JS hook tags .v2-hit) */
+body.vibe2 #view-roulette .roul-num.v2-hit{
+  outline:3px solid var(--v2-win); outline-offset:-3px; z-index:1;
+  box-shadow:0 0 0 2px rgba(43,245,152,.7), 0 0 26px rgba(43,245,152,.8),
+             inset 0 2px 0 rgba(255,255,255,.45);
+  animation:v2HitPulse .55s ease-in-out 6 alternate;
+}
+@keyframes v2HitPulse{ from{transform:scale(1)} to{transform:scale(1.16)} }
+body.vibe2 #view-roulette .roul-hist i{
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.5), inset 0 -4px 6px rgba(0,0,0,.45),
+             0 4px 9px rgba(0,0,0,.45);
+}
+body.vibe2 #view-roulette .roul-hist i:first-of-type{
+  outline:2px solid var(--v2-cream); outline-offset:1px;
+  animation:v2Pop .42s cubic-bezier(.2,1.5,.4,1) both;
+}
+
+/* ---------- teen patti: pot coin, hand badges, raised actions ---------- */
+body.vibe2 #view-teenpatti .pot-line{
+  display:table; margin:10px auto; padding:6px 20px 6px 14px; border-radius:999px;
+  color:#2a1a02; letter-spacing:.03em;
+  background:linear-gradient(180deg,#fff3b0,var(--v2-gold) 52%,#d9a400);
+  border:1px solid #fff0a3;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.9), inset 0 -4px 7px rgba(122,84,4,.5),
+             0 8px 18px rgba(0,0,0,.5), 0 0 20px rgba(255,217,0,.30);
+}
+body.vibe2 #view-teenpatti .pot-line::before{ content:"🪙 "; }
+body.vibe2 #view-teenpatti :is(#tpYouHand,#tpDealerHand){
+  display:table; margin:7px auto 0; padding:3px 14px; border-radius:999px;
+  background:rgba(0,0,0,.40); border:1px solid rgba(255,217,0,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  letter-spacing:.07em; font-size:13.5px;
+}
+body.vibe2 #view-teenpatti .tp-actions button{
+  box-shadow:0 4px 0 rgba(0,0,0,.45), 0 10px 18px rgba(0,0,0,.45),
+             inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .12s ease, opacity .2s ease;
+}
+body.vibe2 #view-teenpatti .tp-actions button:active:not(:disabled){ transform:translateY(3px); }
+
+/* ---------- andar bahar: piles on the cloth, glowing joker ---------- */
+body.vibe2 #view-andar .pile-box{
+  background:transparent; border:0; box-shadow:none; border-radius:14px;
+  transition:opacity .45s ease;
+}
+body.vibe2 #view-andar .pile-box b{ letter-spacing:.14em; text-shadow:0 2px 8px rgba(0,0,0,.6); }
+body.vibe2 #view-andar :is(#andarCount,#baharCount){
+  display:table; margin:7px auto 0; padding:2px 12px; border-radius:999px;
+  background:rgba(0,0,0,.40); border:1px solid rgba(255,246,216,.35);
+  font-size:12.5px; font-weight:800; color:#e7fff3;
+}
+body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card{ margin:3px -7px; }
+body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card:first-child{ rotate:-5deg; }
+body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card:nth-child(2){ rotate:-1.5deg; }
+body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card:nth-child(3){ rotate:2deg; }
+body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card:last-child{ rotate:0deg; z-index:1; }
+body.vibe2 #view-andar #andarJoker .mini-card{
+  border:2px solid var(--v2-gold);
+  box-shadow:0 0 0 2px rgba(255,217,0,.55), 0 0 24px rgba(255,217,0,.55),
+             0 14px 24px rgba(0,0,0,.55);
+  animation:v2JokerGlow 1.6s ease-in-out infinite alternate;
+}
+@keyframes v2JokerGlow{ from{transform:translateY(0)} to{transform:translateY(-3px)} }
+/* winning pile: ring of light on the cloth (JS hook tags .v2-pile-win) */
+body.vibe2 #view-andar .pile-box.v2-pile-win{
+  box-shadow:inset 0 0 0 2px rgba(43,245,152,.9), inset 0 0 34px rgba(43,245,152,.28),
+             0 0 26px rgba(43,245,152,.45);
+}
+body.vibe2 #view-andar .pile-box.v2-pile-dim{ opacity:.55; }
+
+/* ---------- hi-lo: one card on green cloth ---------- */
+body.vibe2 #view-hilo .hilo-stage{
+  position:relative; isolation:isolate; overflow:hidden;
+  margin:12px 12px 4px; border-radius:18px; border:7px solid var(--v2-rail);
+  background:
+    radial-gradient(80% 58% at 50% 36%, rgba(255,246,216,.15), rgba(255,246,216,0) 62%),
+    radial-gradient(130% 125% at 50% 0%, var(--v2-felt-hi), var(--v2-felt) 54%, var(--v2-felt-lo) 92%);
+  box-shadow:inset 0 0 0 2px rgba(255,217,0,.26), inset 0 -42px 58px rgba(0,0,0,.55),
+             inset 0 0 80px rgba(0,0,0,.48), 0 16px 34px rgba(0,0,0,.55);
+}
+body.vibe2 #view-hilo .hilo-stage::after{
+  content:""; position:absolute; z-index:-1; left:50%; top:42%;
+  width:min(62%,300px); aspect-ratio:1.55; transform:translate(-50%,-50%);
+  border:2px solid rgba(255,217,0,.22); border-radius:50%;
+}
+body.vibe2 #view-hilo .playcard{
+  border:1px solid #b9c4d6; border-radius:13px;
+  background:linear-gradient(155deg,#ffffff,#f4f6fb 55%,#dde4f0);
+  box-shadow:inset 0 0 0 4px #fff, inset 0 0 0 5px rgba(120,140,175,.35),
+             inset 0 -16px 24px rgba(90,110,150,.16),
+             0 4px 0 rgba(0,0,0,.22), 0 22px 36px rgba(0,0,0,.6);
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+  transform-origin:50% 50%;
+}
+body.vibe2 #view-hilo .playcard .corner{ font-weight:900; }
+@keyframes v2Flip{
+  0%{ opacity:.25; transform:perspective(700px) rotateY(84deg) translateY(-10px) scale(.94); }
+  60%{ opacity:1; transform:perspective(700px) rotateY(-9deg) scale(1.02); }
+  100%{ opacity:1; transform:none; }
+}
+body.vibe2 #view-hilo .playcard.v2-flip{ animation:v2Flip .46s cubic-bezier(.22,.9,.3,1.12) both; }
+/* direction tint after a draw (JS hook: rank went up / down) */
+body.vibe2 #view-hilo .playcard.v2-up{
+  box-shadow:inset 0 0 0 4px #fff, inset 0 5px 0 var(--v2-win),
+             0 0 24px rgba(43,245,152,.45), 0 22px 36px rgba(0,0,0,.6);
+}
+body.vibe2 #view-hilo .playcard.v2-down{
+  box-shadow:inset 0 0 0 4px #fff, inset 0 -5px 0 #ff5c8a,
+             0 0 24px rgba(255,92,138,.40), 0 22px 36px rgba(0,0,0,.6);
+}
+body.vibe2 #view-hilo .hilo-btns .btn{
+  box-shadow:0 4px 0 rgba(0,0,0,.45), 0 11px 20px rgba(0,0,0,.45),
+             inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .12s ease, opacity .2s ease;
+}
+body.vibe2 #view-hilo .hilo-btns .btn:active:not(:disabled){ transform:translateY(3px); }
+body.vibe2 #view-hilo #hiloSub{ color:#e7fff3; font-weight:800; text-shadow:0 2px 8px rgba(0,0,0,.6); }
+
+/* history chips read as table markers in all five games */
+body.vibe2 :is(#view-andar,#view-hilo) .hist-strip .hc{
+  background:rgba(0,0,0,.42); border-color:rgba(255,246,216,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 4px 9px rgba(0,0,0,.35);
+}
+body.vibe2 :is(#view-andar,#view-hilo) .hist-strip .hc:first-of-type{
+  outline:1.5px solid rgba(255,246,216,.75); outline-offset:1px;
+}
+
+/* win banner inside these tables gets the gilt edge */
+body.vibe2 :is(#view-baccarat,#view-roulette,#view-teenpatti,#view-andar) .result-banner.win{
+  border:1.5px solid var(--v2-gold);
+  box-shadow:0 12px 28px rgba(0,0,0,.55), 0 0 24px rgba(255,217,0,.35);
+}
+
+/* ---------- 360px phones: keep the cloth, shrink the furniture ---------- */
+@media (max-width:480px){
+  body.vibe2 :is(#view-baccarat,#view-andar) .felt,
+  body.vibe2 #view-teenpatti .tp-table,
+  body.vibe2 #view-hilo .hilo-stage{ border-width:5px; border-radius:14px; }
+  body.vibe2 #view-hilo .hilo-stage{ margin:8px 8px 2px; }
+  body.vibe2 :is(#view-baccarat,#view-andar) .spot{ font-size:13.5px; padding-inline:3px; }
+  body.vibe2 :is(#view-baccarat,#view-andar) .spot.sel::after{ width:22px; height:22px; top:-9px; right:-4px; }
+  body.vibe2 #view-baccarat .score-badge{ width:29px; height:29px; font-size:14px; margin-left:5px; }
+  body.vibe2 #view-roulette .roul-num{ font-size:11.5px; }
+  body.vibe2 #view-roulette :is(.roul-num,.roul-out button).sel::after{ width:17px; height:17px; }
+  body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card{ margin:3px -9px; }
+  body.vibe2 #view-teenpatti .tp-actions button{ padding:0 12px; font-size:14px; }
+}
+/* ---------- desktop: a bigger table, same cloth ---------- */
+@media (min-width:861px){
+  body.vibe2 :is(#view-baccarat,#view-teenpatti,#view-andar) .mini-card{
+    width:62px; height:86px; font-size:21px;
+  }
+  body.vibe2 #view-andar :is(#andarPile,#baharPile) .mini-card{
+    width:52px !important; height:72px !important; font-size:17px !important;
+  }
+  body.vibe2 #view-roulette #roulWheelSvg{ width:min(330px,80vw) !important; }
+  body.vibe2 #view-hilo .playcard{ width:128px; height:178px; }
+}
+
+/* ---------- reduced motion: still table, no deal/flip/pulse ---------- */
+@media (prefers-reduced-motion: reduce){
+  body.vibe2 :is(#view-baccarat,#view-roulette,#view-teenpatti,#view-andar,#view-hilo)
+    :is(.mini-card,.spot,.roul-num,.roul-out button,.tp-actions button,.hilo-btns .btn,.playcard,.score-badge,.road i,.roul-hist i,.wheel-wrap){
+    animation:none !important; transition:none !important;
+  }
+  body.vibe2 :is(#view-baccarat,#view-andar) .spot.won::before{ animation:none; opacity:.8; }
+  body.vibe2 #view-andar #andarJoker .mini-card{ animation:none; }
+}

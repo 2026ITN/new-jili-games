@@ -1,0 +1,302 @@
+/* ============================================================
+   vibe1.css — New JILI real-game vibe layer (2026-12-21)
+   Crash / Aviator (#view-crash) · Jet (#view-jetx)
+   Super Ace (#view-slots) · Super Elements (#view-olympus)
+
+   INTEGRATION: load AFTER asset25.css (last stylesheet).
+   Pure presentation: no payout/bet logic, no JS. Every state
+   below keys off classes the engines already set:
+     .big-mult.white/.green/.red   multiplier state
+     .stage-sub.win/.lose          cash-out / flew-away
+     .ace-cell/.oly-cell.drop      reel drop-in
+     .ace-cell/.oly-cell.win-cell  winning symbols
+     .spin-gold.spinning           spin in progress
+     .result-banner.show.win       win banner
+   Animations are transform/opacity only. No blur, no conic.
+   No new boxes: light, glow and depth on existing surfaces.
+   ============================================================ */
+
+/* ---------- shared keyframes ---------- */
+@keyframes vibeMultPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes vibeMultBreathe{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.015);opacity:1}}
+@keyframes vibeCrashShake{0%{transform:translateX(0) scale(1.06)}25%{transform:translateX(-5px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}100%{transform:translateX(0) scale(1)}}
+@keyframes vibeHaloPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.55}50%{transform:translate(-50%,-50%) scale(1.14);opacity:.9}}
+@keyframes vibeDrop{0%{transform:translateY(-56px) scaleY(1.22);opacity:0}55%{transform:translateY(4px) scaleY(.94);opacity:1}78%{transform:translateY(-2px) scaleY(1.03)}100%{transform:none;opacity:1}}
+@keyframes vibeWinCell{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@keyframes vibeSheen{from{transform:translateX(-130%) skewX(-12deg);opacity:0}18%{opacity:1}82%{opacity:1}to{transform:translateX(230%) skewX(-12deg);opacity:0}}
+@keyframes vibeWinGlow{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes vibeWinLine{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes vibeSpinIdle{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes vibeSpinBusy{0%,100%{transform:scale(.96)}50%{transform:scale(1.02)}}
+@keyframes vibeBanner{0%{transform:scale(.82) translateY(8px);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes vibeCashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes vibeCountPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.04);opacity:1}}
+
+/* ============================================================
+   AVIATOR / CRASH — sky depth, plane glow, multiplier pulse
+   ============================================================ */
+/* layered sky: warm horizon glow low-left, cool depth top-right,
+   faint speed streaks baked into the backdrop (static paint) */
+#view-crash .stage{
+  background:
+    radial-gradient(560px 260px at 12% 108%,rgba(255,92,57,.34),transparent 62%),
+    radial-gradient(680px 340px at 88% -18%,rgba(56,120,255,.20),transparent 60%),
+    repeating-linear-gradient(178deg,transparent 0 46px,rgba(190,215,255,.045) 46px 47px),
+    radial-gradient(720px 360px at 18% -10%,#45101f 0%,#190713 52%,#060913 100%);
+  box-shadow:inset 0 1px 0 rgba(255,205,180,.14),inset 0 -26px 44px rgba(0,0,0,.55);
+}
+/* canvas stays transparent: backdrop + curve read as one scene */
+#view-crash #graph{position:relative;z-index:1}
+/* plane: hot rim glow + soft trail-coloured shadow (JS owns transform) */
+#view-crash #planeSvg{
+  filter:drop-shadow(-14px 6px 10px rgba(255,92,57,.45))
+         drop-shadow(0 0 9px rgba(255,59,92,.55))
+         drop-shadow(0 12px 14px rgba(0,0,0,.55));
+}
+/* multiplier halo behind the number, tinted by round state */
+#view-crash .stage-center::before,
+#view-jetx .stage-center::before{
+  content:"";position:absolute;left:50%;top:46%;z-index:-1;
+  width:min(420px,86vw);aspect-ratio:2.1;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;opacity:.55;
+  background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent 72%);
+}
+#view-crash .stage:has(.big-mult.green) .stage-center::before,
+#view-jetx .jetx2-stage:has(.big-mult.green) .stage-center::before{
+  background:radial-gradient(closest-side,rgba(43,245,152,.34),rgba(43,245,152,.10) 55%,transparent 74%);
+  animation:vibeHaloPulse 1.15s ease-in-out infinite;
+}
+#view-crash .stage:has(.big-mult.red) .stage-center::before,
+#view-jetx .jetx2-stage:has(.big-mult.red) .stage-center::before{
+  background:radial-gradient(closest-side,rgba(255,59,92,.36),rgba(255,59,92,.10) 55%,transparent 74%);
+  opacity:.9;
+}
+/* multiplier: layered neon, pulse while flying, shake-in on crash */
+#view-crash .big-mult,#view-jetx .big-mult{will-change:transform}
+#view-crash .big-mult.white,#view-jetx .big-mult.white{
+  text-shadow:0 2px 0 rgba(0,0,0,.45),0 10px 34px rgba(0,0,0,.65),0 0 26px rgba(190,215,255,.35);
+  animation:vibeMultBreathe 2.2s ease-in-out infinite;
+}
+#view-crash .big-mult.green,#view-jetx .big-mult.green{
+  text-shadow:0 2px 0 rgba(0,60,35,.55),0 0 18px rgba(43,245,152,.75),0 0 52px rgba(43,245,152,.45),0 12px 34px rgba(0,0,0,.6);
+  animation:vibeMultPulse .9s ease-in-out infinite;
+}
+#view-crash .big-mult.red,#view-jetx .big-mult.red{
+  text-shadow:0 2px 0 rgba(80,0,18,.6),0 0 18px rgba(255,59,92,.8),0 0 52px rgba(255,59,92,.5),0 12px 34px rgba(0,0,0,.65);
+  animation:vibeCrashShake .45s ease-out 1;
+}
+#view-crash .stage-sub.win,#view-jetx .stage-sub.win{text-shadow:0 0 16px rgba(43,245,152,.8)}
+#view-crash .stage-sub.lose{text-shadow:0 0 16px rgba(255,59,92,.75)}
+#view-crash .countdown-ring{
+  border-color:rgba(255,217,122,.45);
+  box-shadow:0 0 0 1px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5),0 0 18px rgba(255,180,60,.22);
+  animation:vibeCountPulse 1s ease-in-out infinite;
+}
+#view-crash .progress i{box-shadow:0 0 14px rgba(255,92,57,.85),0 0 4px rgba(255,59,92,.9)}
+/* cash-out button breathes while money is on the line */
+#view-crash .action-btn.btn-amber,#view-jetx .action-btn.btn-amber{
+  box-shadow:0 5px 0 rgba(122,72,0,.9),0 14px 28px rgba(0,0,0,.5),0 0 22px rgba(255,180,60,.4);
+  animation:vibeCashPulse .8s ease-in-out infinite;
+}
+#view-crash .action-btn.btn-amber:active,#view-jetx .action-btn.btn-amber:active{
+  transform:translateY(3px);box-shadow:0 2px 0 rgba(122,72,0,.9),0 8px 18px rgba(0,0,0,.5);
+}
+/* history + live bets: hot multipliers and cash-outs glow */
+#view-crash .pill.high,#view-jetx .hist-odds .odds.high{text-shadow:0 0 12px rgba(43,245,152,.75)}
+#view-crash .bet-row .out{color:#5ff5b0;text-shadow:0 0 12px rgba(43,245,152,.65);font-weight:800}
+#view-crash .bet-row .lost{opacity:.62}
+
+/* ============================================================
+   JET — space depth over the canvas, live-row lift
+   ============================================================ */
+#view-jetx .jetx2-stage{
+  background:
+    radial-gradient(620px 300px at 16% -12%,rgba(56,189,248,.30),transparent 60%),
+    radial-gradient(560px 280px at 92% 112%,rgba(43,245,152,.16),transparent 62%),
+    radial-gradient(700px 380px at 20% 0%,#0d5278,#04182e 60%,#020617);
+  box-shadow:inset 0 1px 0 rgba(165,220,255,.16),inset 0 -26px 44px rgba(0,0,0,.55);
+}
+/* vignette + top light above the painted canvas, clear in the middle */
+#view-jetx .jetx2-stage::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(165,220,255,.10),transparent 26%),
+    radial-gradient(118% 92% at 50% 44%,transparent 56%,rgba(0,0,0,.52) 100%);
+}
+#view-jetx .jetx-live .lr b{text-shadow:0 0 12px rgba(43,245,152,.6)}
+
+/* ============================================================
+   SLOTS SHARED — stage depth, spotlight, win celebration
+   ============================================================ */
+#view-slots .ace-stage{
+  background:
+    radial-gradient(640px 300px at 50% -14%,rgba(255,217,0,.20),transparent 58%),
+    radial-gradient(760px 460px at 50% 116%,rgba(0,0,0,.5),transparent 64%),
+    radial-gradient(700px 420px at 50% -10%,#177a68,#0a3d36 55%,#05201b);
+}
+#view-olympus .oly-stage{
+  background:
+    radial-gradient(640px 300px at 50% -14%,rgba(196,181,253,.30),transparent 58%),
+    radial-gradient(760px 460px at 50% 116%,rgba(0,0,0,.55),transparent 64%),
+    radial-gradient(700px 440px at 50% -10%,#6d28d9,#2e1065 55%,#12062e);
+}
+/* content rides above the spotlight wash; badge/orb keep their spots */
+#view-slots .ace-stage>:not(.buy-badge):not(.orb-pop),
+#view-olympus .oly-stage>:not(.buy-badge):not(.orb-pop){position:relative;z-index:1}
+#view-slots .ace-stage::before,#view-olympus .oly-stage::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(58% 34% at 50% 0%,rgba(255,255,255,.14),transparent 70%);
+}
+#view-slots .ace-stage::after,#view-olympus .oly-stage::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.8;
+  background:radial-gradient(122% 96% at 50% 42%,transparent 58%,rgba(0,0,0,.5) 100%);
+}
+/* win celebration: stage lights gold while winning cells are lit */
+#view-slots .ace-stage:has(.win-cell)::after,
+#view-olympus .oly-stage:has(.win-cell)::after{
+  opacity:1;animation:vibeWinGlow .55s ease-in-out infinite;
+  background:
+    radial-gradient(72% 52% at 50% 38%,rgba(255,217,0,.22),transparent 68%),
+    radial-gradient(122% 96% at 50% 42%,transparent 58%,rgba(0,0,0,.5) 100%);
+}
+#view-slots .stage-title,#view-olympus .stage-title{
+  text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 22px rgba(255,217,0,.4);
+}
+#view-slots .jack b{text-shadow:0 0 14px rgba(255,217,0,.65)}
+#view-slots .jack-row .jack:first-child{
+  border-color:rgba(255,233,120,.9);
+  box-shadow:0 0 18px rgba(255,217,0,.35),inset 0 1px 0 rgba(255,255,255,.25);
+}
+#view-slots .combo-bar span.cb.on,#view-olympus .combo-bar span.cb.on{
+  box-shadow:0 4px 0 rgba(122,72,0,.85),0 0 22px rgba(255,217,0,.75),inset 0 1px 0 #fff;
+}
+#view-slots .win-line,#view-olympus .win-line{
+  text-shadow:0 2px 0 rgba(0,0,0,.65),0 0 24px rgba(255,217,0,.55);
+}
+#view-slots .ace-stage:has(.win-cell) .win-line,
+#view-olympus .oly-stage:has(.win-cell) .win-line{animation:vibeWinLine .5s ease-in-out infinite}
+#view-slots .fs-banner:not(:empty),#view-olympus .fs-banner:not(:empty){
+  text-shadow:0 0 18px rgba(255,217,0,.8);animation:vibeCountPulse 1s ease-in-out infinite;
+}
+#view-olympus .orb-pop{
+  box-shadow:0 0 34px rgba(228,5,60,.9),0 14px 28px rgba(0,0,0,.55),inset 0 3px 6px rgba(255,255,255,.55);
+}
+
+/* ---------- reels: gloss, drop stretch, shine sweep ---------- */
+#view-slots .ace-grid,#view-olympus .oly-grid{position:relative}
+#view-slots .ace-grid::after,#view-olympus .oly-grid::after{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.16) 50%,transparent 60%);
+  transform:translateX(-130%) skewX(-12deg);
+}
+/* light sweeps the reels while spinning, once more on a win */
+#view-slots .ace-stage:has(.spin-gold.spinning) .ace-grid::after,
+#view-olympus .oly-stage:has(.spin-gold.spinning) .oly-grid::after{animation:vibeSheen .85s ease-in-out infinite}
+#view-slots .ace-stage:has(.win-cell) .ace-grid::after,
+#view-olympus .oly-stage:has(.win-cell) .oly-grid::after{animation:vibeSheen 1.15s ease-in-out 2}
+#view-slots .ace-cell{
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -12px 16px rgba(30,50,90,.18),
+             0 6px 14px rgba(0,0,0,.45);
+}
+#view-olympus .oly-cell{
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -12px 18px rgba(20,4,60,.45),
+             0 6px 14px rgba(0,0,0,.45);
+  text-shadow:0 4px 14px rgba(0,0,0,.55);
+}
+/* drop-in with vertical stretch = spin-blur feel, transform only */
+#view-slots .ace-cell.drop{animation:vibeDrop .48s cubic-bezier(.2,.9,.3,1.2) both}
+#view-olympus .oly-cell.drop{animation:vibeDrop .44s cubic-bezier(.2,.9,.3,1.2) both}
+/* winning symbols: gold ring, deep glow, proud pulse */
+#view-slots .ace-cell.win-cell,#view-olympus .oly-cell.win-cell{
+  outline:3px solid #ffd900;outline-offset:-1px;z-index:2;
+  box-shadow:0 0 0 2px rgba(255,217,0,.55),0 0 30px rgba(255,217,0,.9),
+             inset 0 2px 0 rgba(255,255,255,.9),0 10px 22px rgba(0,0,0,.5);
+  animation:vibeWinCell .45s ease-in-out infinite;
+}
+#view-slots .ace-cell.golden{box-shadow:inset 0 2px 0 #fffbe0,inset 0 -12px 16px rgba(140,90,0,.35),0 0 20px rgba(255,217,0,.5),0 6px 14px rgba(0,0,0,.45)}
+#view-slots .ace-cell.wild{box-shadow:inset 0 2px 0 #fffbe0,inset 0 -12px 16px rgba(150,60,0,.4),0 0 26px rgba(245,158,11,.75),0 6px 14px rgba(0,0,0,.45)}
+#view-slots .ace-cell.scat{box-shadow:inset 0 2px 0 #fffbe0,0 0 30px rgba(255,217,0,.85),0 6px 14px rgba(0,0,0,.45)}
+
+/* ---------- SPIN button: chunky 3D gold coin ---------- */
+#view-slots .spin-gold,#view-olympus .spin-gold{
+  position:relative;letter-spacing:.06em;
+  background:radial-gradient(circle at 34% 26%,#fffbe0 0%,#ffe94d 34%,#f5b301 68%,#c99300 100%);
+  border:3px solid #fff3a3;
+  box-shadow:0 7px 0 #8a5a00,0 18px 32px rgba(0,0,0,.6),0 0 30px rgba(245,197,66,.5),
+             inset 0 3px 5px rgba(255,255,255,.95),inset 0 -10px 16px rgba(138,90,0,.55);
+  text-shadow:0 1px 0 rgba(255,251,224,.9);
+  transition:transform .12s ease,box-shadow .12s ease;
+  animation:vibeSpinIdle 2.4s ease-in-out infinite;
+}
+#view-slots .spin-gold:active,#view-olympus .spin-gold:active{
+  transform:translateY(5px) scale(.98);animation:none;
+  box-shadow:0 2px 0 #8a5a00,0 10px 20px rgba(0,0,0,.55),0 0 22px rgba(245,197,66,.45),
+             inset 0 3px 5px rgba(255,255,255,.9),inset 0 -8px 14px rgba(138,90,0,.55);
+}
+/* busy: firm pulse instead of rotating the label */
+#view-slots .spin-gold.spinning,#view-olympus .spin-gold.spinning{
+  animation:vibeSpinBusy .55s ease-in-out infinite;opacity:.92;
+  box-shadow:0 5px 0 #8a5a00,0 14px 26px rgba(0,0,0,.55),0 0 38px rgba(245,197,66,.75),
+             inset 0 3px 5px rgba(255,255,255,.95),inset 0 -10px 16px rgba(138,90,0,.55);
+}
+#view-slots .spin-gold:disabled,#view-olympus .spin-gold:disabled{animation:none}
+#view-slots .spin-gold:focus-visible,#view-olympus .spin-gold:focus-visible{
+  outline:3px solid #5ff5b0;outline-offset:3px;
+}
+/* side controls get the same tactile edge, no new boxes */
+#view-slots .buy-badge,#view-olympus .buy-badge{
+  box-shadow:0 5px 0 rgba(110,4,45,.9),0 14px 26px rgba(216,15,92,.5),inset 0 1px 0 rgba(255,255,255,.6);
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+#view-slots .buy-badge:active,#view-olympus .buy-badge:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(110,4,45,.9),0 8px 18px rgba(216,15,92,.45)}
+#view-slots .bet-chip-btn,#view-olympus .bet-chip-btn{
+  box-shadow:0 4px 0 rgba(90,60,0,.85),0 12px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18);
+}
+#view-slots .mini-ctl button.on,#view-olympus .mini-ctl button.on{box-shadow:0 0 16px rgba(255,217,0,.55)}
+
+/* ---------- win banner celebration (slots / elements / jet) ---------- */
+#view-slots .result-banner.show.win,
+#view-olympus .result-banner.show.win,
+#view-jetx .result-banner.show.win{
+  background:linear-gradient(135deg,rgba(0,200,83,.42),rgba(255,213,79,.30));
+  border-color:#2bf598;color:#d9ffe9;
+  box-shadow:0 0 26px rgba(43,245,152,.45),0 14px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35);
+  animation:vibeBanner .45s cubic-bezier(.2,1.4,.4,1) both;
+}
+
+/* ---------- small phones (360px) ---------- */
+@media(max-width:420px){
+  #view-crash .stage-center::before,#view-jetx .stage-center::before{width:92vw}
+  #view-crash #planeSvg{filter:drop-shadow(-9px 5px 8px rgba(255,92,57,.45)) drop-shadow(0 0 7px rgba(255,59,92,.55)) drop-shadow(0 9px 11px rgba(0,0,0,.55))}
+  #view-slots .ace-cell.win-cell,#view-olympus .oly-cell.win-cell{outline-width:2px}
+  #view-slots .spin-gold,#view-olympus .spin-gold{
+    box-shadow:0 6px 0 #8a5a00,0 14px 24px rgba(0,0,0,.6),0 0 22px rgba(245,197,66,.45),
+               inset 0 3px 5px rgba(255,255,255,.95),inset 0 -9px 14px rgba(138,90,0,.55);
+  }
+}
+/* ---------- desktop: hover lift + deeper stage light ---------- */
+@media(min-width:861px) and (hover:hover){
+  #view-slots .spin-gold:hover:not(:disabled),#view-olympus .spin-gold:hover:not(:disabled){
+    transform:translateY(-3px) scale(1.04);animation:none;
+    box-shadow:0 10px 0 #8a5a00,0 24px 40px rgba(0,0,0,.62),0 0 42px rgba(245,197,66,.65),
+               inset 0 3px 5px rgba(255,255,255,.95),inset 0 -10px 16px rgba(138,90,0,.55);
+  }
+  #view-slots .buy-badge:hover,#view-olympus .buy-badge:hover{transform:translateY(-2px)}
+}
+/* ---------- reduced motion: still, but keep the material ---------- */
+@media (prefers-reduced-motion: reduce){
+  #view-crash .big-mult,#view-jetx .big-mult,
+  #view-crash .stage-center::before,#view-jetx .stage-center::before,
+  #view-crash .countdown-ring,#view-crash .action-btn.btn-amber,#view-jetx .action-btn.btn-amber,
+  #view-slots .ace-cell.drop,#view-olympus .oly-cell.drop,
+  #view-slots .ace-cell.win-cell,#view-olympus .oly-cell.win-cell,
+  #view-slots .ace-grid::after,#view-olympus .oly-grid::after,
+  #view-slots .ace-stage::after,#view-olympus .oly-stage::after,
+  #view-slots .win-line,#view-olympus .win-line,
+  #view-slots .fs-banner,#view-olympus .fs-banner,
+  #view-slots .spin-gold,#view-olympus .spin-gold,
+  #view-slots .result-banner.show.win,#view-olympus .result-banner.show.win,
+  #view-jetx .result-banner.show.win{animation:none!important}
+  #view-slots .spin-gold,#view-olympus .spin-gold,
+  #view-slots .buy-badge,#view-olympus .buy-badge{transition:none}
+}

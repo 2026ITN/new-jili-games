@@ -33,7 +33,11 @@ function errText(e){return {'invalid_login':'Username বা password মেল�
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক Unique ID দিন (NG-000123)','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
  'login_required':'আবার login করুন'}[e.message]||e.message}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
-function capture(el,ev,fn){ if(el) el.addEventListener(ev,function(e){e.preventDefault();e.stopImmediatePropagation();fn(e)},true); }
+function capture(el,ev,fn){ if(!el)return;
+  /* Clone to strip the page's old local-demo handlers (they ran first and
+     blocked/confused the real server login, create-user and deposit). */
+  var c=el.cloneNode(true); el.parentNode.replaceChild(c,el);
+  c.addEventListener(ev,function(e){e.preventDefault();e.stopImmediatePropagation();fn(e)},true); }
 
 /* ---------------- GAMES (user) ---------------- */
 if(ROLE==='user'){
@@ -216,7 +220,7 @@ if(ROLE==='agent'){
     .then(function(j){NG.user=j.user;$('loginError').classList.remove('show');$('loginPass').value='';
       $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
       window.NGAgent.goto('dashboard');return refresh()})
-    .catch(function(){$('loginError').classList.add('show')});
+    .catch(function(e){var le=$('loginError');le.textContent='✖ '+errText(e);le.classList.add('show')});
   });
   capture($('logoutBtn'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;clearLocal();
     $('appView').classList.add('hidden');$('loginView').classList.remove('hidden')});

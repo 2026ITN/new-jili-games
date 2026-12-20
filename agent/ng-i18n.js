@@ -681,7 +681,17 @@ mo.observe(document.body,{childList:true,subtree:true,characterData:true,
 if(!document.querySelector(".lang-toggle")){
   var tg=document.createElement("div");
   tg.innerHTML='<span class="lang-toggle" role="group" aria-label="Language" style="position:fixed;top:10px;right:10px;z-index:9999;display:inline-flex;gap:4px;background:rgba(4,16,46,.92);border:1px solid rgba(255,217,0,.55);border-radius:999px;padding:4px"><button type="button" class="lang-en-btn on" style="border:0;border-radius:999px;padding:6px 12px;font-weight:800;cursor:pointer">EN</button><button type="button" class="lang-bn-btn" style="border:0;border-radius:999px;padding:6px 12px;font-weight:800;cursor:pointer">বাংলা</button></span>';
-  document.body.appendChild(tg.firstChild);
+  var langTg=tg.firstChild, langSlot=document.querySelector(".lang-slot");
+  /* Header slot inside the app; float only on the login screen so it never overlaps app content */
+  function placeLang(){
+    var app=document.getElementById("appView");
+    var inApp=!langSlot || (app && !app.classList.contains("hidden"));
+    if(inApp && langSlot){ if(langTg.parentNode!==langSlot) langSlot.appendChild(langTg); }
+    else if(langTg.parentNode!==document.body){ document.body.appendChild(langTg); }
+  }
+  placeLang();
+  var appEl=document.getElementById("appView");
+  if(appEl && window.MutationObserver) new MutationObserver(placeLang).observe(appEl,{attributes:true,attributeFilter:["class"]});
 }
 window.__setLang=setLang2;
 setLang2("en"); /* English by default */

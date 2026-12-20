@@ -144,3 +144,123 @@ label,.field span{color:#c7d7f5}
   main{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}}
+
+/* ===== Agent UI/UX overhaul + header language slot (2026-12-21) ===== */
+.lang-slot{display:inline-flex;align-items:center;flex:none}
+.lang-slot .lang-toggle{position:static!important;top:auto!important;right:auto!important;z-index:auto;
+  padding:3px!important;box-shadow:none!important}
+.lang-slot .lang-toggle button{min-height:44px!important;padding:6px 13px!important;font-size:13px}
+/* compact topbar: title | balance | language, nothing floating over content */
+.topbar{padding:10px 16px!important;gap:10px!important;flex-wrap:nowrap}
+.topbar>div:first-child{min-width:0;flex:1 1 auto}
+.topbar h1{font-size:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .date{font-size:12px!important;margin-top:1px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-balance{margin-left:0!important;padding:6px 13px 6px 7px!important;gap:7px!important;min-height:44px;flex:none}
+.top-balance .dot{width:28px!important;height:28px!important}
+main{padding:18px 20px 56px!important}
+/* compact hero: balance first, actions thumb-size, side facts in 2 columns */
+.hero{padding:18px!important;gap:16px!important;border-radius:20px!important}
+.hero .label{font-size:11.5px!important}
+.hero .amount{font-size:clamp(28px,6vw,38px)!important;margin:5px 0 3px!important}
+.hero .note{font-size:13px!important;line-height:1.45}
+.hero-actions{margin-top:14px!important;gap:8px!important}
+.hero-actions .btn{flex:1 1 128px;min-height:48px}
+.hero-side{padding:12px 14px!important;border-radius:16px!important}
+.hero-side .row{padding:6px 0!important;font-size:13.5px!important;gap:10px!important}
+.hero-side .v{text-align:right;word-break:break-word}
+/* compact stats + cards + sections */
+.stats{gap:10px!important;margin:12px 0!important}
+.stat{padding:14px!important;border-radius:16px!important}
+.stat .icon{width:36px!important;height:36px!important;margin-bottom:9px!important;border-radius:11px!important}
+.stat .num{font-size:21px!important;word-break:break-word}
+.stat .cap{font-size:12px!important}
+.grid-2,.users-layout{gap:12px!important}
+.card{padding:16px!important;border-radius:16px!important}
+.card-head{margin-bottom:11px!important;gap:10px!important}
+.card-head h2{font-size:16px!important}
+.section-head{margin-bottom:12px!important;gap:10px!important}
+.section-head h2{font-size:19px!important}
+.section-head .sub{font-size:13px!important;line-height:1.5}
+.link-btn{min-height:44px!important;padding:8px 10px!important}
+/* rows become clear tap cards */
+.req-row,.ledger-row,.user-row{padding:11px 0!important;gap:11px!important}
+.avatar{width:40px!important;height:40px!important;font-size:14.5px!important}
+.row-title{font-size:14.5px!important}
+.row-sub{font-size:12.5px!important;line-height:1.45}
+.row-amt{font-size:15px!important}
+.req-card{padding:13px 0!important;gap:12px!important}
+.req-amt{font-size:19px!important}
+.req-meta{font-size:13px!important;line-height:1.55!important}
+.req-btns{gap:8px!important;margin-top:11px!important}
+.req-btns .btn{flex:1 1 118px;min-height:48px}
+.rate-row{padding:12px 0!important;gap:11px!important}
+.empty{padding:20px 12px!important;border:1px dashed var(--m3-outline);border-radius:14px;
+  background:rgba(10,28,70,.35);color:var(--m3-muted)!important}
+/* filters: one swipe row, never wrapping into a tall block */
+.filters{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:5px;margin-bottom:11px!important;gap:7px!important}
+.filter-btn{flex:none;min-height:44px!important;padding:8px 17px!important;font-size:13.5px!important}
+.search .input{min-height:48px}
+/* forms: big fields, full-width primary action */
+label.field{margin-bottom:12px!important}
+label.field span{font-size:12.5px!important;margin-bottom:6px!important}
+.input{min-height:52px!important;border-radius:14px!important}
+.btn-block{min-height:52px}
+.form-note{font-size:12.5px!important;line-height:1.5!important}
+.sheet{padding:20px!important}
+.sheet-head{margin-bottom:14px!important}
+.sheet-head h2{font-size:18px!important}
+.chips{gap:7px!important;margin-bottom:13px!important}
+.chip{min-height:44px!important;padding:8px 15px!important}
+.methods{gap:7px!important;margin-bottom:13px!important}
+.method-btn{min-height:48px!important;border-radius:13px!important}
+.deposit-qr{padding:13px!important;margin-bottom:14px!important;gap:13px!important}
+/* login compact */
+.login-brand{padding:34px!important;gap:26px!important}
+.login-card{padding:26px 22px!important}
+.login-card h2{font-size:22px!important}
+.login-card .sub{margin:6px 0 18px!important;font-size:13.5px!important}
+@media(max-width:960px){
+  main{padding:14px 12px calc(104px + env(safe-area-inset-bottom,0px))!important}
+  .topbar{padding:9px 12px!important;gap:8px!important}
+  .topbar h1{font-size:16.5px!important}
+  .top-balance .lbl{display:none!important}
+  .top-balance{padding:5px 11px 5px 6px!important}
+  .lang-slot .lang-toggle button{padding:6px 11px!important;font-size:12.5px}
+  .login-brand{padding:22px 20px!important;gap:16px!important}
+  .login-brand h1{font-size:24px!important;line-height:1.25}
+  .login-side{padding:18px 14px 34px!important}
+  .hero{grid-template-columns:1fr!important;padding:16px!important;gap:13px!important}
+  .hero-side{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .hero-side .row{flex-direction:column;align-items:flex-start;gap:2px!important;padding:7px 0!important}
+  .hero-side .v{text-align:left}
+  .stats{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+  .stat{padding:11px 9px!important}
+  .stat .icon{width:32px!important;height:32px!important;margin-bottom:7px!important}
+  .stat .num{font-size:17px!important}
+  .stat .cap{font-size:11px!important;line-height:1.35}
+  .card{padding:14px!important}
+  .grid-2,.users-layout{grid-template-columns:1fr!important}
+  .search{margin-left:0!important;width:100%!important}
+  .req-card{flex-direction:column!important}
+  .req-row,.user-row{flex-wrap:wrap}
+  .req-row .row-actions,.user-row .row-actions{width:100%;flex-wrap:wrap}
+  .req-row .row-actions .btn,.user-row .row-actions .btn{flex:1 1 96px;min-height:48px}
+  /* bottom nav: 6 clear thumb targets, gold active pill */
+  .sidebar{padding:6px 6px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+    border-radius:20px 20px 0 0}
+  .nav{grid-template-columns:repeat(6,1fr)!important;gap:4px!important}
+  .nav-btn{min-height:56px!important;flex-direction:column;gap:3px!important;padding:7px 1px!important;
+    font-size:10.5px!important;border-radius:15px!important;justify-content:center;text-align:center;line-height:1.15}
+  .nav-btn svg{width:20px;height:20px}
+  .nav-btn.active{background:linear-gradient(180deg,#ffe94d,#f5b83d)!important;color:#1a1302!important;
+    box-shadow:0 8px 20px rgba(245,184,61,.42),inset 0 1px 0 rgba(255,255,255,.6)!important}
+  .nav-count{position:absolute;top:3px;right:calc(50% - 23px);margin:0!important;min-width:20px;height:20px;font-size:10.5px}
+  .toast{bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+  .sheet{padding:18px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+}
+@media(max-width:420px){
+  .stats{grid-template-columns:repeat(3,1fr)!important}
+  .stat:last-child{grid-column:auto!important}
+  .hero-actions .btn{flex:1 1 42%}
+  .hero-actions .btn:first-child{flex:1 1 100%}
+}

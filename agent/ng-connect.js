@@ -33,25 +33,29 @@ function errText(e){return {'invalid_login':'Username বা password মেল�
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক Unique ID দিন (NG-000123)','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
  'login_required':'আবার login করুন'}[e.message]||e.message}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
-function capture(el,ev,fn){ if(el) el.addEventListener(ev,function(e){e.preventDefault();e.stopImmediatePropagation();fn(e)},true); }
+function capture(el,ev,fn){ if(!el)return;
+  /* Clone to strip the page's old local-demo handlers (they ran first and
+     blocked/confused the real server login, create-user and deposit). */
+  var c=el.cloneNode(true); el.parentNode.replaceChild(c,el);
+  c.addEventListener(ev,function(e){e.preventDefault();e.stopImmediatePropagation();fn(e)},true); }
 
 /* ---------------- GAMES (user) ---------------- */
 if(ROLE==='user'){
   function shadow(u,pw){
-    var a=S.accounts.filter(function(x){return x.username.toLowerCase()===u.username.toLowerCase()})[0];
-    if(!a){a={id:'ng'+u.id,username:u.username,password:pw||'',role:'user',balance:u.balance,agentId:u.parent_id?('ng'+u.parent_id):null,commission:0,commissionEarned:0,wagered:0,returned:0,settledNet:0,commissionCredited:0};S.accounts.push(a)}
+    var a=window.S.accounts.filter(function(x){return x.username.toLowerCase()===u.username.toLowerCase()})[0];
+    if(!a){a={id:'ng'+u.id,username:u.username,password:pw||'',role:'user',balance:u.balance,agentId:u.parent_id?('ng'+u.parent_id):null,commission:0,commissionEarned:0,wagered:0,returned:0,settledNet:0,commissionCredited:0};window.S.accounts.push(a)}
     a.balance=u.balance; if(pw)a.password=pw; a.ngId=u.id; a.uniqueId=u.unique_id||window.NGID(u.id); a.ngParent=u.parent_id;
     return a;
   }
   function syncRequests(){
     return api('my_requests').then(function(j){
-      var mine=j.requests.map(function(r){return{id:'ngr'+r.id,kind:r.type,from:S.session,to:r.agent_id?('ng'+r.agent_id):'adm1',
+      var mine=j.requests.map(function(r){return{id:'ngr'+r.id,kind:r.type,from:window.S.session,to:r.agent_id?('ng'+r.agent_id):'adm1',
         amount:parseFloat(r.amount),method:r.method,trxId:r.trxid||null,payoutAccount:null,agentId:r.agent_id?('ng'+r.agent_id):null,
         status:r.status,time:'',date:r.created_at||''}});
-      S.requests=mine.concat(S.requests.filter(function(r){return String(r.id).indexOf('ngr')!==0&&r.from!==S.session}));
+      window.S.requests=mine.concat(window.S.requests.filter(function(r){return String(r.id).indexOf('ngr')!==0&&r.from!==window.S.session}));
     }).catch(function(){});
   }
-  function enter(u,pw){ NG.user=u; var a=shadow(u,pw); loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='Unique ID: '+(u.unique_id||window.NGID(u.id)); syncRequests().then(function(){save();renderAll()}); }
+  function enter(u,pw){ NG.user=u; var a=shadow(u,pw); window.PF.loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='Unique ID: '+(u.unique_id||window.NGID(u.id)); syncRequests().then(function(){window.PF.save();window.PF.renderAll()}); }
   function doLogin(){
     var un=$('pfUser').value.trim(), pw=$('pfPass').value;
     api('login',{username:un,password:pw,role:'user'}).then(function(j){$('pfErr').textContent='';enter(j.user,pw)})
@@ -72,7 +76,7 @@ if(ROLE==='user'){
     var send=function(agentId){api('user_request',{type:'deposit',amount:amount,trxid:trx,agent_id:agentId||undefined})
       .then(function(){ if(window.showVerifyBox)showVerifyBox(trx,amount); $('uDepAmt').value='';$('uDepTrx').value='';
         toast('✅ Transaction ID পাঠানো হয়েছে — ভেরিফাই করে আমরা জানাবো'); return syncRequests();})
-      .then(function(){save();renderAll()}).catch(function(e){toast('✖ '+errText(e))})};
+      .then(function(){window.PF.save();window.PF.renderAll()}).catch(function(e){toast('✖ '+errText(e))})};
     if(NG.user&&NG.user.parent_id) send(null);
     else api('agents_list').then(function(j){send(j.agents.length?j.agents[0].id:null)}).catch(function(e){toast('✖ '+errText(e))});
   });
@@ -86,21 +90,21 @@ if(ROLE==='user'){
     api('user_request',{type:'withdraw',amount:amount,sender:number}).then(function(){
       return api('me');
     }).then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
-    .then(function(){save();renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');$('uWdAmt').value='';$('uWdPass').value='';})
+    .then(function(){window.PF.save();window.PF.renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');$('uWdAmt').value='';$('uWdPass').value='';})
     .catch(function(e){$('uWdErr').textContent='✖ '+errText(e)});
   });
   var origRefresh=window.refreshBalance;
   window.refreshBalance=function(manual){
     if(!NG.user){return origRefresh?origRefresh(manual):false}
     api('me').then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
-      .then(function(){save();renderAll();if(manual)toast('⟳ Balance: ৳'+NG.user.balance)})
+      .then(function(){window.PF.save();window.PF.renderAll();if(manual)toast('⟳ Balance: ৳'+NG.user.balance)})
       .catch(function(){if(origRefresh)origRefresh(manual)});
     return true;
   };
   capture($('balRefreshBtn'),'click',function(){window.refreshBalance(true)});
   capture($('profRefresh'),'click',function(){window.refreshBalance(true)});
   capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;
-    S.session=null;save();if(window.showLoginPage)showLoginPage();});
+    window.S.session=null;save();if(window.showLoginPage)showLoginPage();});
   /* restore session */
   api('me').then(function(j){if(j.user.role==='user')enter(j.user)}).catch(function(){});
   setInterval(function(){if(NG.user)window.refreshBalance(false)},30000);
@@ -216,7 +220,7 @@ if(ROLE==='agent'){
     .then(function(j){NG.user=j.user;$('loginError').classList.remove('show');$('loginPass').value='';
       $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
       window.NGAgent.goto('dashboard');return refresh()})
-    .catch(function(){$('loginError').classList.add('show')});
+    .catch(function(e){var le=$('loginError');le.textContent='✖ '+errText(e);le.classList.add('show')});
   });
   capture($('logoutBtn'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;clearLocal();
     $('appView').classList.add('hidden');$('loginView').classList.remove('hidden')});
@@ -246,4 +250,24 @@ if(ROLE==='agent'){
   },true);
   api('me').then(function(j){if(j.user.role==='agent'){NG.user=j.user;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh()}}).catch(function(){});
 }
+})();
+;(function(){var b=document.createElement('button');b.textContent='🔄 Refresh';b.style.cssText='position:fixed;right:12px;bottom:80px;z-index:9999;padding:10px 14px;border-radius:20px;background:#00c853;color:#fff;border:0;font-weight:700';b.onclick=function(){location.reload()};document.body.appendChild(b)})();
+setInterval(function(){if(window.NG&&NG.user){document.body.classList.remove('pf-locked');var l=document.getElementById('pfLogin');if(l)l.classList.add('hidden')}},500);
+document.addEventListener('click',function(e){if(e.target.closest('.game-card'))setTimeout(function(){window.scrollTo(0,0)},100)},true);
+
+/* Server balance settle: every finished bet -> game_result (stake out, payout in).
+   Queued sequentially so rapid spins cannot race the server balance. */
+;(function(){
+  var q=Promise.resolve();
+  window.__ngSettle=function(stake,payout,game){
+    if(!(window.NG&&NG.user&&NG.role==='user'))return;
+    q=q.then(function(){
+      return window.jiliApi('game_result',{stake:stake,payout:payout,game:game||''}).then(function(j){
+        if(j.user){NG.user=j.user;
+          if(window.S&&window.PF){var a=window.S.accounts.filter(function(x){return x.ngId===j.user.id})[0];
+            if(a){a.balance=parseFloat(j.user.balance);window.PF.save();}}
+        }
+      }).catch(function(){ /* keep local play; next login resyncs from server */ });
+    });
+  };
 })();

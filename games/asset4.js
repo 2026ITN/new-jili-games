@@ -223,7 +223,7 @@ function sfx(game,event,opt){
    game's action sound (card / dice / ball / peg / chip...). */
 function beep(freq,dur,type){
   var game=(typeof currentView!=="undefined"&&currentView)?currentView:"ui";
-  if(game==="lobby"||game==="uwallet"||game==="profile"||game==="ledger"){ sfx("ui","tap"); return; }
+  if(game==="lobby"||game==="deposit","withdraw"||game==="profile"||game==="ledger"){ sfx("ui","tap"); return; }
   if(freq<200){ sfx(game,game==="jetx"?"crash":(game==="mines"?"bomb":"lose")); return; }
   if(freq>=800){ sfx(game,"win"); return; }
   var mid={crash:"bet",jetx:"bet",mines:"reveal",slots:"tick",olympus:"tick",

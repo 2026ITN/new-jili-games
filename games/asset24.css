@@ -237,3 +237,18 @@ body{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .game-card{content-visibility:auto;contain-intrinsic-size:auto 190px}
 .tile-art svg{will-change:auto}
 @media(max-width:640px){.game-card:hover{transform:none}.game-card .thumb::before{animation-duration:5s}}
+
+
+/* Separate Deposit / Withdraw pages + Bangla QR */
+.pay-page-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.pay-page-tabs button{min-height:52px;border-radius:14px;border:1.5px solid rgba(56,189,248,.5);background:linear-gradient(180deg,#163a7d,#0a2154);color:#cfe6ff;font-weight:900;font-size:16px;cursor:pointer}
+.pay-page-tabs button.on{background:linear-gradient(180deg,#00e676,#009e57);color:#04150b;border-color:#7dffb8;box-shadow:0 8px 22px rgba(0,230,118,.4)}
+.banglaqr-logo{display:flex;align-items:center;justify-content:center;gap:9px;margin:2px auto 12px;font-size:30px;font-weight:900;letter-spacing:.2px;color:#fff}
+.banglaqr-logo b{color:#ff2d55}
+.banglaqr-logo .bqr-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#fff;color:#d90429;font-size:30px;line-height:1;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.banglaqr-note{font-size:15px!important;color:#e0f2fe!important}
+.pay-next-box{margin-top:14px;border:1px solid rgba(56,189,248,.45);border-radius:16px;padding:14px;background:rgba(4,16,46,.55)}
+.pay-next-box h3{margin:0 0 12px;font-size:17px}
+.wd-cats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:640px){.wd-cats{grid-template-columns:1fr 1fr}}
+#uWdBankFields[hidden],#uWdCommonFields[hidden],#uWdProviderBox[hidden]{display:none!important}

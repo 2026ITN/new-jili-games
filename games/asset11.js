@@ -440,7 +440,7 @@ document.querySelectorAll("[data-goto]:not(.game-card)").forEach(function(el){
 function syncMode(){
   var active=document.querySelector(".view.active");
   var id=active?active.id.replace("view-",""):"lobby";
-  document.body.classList.toggle("px-in-game",["lobby","uwallet","profile","agent","admin"].indexOf(id)<0);
+  document.body.classList.toggle("px-in-game",["lobby","deposit","withdraw","profile","agent","admin"].indexOf(id)<0);
   var bal=$("balanceEl")?$("balanceEl").textContent:"";
   document.querySelectorAll(".px-bal-val").forEach(function(el){ el.textContent=bal; });
 }

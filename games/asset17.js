@@ -90,34 +90,60 @@ window.addEventListener("storage",function(e){ if(e.key===LS_KEY)refreshBalance(
 var wrap=document.querySelector(".wrap");
 function statBox(label,id,val){return '<div class="stat"><small>'+label+'</small><b class="mono" id="'+id+'">'+(val||"—")+'</b></div>'}
 
-var uView=document.createElement("div"); uView.className="view"; uView.id="view-uwallet";
+var payTabs=function(active){return '<div class="pay-page-tabs" role="tablist" aria-label="Deposit or withdraw">'+
+ '<button type="button" data-pay-page="deposit" class="'+(active==="deposit"?"on":"")+'">⬇️ Deposit</button>'+
+ '<button type="button" data-pay-page="withdraw" class="'+(active==="withdraw"?"on":"")+'">⬆️ Withdraw</button></div>'};
+var uView=document.createElement("div"); uView.className="view"; uView.id="view-deposit";
 uView.innerHTML=
- '<div class="pf-head"><h1 class="bn">💳 আমার ওয়ালেট</h1><p class="bn">Amount দিয়ে QR স্ক্যান করে পেমেন্ট করুন, তারপর Transaction ID দিয়ে Submit করুন — verify হলেই ব্যালেন্সে টাকা যোগ হবে।</p></div>'+
+ '<div class="pf-head"><h1 class="bn">⬇️ ডিপোজিট</h1><p class="bn">শুধু Bangla QR দিয়ে ডিপোজিট করুন।</p></div>'+payTabs("deposit")+
  '<div class="pf-stats">'+statBox("Balance","uBal")+statBox("আমার এজেন্ট","uAgent")+statBox("মোট বেট / ফেরত","uWager")+statBox("PENDING রিকোয়েস্ট","uPend")+'</div>'+
- '<div class="pf-grid">'+
-  '<section class="pf-card"><h2 class="bn">⬇️ ডিপোজিট</h2>'+
-   '<div class="pf-form">'+
-   '<div><label for="uDepAmt">AMOUNT — অ্যামাউন্ট</label><input type="number" id="uDepAmt" min="1" step="1" placeholder="e.g. 500"></div>'+
-   '<div class="pf-qrbox" id="uQrBox"><img src="qr.jpg" alt="QR code — scan to pay"></div>'+
+ '<section class="pf-card"><h2 class="bn">Bangla QR দিয়ে পেমেন্ট করুন</h2>'+
+  '<div class="pf-qrbox" id="uQrBox"><div class="banglaqr-logo" aria-label="Bangla QR"><span class="bqr-mark">▦</span><span>Bangla<b>QR</b></span></div>'+
+  '<img src="qr.jpg" alt="Bangla QR code — scan to pay">'+
+  '<p class="bn banglaqr-note"><b>এটা Bangla QR</b> — সব Bank ও MFS app থেকে scan করে payment করা যাবে।</p></div>'+
+  '<div class="pf-form pay-next-box"><h3 class="bn">পেমেন্টের পর এই তথ্যগুলো দিন</h3>'+
+   '<div><label for="uDepAmt">AMOUNT — অ্যামাউন্ট (৳)</label><input type="number" id="uDepAmt" min="1" step="1" inputmode="decimal" placeholder="e.g. 500"></div>'+
    '<div><label for="uDepTrx">TRANSACTION ID — ট্রানজেকশন আইডি</label><input type="text" id="uDepTrx" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Transaction ID লিখুন"></div>'+
+   '<div><label for="uDepSender">SENDER NUMBER — যে নম্বর থেকে পাঠিয়েছেন</label><input type="tel" id="uDepSender" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01XXXXXXXXX"></div>'+
+   '<p class="hint bn">TallyPay থেকে payment confirmation SMS পেলেই auto verify হবে। SMS match না হলে রিকোয়েস্ট PENDING থাকবে এবং manual verify করা হবে।</p>'+
    '<div class="pf-verify-box bn" id="uVerifyBox" role="status"></div>'+
    '<button class="btn btn-green action-btn" id="uDepBtn" style="margin-top:2px">Submit for Verification</button></div></section>'+
-  '<section class="pf-card" id="uWithdrawCard"><h2 class="bn">⬆️ Withdraw</h2><p class="hint bn">bKash / Nagad / Rocket বেছে নিজের নম্বর ও amount দিন, তারপর account password দিয়ে confirm করুন। রিকোয়েস্ট পাঠালেই amount hold হয়ে যাবে — admin approve করলে আপনার নম্বরে টাকা পাঠানো হবে, reject হলে ব্যালেন্সে ফেরত আসবে।</p>'+
-   '<div class="pf-form">'+
-   '<div><label>PAYMENT METHOD — কোন মাধ্যমে নেবেন</label><div class="wd-methods" id="uWdMethods" role="group" aria-label="Withdrawal payment method">'+
-    '<button type="button" class="wd-method on" data-wd-method="bKash"><span class="dot" style="background:#e2136e"></span>bKash</button>'+
-    '<button type="button" class="wd-method" data-wd-method="Nagad"><span class="dot" style="background:#f6921e"></span>Nagad</button>'+
-    '<button type="button" class="wd-method" data-wd-method="Rocket"><span class="dot" style="background:#8c3494"></span>Rocket</button>'+
-   '</div></div>'+
-   '<div><label for="uWdAgentSearch">AGENT — এজেন্ট খুঁজুন / বেছে নিন</label><input type="text" id="uWdAgentSearch" placeholder="Search agent..." autocomplete="off"><select id="uWdAgent" class="pf-input" style="width:100%;margin-top:6px"><option value="">Loading agents...</option></select></div>'+
-   '<div><label for="uWdAccount">YOUR NUMBER — আপনার নিজের নম্বর</label><input type="text" id="uWdAccount" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="01XXXXXXXXX"></div>'+
-   '<div><label for="uWdAmt">AMOUNT — অ্যামাউন্ট (৳)</label><input type="number" id="uWdAmt" min="1" step="1" placeholder="e.g. 200"><div class="wd-avail bn" id="uWdAvail" style="margin-top:6px"></div></div>'+
-   '<div><label for="uWdPass">ACCOUNT PASSWORD — confirm করতে password দিন</label><input type="password" class="pf-input" id="uWdPass" aria-label="Account password" autocomplete="current-password" placeholder="••••••••"></div>'+
-   '<div class="wd-err bn" id="uWdErr" role="alert"></div>'+
-   '<div class="pf-verify-box bn" id="uWdOk" role="status"></div>'+
-   '<button class="btn btn-amber action-btn" id="uWdBtn" style="margin-top:2px">⬆️ Confirm Withdraw</button></div></section>'+
- '</div>'+
- '<section class="pf-card" id="uWdRecordCard"><h2 class="bn">🧾 Withdrawal Record — আমার উত্তোলনের রেকর্ড</h2><p class="hint bn">আপনার সব উত্তোলন রিকোয়েস্ট এখানে status সহ থাকবে — একই রেকর্ড admin-এর withdrawal records-এও যাবে, সেখান থেকে approve / reject হবে।</p>'+
+ '<section class="pf-card"><h2 class="bn">📨 আমার ডিপোজিট রিকোয়েস্ট</h2><div class="pf-list" id="uReqList"></div></section>'+
+ '<section class="pf-card"><h2 class="bn">📋 আমার হিস্ট্রি (ডিপোজিট / উত্তোলন / ট্রান্সফার)</h2><div class="pf-list" id="uHistList"></div>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-amber" id="uGoLobby" style="min-height:46px">🎰 গেম লবিতে যান</button><button class="btn btn-ghost" id="uGoLedger" style="min-height:46px">📋 গেম Wallet Ledger</button></div></section>';
+wrap.insertBefore(uView,wrap.firstChild);
+
+var wView=document.createElement("div"); wView.className="view"; wView.id="view-withdraw";
+wView.innerHTML=
+ '<div class="pf-head"><h1 class="bn">⬆️ Withdraw</h1><p class="bn">MFS, PSP, Crypto (USDT) অথবা Bank — যেকোনো মাধ্যমে উত্তোলন করুন।</p></div>'+payTabs("withdraw")+
+ '<div class="pf-stats">'+statBox("Balance","wBal")+statBox("PENDING (HOLD)","wPend")+statBox("আমার এজেন্ট","wAgent")+'</div>'+
+ '<section class="pf-card" id="uWithdrawCard"><h2 class="bn">Withdraw Request</h2><p class="hint bn">Method বেছে সঠিক account তথ্য দিন, তারপর account password দিয়ে confirm করুন। রিকোয়েস্ট পাঠালেই amount hold হয়ে যাবে — approve হলে ওই account-এ টাকা পাঠানো হবে, reject হলে ব্যালেন্সে ফেরত আসবে।</p>'+
+  '<div class="pf-form">'+
+  '<div><label>WITHDRAW OPTION — কোন মাধ্যমে নেবেন</label><div class="wd-methods wd-cats" id="uWdCats" role="group" aria-label="Withdrawal category">'+
+   '<button type="button" class="wd-method on" data-wd-cat="MFS">📱 MFS</button>'+
+   '<button type="button" class="wd-method" data-wd-cat="PSP">💳 PSP</button>'+
+   '<button type="button" class="wd-method" data-wd-cat="Crypto">₮ Crypto (USDT)</button>'+
+   '<button type="button" class="wd-method" data-wd-cat="Bank">🏦 Bank</button>'+
+  '</div></div>'+
+  '<div id="uWdProviderBox"><label for="uWdProvider">PROVIDER / NETWORK</label><select id="uWdProvider" class="pf-input" style="width:100%"></select></div>'+
+  '<div id="uWdCommonFields">'+
+   '<div><label for="uWdName">ACCOUNT NAME — অ্যাকাউন্টের নাম</label><input type="text" id="uWdName" autocomplete="name" maxlength="80" placeholder="Account holder name"></div>'+
+   '<div style="margin-top:10px"><label for="uWdAccount" id="uWdAccountLabel">NUMBER — আপনার নম্বর</label><input type="text" id="uWdAccount" autocomplete="off" maxlength="100" placeholder="01XXXXXXXXX"></div>'+
+  '</div>'+
+  '<div id="uWdBankFields" hidden>'+
+   '<div><label for="uWdHolder">ACCOUNT HOLDER NAME</label><input type="text" id="uWdHolder" autocomplete="name" maxlength="80" placeholder="Holder name"></div>'+
+   '<div style="margin-top:10px"><label for="uWdBankAccount">ACCOUNT NUMBER</label><input type="text" id="uWdBankAccount" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="Bank account number"></div>'+
+   '<div style="margin-top:10px"><label for="uWdBankName">BANK NAME</label><input type="text" id="uWdBankName" maxlength="80" placeholder="Bank name"></div>'+
+   '<div style="margin-top:10px"><label for="uWdBranch">BRANCH</label><input type="text" id="uWdBranch" maxlength="80" placeholder="Branch name"></div>'+
+   '<div style="margin-top:10px"><label for="uWdRouting">ROUTING NUMBER</label><input type="text" id="uWdRouting" inputmode="numeric" maxlength="9" placeholder="9-digit routing number"></div>'+
+  '</div>'+
+  '<div><label for="uWdAgentSearch">AGENT — এজেন্ট খুঁজুন / বেছে নিন</label><input type="text" id="uWdAgentSearch" placeholder="Search agent..." autocomplete="off"><select id="uWdAgent" class="pf-input" style="width:100%;margin-top:6px"><option value="">Loading agents...</option></select></div>'+
+  '<div><label for="uWdAmt">AMOUNT — অ্যামাউন্ট (৳)</label><input type="number" id="uWdAmt" min="1" step="1" placeholder="e.g. 200"><div class="wd-avail bn" id="uWdAvail" style="margin-top:6px"></div></div>'+
+  '<div><label for="uWdPass">ACCOUNT PASSWORD — confirm করতে password দিন</label><input type="password" class="pf-input" id="uWdPass" aria-label="Account password" autocomplete="current-password" placeholder="••••••••"></div>'+
+  '<div class="wd-err bn" id="uWdErr" role="alert"></div>'+
+  '<div class="pf-verify-box bn" id="uWdOk" role="status"></div>'+
+  '<button class="btn btn-amber action-btn" id="uWdBtn" style="margin-top:2px">⬆️ Confirm Withdraw</button></div></section>'+
+ '<section class="pf-card" id="uWdRecordCard"><h2 class="bn">🧾 Withdrawal Record — আমার উত্তোলনের রেকর্ড</h2><p class="hint bn">আপনার সব উত্তোলন রিকোয়েস্ট এখানে status সহ থাকবে।</p>'+
   '<div class="wd-summary">'+statBox("মোট উত্তোলন (APPROVED)","uWdTotal")+statBox("PENDING (HOLD)","uWdPending")+statBox("মোট রিকোয়েস্ট","uWdCount")+'</div>'+
   '<div class="wd-tabs" id="uWdTabs" role="group" aria-label="Withdrawal record filter">'+
    '<button type="button" class="wd-tab on" data-wd-filter="all">সব</button>'+
@@ -126,11 +152,8 @@ uView.innerHTML=
    '<button type="button" class="wd-tab" data-wd-filter="rejected">REJECTED</button>'+
    '<button type="button" class="wd-tab" data-wd-filter="cancelled">CANCELLED</button>'+
   '</div>'+
-  '<div class="pf-list" id="uWdList"></div></section>'+
- '<section class="pf-card"><h2 class="bn">📨 আমার রিকোয়েস্ট</h2><div class="pf-list" id="uReqList"></div></section>'+
- '<section class="pf-card"><h2 class="bn">📋 আমার হিস্ট্রি (ডিপোজিট / উত্তোলন / ট্রান্সফার)</h2><div class="pf-list" id="uHistList"></div>'+
- '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-amber" id="uGoLobby" style="min-height:46px">🎰 গেম লবিতে যান</button><button class="btn btn-ghost" id="uGoLedger" style="min-height:46px">📋 গেম Wallet Ledger</button></div></section>';
-wrap.insertBefore(uView,wrap.firstChild);
+  '<div class="pf-list" id="uWdList"></div></section>';
+wrap.insertBefore(wView,wrap.firstChild);
 
 var pView=document.createElement("div"); pView.className="view"; pView.id="view-profile";
 pView.innerHTML=
@@ -141,8 +164,8 @@ pView.innerHTML=
   '<div class="pf-stats" style="margin-top:14px">'+statBox("Balance (BDT)","profBal")+statBox("মোট বেট / ফেরত","profWager")+statBox("PENDING রিকোয়েস্ট","profPend")+statBox("আমার এজেন্ট","profAgent")+'</div>'+
   '<div class="profile-actions">'+
    '<button class="btn btn-green" id="profRefresh" style="min-height:50px">⟳ Refresh Balance</button>'+
-   '<button class="btn btn-amber" id="profWallet" style="min-height:50px">💳 Wallet</button>'+
-   '<button class="btn btn-amber" id="profWithdraw" style="min-height:50px">⬆️ Withdraw / Record</button>'+
+   '<button class="btn btn-amber" id="profWallet" style="min-height:50px">⬇️ Deposit</button>'+
+   '<button class="btn btn-amber" id="profWithdraw" style="min-height:50px">⬆️ Withdraw</button>'+
    '<button class="btn btn-ghost" id="profLedger" style="min-height:50px">📋 Wallet Ledger</button>'+
    '<button class="btn btn-red" id="profLogout" style="min-height:50px">🚪 Logout</button>'+
    '<button class="btn btn-green" id="profLogin" style="min-height:50px;display:none">🎮 Login</button>'+
@@ -180,7 +203,7 @@ login.innerHTML=
  '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent promo code (optional)">'+
  '<div class="pf-err" id="pfCreateErr"></div>'+
  '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">✅ Create Account</button>'+
- '<p class="pf-auth-hint bn">নতুন অ্যাকাউন্টের ব্যালেন্স <b style="color:#ffe97a">0</b> থেকে শুরু হবে। QR স্ক্যান করে পেমেন্ট করে Amount ও Transaction ID Submit করুন — verify হলেই ব্যালেন্সে টাকা যোগ হবে।</p>'+
+ '<p class="pf-auth-hint bn">নতুন অ্যাকাউন্টের ব্যালেন্স <b style="color:#ffe97a">0</b> থেকে শুরু হবে। Bangla QR scan করে পেমেন্ট করে Amount, Transaction ID ও Sender Number Submit করুন — verify হলেই ব্যালেন্সে টাকা যোগ হবে।</p>'+
  '</div>'+
  '</div></div>';
 document.body.insertBefore(login,document.body.firstChild);
@@ -198,7 +221,7 @@ var walletCard=document.querySelector(".wallet-card");
 if(walletCard){
   var addBtn=walletCard.querySelector(".btn-green"); if(addBtn) addBtn.style.display="none";
   var wp=walletCard.querySelector("p");
-  if(wp) wp.innerHTML="Deposit-এর জন্য <b style='color:#ffd900'>QR স্ক্যান করে পেমেন্ট</b> করে Amount ও Transaction ID Submit করুন। Verify হলেই ব্যালেন্সে টাকা যোগ হবে।";
+  if(wp) wp.innerHTML="Deposit শুধু <b style='color:#ffd900'>Bangla QR</b> দিয়ে — সব Bank ও MFS app থেকে scan করা যাবে। পেমেন্টের পর Amount, Transaction ID ও Sender Number Submit করুন।";
   var lastP=walletCard.querySelectorAll("p");
   if(lastP.length>1) lastP[lastP.length-1].style.display="none";
 }
@@ -210,8 +233,10 @@ function reqRow(r,canAct){
   var st=r.status==="pending"?'<span class="pf-status pf-pending">PENDING</span>':(r.status==="approved"?'<span class="pf-status pf-approved">APPROVED</span>':(r.status==="cancelled"?'<span class="pf-status pf-cancelled">CANCELLED</span>':'<span class="pf-status pf-rejected">REJECTED</span>'));
   var act=(canAct&&r.status==="pending")?'<span class="pf-actions"><button class="btn btn-green" data-req-ok="'+r.id+'">✔ Approve</button><button class="btn btn-red" data-req-no="'+r.id+'">✖ Reject</button></span>':"";
   var method=r.method?'<span class="pf-method">'+esc(r.method)+'</span>':"";
+  var pd=r.payoutDetails||null;
+  var payoutTxt=pd?(pd.category==="Bank"?" • "+esc(pd.holder_name||"")+" • A/C "+esc(maskAcct(pd.account||""))+" • "+esc(pd.bank_name||"")+" • "+esc(pd.branch||"")+" • Routing "+esc(pd.routing_number||""):" • "+esc(pd.name||"")+" • "+esc(maskAcct(pd.account||r.payoutAccount||""))):(r.payoutAccount?" • নম্বর: "+esc(maskAcct(r.payoutAccount)):"");
   var cancelBtn=(r.kind==="withdraw"&&r.status==="pending"&&me()&&r.from===me().id&&!canAct)?'<span class="pf-actions"><button class="btn btn-ghost" data-wd-cancel="'+r.id+'">✖ Cancel</button></span>':"";
-  return '<div class="pf-row"><span><span class="who">'+kind+' — '+esc(dir)+'</span><span class="sub">'+esc(r.date||r.time||"")+' • রিকোয়েস্ট: '+esc(nameOf(r.from))+(r.method?" • Payment: "+esc(r.method):"")+(r.payoutAccount?" • নম্বর: "+esc(maskAcct(r.payoutAccount)):"")+(r.trxId?" • TrxID: "+esc(r.trxId):"")+(r.kind==="deposit"&&r.status==="pending"?" • ভেরিফাই চলছে, আমরা জানাবো":"")+(r.kind==="withdraw"&&r.status==="pending"?" • amount hold করা আছে, admin approval-এর অপেক্ষায়":"")+(r.kind==="withdraw"&&r.status==="approved"?" • টাকা আপনার নম্বরে পাঠানো হয়েছে":"")+(r.kind==="withdraw"&&(r.status==="rejected"||r.status==="cancelled")?" • amount ব্যালেন্সে ফেরত এসেছে":"")+'</span></span><span class="amt">'+money(r.amount)+'</span>'+method+st+act+cancelBtn+'</div>';
+  return '<div class="pf-row"><span><span class="who">'+kind+' — '+esc(dir)+'</span><span class="sub">'+esc(r.date||r.time||"")+' • রিকোয়েস্ট: '+esc(nameOf(r.from))+(r.method?" • Payment: "+esc(r.method):"")+payoutTxt+(r.trxId?" • TrxID: "+esc(r.trxId):"")+(r.kind==="deposit"&&r.status==="pending"?" • ভেরিফাই চলছে, আমরা জানাবো":"")+(r.kind==="withdraw"&&r.status==="pending"?" • amount hold করা আছে, admin approval-এর অপেক্ষায়":"")+(r.kind==="withdraw"&&r.status==="approved"?" • টাকা আপনার দেওয়া account-এ পাঠানো হয়েছে":"")+(r.kind==="withdraw"&&(r.status==="rejected"||r.status==="cancelled")?" • amount ব্যালেন্সে ফেরত এসেছে":"")+'</span></span><span class="amt">'+money(r.amount)+'</span>'+method+st+act+cancelBtn+'</div>';
 }
 function ledgerRow(e){
   return '<div class="pf-row"><span><span class="who">'+esc(e.type)+'</span><span class="sub">'+e.time+' • '+esc(nameOf(e.from))+' → '+esc(nameOf(e.to))+(e.note?" • "+esc(e.note):"")+'</span></span><span class="amt">'+money(e.amount)+'</span></div>';
@@ -233,7 +258,7 @@ function renderWdRecord(u){
   $("uWdPending").textContent=money(pending.reduce(function(a,r){return a+r.amount},0));
   $("uWdCount").textContent=wds.length;
   var shown=wdFilter==="all"?wds:wds.filter(function(r){return r.status===wdFilter});
-  list.innerHTML=shown.length?shown.map(function(r){return reqRow(r,false)}).join(""):'<div class="pf-empty bn">'+(wds.length?"এই status-এ কোনো উত্তোলন রেকর্ড নেই।":"এখনো কোনো উত্তোলন রেকর্ড নেই — উপরে bKash / Nagad / Rocket বেছে নিজের নম্বর, amount ও account password দিয়ে withdraw করুন, রেকর্ড এখানে status সহ দেখাবে।")+'</div>';
+  list.innerHTML=shown.length?shown.map(function(r){return reqRow(r,false)}).join(""):'<div class="pf-empty bn">'+(wds.length?"এই status-এ কোনো উত্তোলন রেকর্ড নেই।":"এখনো কোনো উত্তোলন রেকর্ড নেই — উপরে MFS / PSP / Crypto (USDT) / Bank বেছে account তথ্য, amount ও account password দিয়ে withdraw করুন, রেকর্ড এখানে status সহ দেখাবে।")+'</div>';
 }
 function renderUser(){
   var u=me(); if(!u||u.role!=="user")return;
@@ -242,10 +267,13 @@ function renderUser(){
   $("uAgent").textContent=ag?ag.username:"—";
   $("uWager").textContent=money(u.wagered)+" / "+money(u.returned);
   $("uPend").textContent=S.requests.filter(function(r){return r.from===u.id&&r.status==="pending"}).length;
-  var reqs=S.requests.filter(function(r){return r.from===u.id});
-  $("uReqList").innerHTML=reqs.length?reqs.map(function(r){return reqRow(r,false)}).join(""):'<div class="pf-empty bn">এখনো কোনো রিকোয়েস্ট নেই — উপরে Amount, QR ও Transaction ID দিয়ে Submit করুন, verify হলে এখানে APPROVED দেখাবে।</div>';
+  var reqs=S.requests.filter(function(r){return r.from===u.id&&r.kind==="deposit"});
+  $("uReqList").innerHTML=reqs.length?reqs.map(function(r){return reqRow(r,false)}).join(""):'<div class="pf-empty bn">এখনো কোনো ডিপোজিট রিকোয়েস্ট নেই — Bangla QR-এ পেমেন্ট করে Amount, Transaction ID ও Sender Number Submit করুন, verify হলে এখানে APPROVED দেখাবে।</div>';
   renderWdRecord(u);
   var avail=$("uWdAvail"); if(avail)avail.textContent="উত্তোলনযোগ্য ব্যালেন্স: "+money(u.balance);
+  if($("wBal"))$("wBal").textContent=money(u.balance);
+  if($("wPend"))$("wPend").textContent=money(S.requests.filter(function(r){return r.from===u.id&&r.kind==="withdraw"&&r.status==="pending"}).reduce(function(a,r){return a+r.amount},0));
+  if($("wAgent"))$("wAgent").textContent=ag?ag.username:"—";
   var hist=S.ledger.filter(function(e){return e.from===u.id||e.to===u.id}).slice(0,100);
   $("uHistList").innerHTML=hist.length?hist.map(ledgerRow).join(""):'<div class="pf-empty bn">এখনো কোনো ট্রান্সফার নেই।</div>';
 }
@@ -275,17 +303,17 @@ function renderProfile(){
 window.renderAll=function renderAll(){renderHeader();renderUser();renderProfile();save()}
 
 /* ---------- requests ---------- */
-function makeRequest(kind,fromId,toId,amount,method,trxId,payoutAccount){
+function makeRequest(kind,fromId,toId,amount,method,trxId,payoutAccount,payoutDetails){
   var from=acc(fromId);
   if(!(amount>0)){PX.toast("সঠিক amount দিন");return false}
   if(kind==="withdraw"){
     if(from.balance<amount){PX.toast("ব্যালেন্স যথেষ্ট নয় — আছে "+money(from.balance));return false}
     from.balance=Math.round((from.balance-amount)*100)/100;
     if(me()&&me().id===fromId&&from.role==="user")PX.rawAdjust(-amount);
-    log("WITHDRAW-HOLD",fromId,toId,amount,"উত্তোলন রিকোয়েস্ট — approval পর্যন্ত hold"+(method?" • "+method:"")+(payoutAccount?" • নম্বর: "+payoutAccount:""));
+    log("WITHDRAW-HOLD",fromId,toId,amount,"উত্তোলন রিকোয়েস্ট — approval পর্যন্ত hold"+(method?" • "+method:"")+(payoutAccount?" • Account: "+maskAcct(payoutAccount):""));
   }
   if(kind==="deposit"&&method)log("DEPOSIT-REQUEST",toId,fromId,amount,"ডিপোজিট রিকোয়েস্ট (pending approval) • Payment: "+method+(trxId?" • TrxID: "+trxId:""));
-  S.requests.unshift({id:++seq,kind:kind,from:fromId,to:toId,amount:amount,method:method||null,trxId:trxId||null,payoutAccount:payoutAccount||null,agentId:(from&&from.agentId)||null,status:"pending",time:nowT(),date:nowDT()});
+  S.requests.unshift({id:++seq,kind:kind,from:fromId,to:toId,amount:amount,method:method||null,trxId:trxId||null,payoutAccount:payoutAccount||null,payoutDetails:payoutDetails||null,agentId:(from&&from.agentId)||null,status:"pending",time:nowT(),date:nowDT()});
   PX.toast(kind==="deposit"?"✅ Transaction ID পাঠানো হয়েছে — ভেরিফাই করে আমরা জানাবো":"⬆️ উত্তোলন রিকোয়েস্ট পাঠানো হয়েছে — amount hold করা হয়েছে");
   renderAll();return true;
 }
@@ -304,26 +332,49 @@ function submitDeposit(){
   var u=me();if(!u)return;
   var amount=parseFloat($("uDepAmt").value);
   var trxId=String($("uDepTrx").value||"").replace(/\s+/g,"").toUpperCase();
+  var sender=String($("uDepSender").value||"").replace(/[^0-9+]/g,"");
+  if(sender.indexOf("+880")===0)sender="0"+sender.slice(4); else if(sender.indexOf("880")===0&&sender.length===13)sender="0"+sender.slice(3);
   if(!(amount>0)){PX.toast("সঠিক amount দিন — কত টাকা পাঠিয়েছেন");$("uDepAmt").focus();return}
   if(!/^[A-Z0-9-]{6,40}$/.test(trxId)){PX.toast("Transaction ID টা বক্সে ঠিকমতো দিন");$("uDepTrx").focus();return}
+  if(!/^[0-9]{6,20}$/.test(sender)){PX.toast("Sender Number ঠিকমতো দিন");$("uDepSender").focus();return}
   var dup=S.requests.some(function(r){return r.trxId&&r.trxId.toUpperCase()===trxId&&r.status!=="rejected"});
   if(dup){PX.toast("এই Transaction ID আগেই পাঠানো হয়েছে — ভেরিফাই করে আমরা জানাবো");showVerifyBox(trxId,amount);return}
   var depTo=u.agentId||(agents()[0]?agents()[0].id:"adm1");
-  if(makeRequest("deposit",u.id,depTo,amount,selectedPayMethod,trxId)){
+  if(makeRequest("deposit",u.id,depTo,amount,selectedPayMethod,trxId,sender)){
     showVerifyBox(trxId,amount);
-    $("uDepAmt").value="";$("uDepTrx").value="";
+    $("uDepAmt").value="";$("uDepTrx").value="";$("uDepSender").value="";
   }
 }
 $("uDepBtn").addEventListener("click",submitDeposit);
 $("uDepTrx").addEventListener("keydown",function(e){if(e.key==="Enter")submitDeposit()});
-var wdMethod="bKash";
-document.querySelectorAll("[data-wd-method]").forEach(function(b){
+var wdCategory="MFS", wdMethod="MFS · bKash";
+var WD_PROVIDERS={
+  MFS:["bKash","Nagad","Rocket","Upay"],
+  PSP:["tap","Dmoney","iPay","OK Wallet","SureCash","TeleCash","CellFin","mCash","MyCash"],
+  Crypto:["USDT (TRC20)","USDT (BEP20)","USDT (ERC20)"],
+  Bank:[]
+};
+function syncWdFields(){
+  var sel=$("uWdProvider"), providers=WD_PROVIDERS[wdCategory]||[];
+  if(sel)sel.innerHTML=providers.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("");
+  if($("uWdProviderBox"))$("uWdProviderBox").hidden=wdCategory==="Bank";
+  if($("uWdCommonFields"))$("uWdCommonFields").hidden=wdCategory==="Bank";
+  if($("uWdBankFields"))$("uWdBankFields").hidden=wdCategory!=="Bank";
+  var lab=$("uWdAccountLabel"), acc=$("uWdAccount");
+  if(wdCategory==="Crypto"){if(lab)lab.textContent="USDT WALLET ADDRESS — ওয়ালেট অ্যাড্রেস";if(acc){acc.placeholder="USDT wallet address";acc.inputMode="text"}}
+  else if(wdCategory==="PSP"){if(lab)lab.textContent="NUMBER / ACCOUNT — নম্বর / অ্যাকাউন্ট";if(acc){acc.placeholder="Number / account";acc.inputMode="text"}}
+  else{if(lab)lab.textContent="NUMBER — আপনার নম্বর";if(acc){acc.placeholder="01XXXXXXXXX";acc.inputMode="numeric"}}
+  wdMethod=wdCategory==="Bank"?"Bank":(wdCategory+" · "+(sel?sel.value:providers[0]));
+}
+document.querySelectorAll("[data-wd-cat]").forEach(function(b){
   b.addEventListener("click",function(){
-    wdMethod=b.getAttribute("data-wd-method");
-    document.querySelectorAll("[data-wd-method]").forEach(function(x){x.classList.toggle("on",x===b)});
-    $("uWdErr").textContent="";
+    wdCategory=b.getAttribute("data-wd-cat");
+    document.querySelectorAll("[data-wd-cat]").forEach(function(x){x.classList.toggle("on",x===b)});
+    syncWdFields(); $("uWdErr").textContent="";
   });
 });
+if($("uWdProvider"))$("uWdProvider").addEventListener("change",syncWdFields);
+syncWdFields();
 document.querySelectorAll("[data-wd-filter]").forEach(function(b){
   b.addEventListener("click",function(){
     wdFilter=b.getAttribute("data-wd-filter");
@@ -331,23 +382,46 @@ document.querySelectorAll("[data-wd-filter]").forEach(function(b){
     renderAll();
   });
 });
+function collectPayout(){
+  if(wdCategory==="Bank"){
+    var d={category:"Bank",provider:"Bank",holder_name:String($("uWdHolder").value||"").trim(),
+      account:String($("uWdBankAccount").value||"").replace(/[\s-]/g,""),
+      bank_name:String($("uWdBankName").value||"").trim(),branch:String($("uWdBranch").value||"").trim(),
+      routing_number:String($("uWdRouting").value||"").replace(/[^0-9]/g,"")};
+    if(d.holder_name.length<2)return{error:"✖ Account holder name দিন।",focus:"uWdHolder"};
+    if(!/^[A-Za-z0-9]{6,30}$/.test(d.account))return{error:"✖ সঠিক bank account number দিন।",focus:"uWdBankAccount"};
+    if(d.bank_name.length<2)return{error:"✖ Bank name দিন।",focus:"uWdBankName"};
+    if(d.branch.length<2)return{error:"✖ Branch name দিন।",focus:"uWdBranch"};
+    if(!/^[0-9]{9}$/.test(d.routing_number))return{error:"✖ 9-digit routing number দিন।",focus:"uWdRouting"};
+    return{details:d,account:d.account,method:"Bank"};
+  }
+  var provider=$("uWdProvider")?$("uWdProvider").value:"";
+  var name=String($("uWdName").value||"").trim();
+  var account=String($("uWdAccount").value||"").trim();
+  if(wdCategory==="MFS"){account=account.replace(/[^0-9+]/g,"");if(account.indexOf("+880")===0)account="0"+account.slice(4);else if(account.indexOf("880")===0&&account.length===13)account="0"+account.slice(3)}
+  if(name.length<2)return{error:"✖ Account name দিন।",focus:"uWdName"};
+  if(wdCategory==="MFS"&&!/^01[3-9][0-9]{8}$/.test(account))return{error:"✖ সঠিক 11-digit "+provider+" নম্বর দিন — 01 দিয়ে শুরু।",focus:"uWdAccount"};
+  if(wdCategory==="PSP"&&!/^[A-Za-z0-9+.-]{6,30}$/.test(account))return{error:"✖ সঠিক PSP number / account দিন।",focus:"uWdAccount"};
+  if(wdCategory==="Crypto"&&!/^[A-Za-z0-9]{20,100}$/.test(account))return{error:"✖ সঠিক USDT wallet address দিন।",focus:"uWdAccount"};
+  return{details:{category:wdCategory,provider:provider,name:name,account:account},account:account,method:wdCategory+" · "+provider};
+}
+window.__collectPayout=collectPayout;
 function submitWithdraw(){
   var u=me();if(!u)return;
   var err=$("uWdErr"), ok=$("uWdOk");
   err.textContent=""; ok.classList.remove("show"); ok.innerHTML="";
   var amount=Math.round(parseFloat($("uWdAmt").value)*100)/100;
-  var number=String($("uWdAccount").value||"").replace(/[^0-9]/g,"");
-  if(number.indexOf("880")===0&&number.length===13)number="0"+number.slice(3);
+  var pay=collectPayout();
   var pass=$("uWdPass").value||"";
-  if(!/^01[3-9][0-9]{8}$/.test(number)){err.textContent="✖ আপনার নিজের সঠিক "+wdMethod+" নম্বর দিন — 11 ডিজিট, 01 দিয়ে শুরু।";$("uWdAccount").focus();return}
+  if(pay.error){err.textContent=pay.error;$(pay.focus).focus();return}
   if(!(amount>0)){err.textContent="✖ সঠিক amount দিন — কত টাকা উত্তোলন করবেন।";$("uWdAmt").focus();return}
   if(amount>u.balance){err.textContent="✖ ব্যালেন্স যথেষ্ট নয় — উত্তোলনযোগ্য আছে "+money(u.balance)+"।";$("uWdAmt").focus();return}
   if(!pass){err.textContent="✖ Confirm করতে আপনার account password দিন।";$("uWdPass").focus();return}
   if(pass!==u.password){err.textContent="✖ Account password মেলেনি — আবার চেষ্টা করুন। কোনো টাকা hold হয়নি।";$("uWdPass").value="";$("uWdPass").focus();return}
   var adm=S.accounts.filter(function(a){return a.role==="admin"})[0];
-  var wdTo=adm?adm.id:"adm1"; /* withdrawal record goes to the admin record section */
-  if(makeRequest("withdraw",u.id,wdTo,amount,wdMethod,null,number)){
-    ok.innerHTML="✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> "+money(amount)+" → "+esc(wdMethod)+" <span class=\"mono\">"+esc(maskAcct(number))+"</span><br>Amount hold করা হয়েছে, status <b>PENDING</b> — admin approve করলে এই নম্বরে টাকা পাঠানো হবে। রেকর্ড নিচের <b>Withdrawal Record</b>-এ দেখুন।";
+  var wdTo=adm?adm.id:"adm1";
+  if(makeRequest("withdraw",u.id,wdTo,amount,pay.method,null,pay.account,pay.details)){
+    ok.innerHTML="✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> "+money(amount)+" → "+esc(pay.method)+" <span class=\"mono\">"+esc(maskAcct(pay.account))+"</span><br>Amount hold করা হয়েছে, status <b>PENDING</b> — approve হলে এই account-এ টাকা পাঠানো হবে। রেকর্ড নিচের <b>Withdrawal Record</b>-এ দেখুন।";
     ok.classList.add("show");
     $("uWdAmt").value="";$("uWdPass").value="";
     var rec=$("uWdRecordCard"); if(rec)setTimeout(function(){rec.scrollIntoView({behavior:"smooth",block:"start"})},350);
@@ -355,7 +429,6 @@ function submitWithdraw(){
 }
 $("uWdBtn").addEventListener("click",submitWithdraw);
 $("uWdPass").addEventListener("keydown",function(e){if(e.key==="Enter")submitWithdraw()});
-$("uWdAccount").addEventListener("input",function(){this.value=this.value.replace(/[^0-9]/g,"").slice(0,13)});
 /* cancel a pending withdrawal — held amount returns to the balance */
 document.addEventListener("click",function(e){
   var b=e.target.closest?e.target.closest("[data-wd-cancel]"):null; if(!b)return;
@@ -369,11 +442,15 @@ document.addEventListener("click",function(e){
   PX.toast("✖ Withdraw cancel হয়েছে — "+money(r.amount)+" ব্যালেন্সে ফেরত এসেছে");
   renderAll();
 });
+function goDeposit(){renderAll();window.showView("deposit")}
 function goWithdraw(record){
-  renderAll(); window.showView("uwallet");
-  var el=$(record?"uWdRecordCard":"uWithdrawCard");
-  if(el)setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"start"})},90);
+  renderAll(); window.showView("withdraw");
+  if(record){var el=$("uWdRecordCard");if(el)setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"start"})},90)}
 }
+document.addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("[data-pay-page]"):null;if(!b)return;
+  if(b.getAttribute("data-pay-page")==="withdraw")goWithdraw(false);else goDeposit();
+});
 $("uGoLobby").addEventListener("click",function(){window.showView("lobby")});
 $("uGoLedger").addEventListener("click",function(){window.showView("ledger")});
 
@@ -486,13 +563,13 @@ function switchAccount(){
 $("profLogout").addEventListener("click",switchAccount);
 $("profLogin").addEventListener("click",function(){ showLoginPage(); });
 $("profRefresh").addEventListener("click",function(){ refreshBalance(true); });
-$("profWallet").addEventListener("click",function(){ renderAll(); window.showView("uwallet"); });
+$("profWallet").addEventListener("click",function(){ renderAll(); window.showView("deposit"); });
 $("profWithdraw").addEventListener("click",function(){ goWithdraw(false); });
 [["walletDepTile",false],["walletWdTile",false],["walletWdRecTile",true]].forEach(function(pair){
   var t=$(pair[0]); if(!t)return;
   t.addEventListener("click",function(){
     var sheet=$("walletSheet"); if(sheet)sheet.classList.remove("open");
-    if(pair[0]==="walletDepTile"){renderAll();window.showView("uwallet");return}
+    if(pair[0]==="walletDepTile"){renderAll();window.showView("deposit");return}
     goWithdraw(pair[1]);
   });
 });
@@ -516,7 +593,7 @@ document.querySelector(".bottom-nav").addEventListener("click",function(e){
   if(idx===0)window.showView("lobby");
   else if(idx===1){window.showView("lobby");scrollToId("lobbyGrid")}
   else if(idx===2)window.showView("crash");
-  else if(idx===3){renderAll();window.showView("uwallet")}
+  else if(idx===3){renderAll();window.showView("deposit")}
 },true);
 
 /* wallet shortcut */
@@ -524,7 +601,7 @@ document.addEventListener("click",function(e){
   var m=me(); if(!m||m.role!=="user")return;
   var t=e.target;
   if(t.closest&&t.closest("#walletOpenBtn")){
-    e.preventDefault();e.stopPropagation();renderAll();window.showView("uwallet");
+    e.preventDefault();e.stopPropagation();renderAll();window.showView("deposit");
   }
 },true);
 
@@ -559,7 +636,7 @@ setInterval(function(){
         log("COMMISSION",null,ag.id,delta,m.username+"-এর নিট লসের "+ag.commission+"% কমিশন");
       }
     }
-    var uw=$("view-uwallet");
+    var uw=$("view-deposit");
     if(uw&&uw.classList.contains("active"))renderUser();
   }
   renderHeader();save();
@@ -576,7 +653,7 @@ if(S.settings){
     });
   }
 }
-window.PF={state:S,loginAs:loginAs,switchAccount:switchAccount,renderAll:renderAll,save:save,showLoginPage:showLoginPage,applyHashRoute:applyHashRoute,refreshBalance:refreshBalance,goWithdraw:goWithdraw,submitWithdraw:submitWithdraw};
+window.PF={state:S,loginAs:loginAs,switchAccount:switchAccount,renderAll:renderAll,save:save,showLoginPage:showLoginPage,applyHashRoute:applyHashRoute,refreshBalance:refreshBalance,goDeposit:goDeposit,goWithdraw:goWithdraw,submitWithdraw:submitWithdraw};
 /* restore previous beta session */
 var savedAcc=S.session?acc(S.session):null;
 if(savedAcc&&savedAcc.role==="user")loginAs(savedAcc);

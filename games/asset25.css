@@ -549,3 +549,50 @@ body.px-in-game .game-head .back-btn,body.px-in-game .px-head-tools .px-tool{wid
   .lang-toggle button{padding:0 9px!important;font-size:12px}
   .bnav{font-size:11px!important}
 }
+
+/* ===== Over-compact rebalance (2026-12-21) =====
+   Games were squeezed too small. Stage prominent again, bet panels
+   comfortable, minimal scroll, not tiny. Square flat bars kept. */
+body.px-in-game{--stage-h:clamp(248px,36dvh,300px)}
+body.px-in-game .stage{min-height:var(--stage-h)}
+body.px-in-game #graph{height:var(--stage-h)}
+body.px-in-game .big-mult{font-size:clamp(46px,11vw,68px)!important}
+body.px-in-game .stage-sub{font-size:13px;margin-top:6px}
+body.px-in-game .countdown-ring{padding:6px 14px!important;font-size:13px!important;margin-top:8px!important}
+body.px-in-game .history{padding:7px 8px!important;gap:6px!important}
+body.px-in-game .pill{padding:4px 9px!important;font-size:12px!important}
+body.px-in-game .layout{gap:10px!important}
+body.px-in-game .game-head{min-height:54px;padding:7px 10px!important}
+body.px-in-game .game-head h1{font-size:22px!important}
+body.px-in-game .game-head .back-btn,body.px-in-game .px-head-tools .px-tool{width:42px!important;height:42px!important;min-width:42px;min-height:42px!important}
+body.px-in-game .px-bal{font-size:13.5px!important;padding:6px 10px!important}
+/* bet panels: side by side but roomy */
+body.px-in-game .betpanels{gap:8px!important}
+body.px-in-game .betpanel{padding:12px 10px 14px!important}
+body.px-in-game .betpanel h3{font-size:13px!important;margin:0 0 8px!important}
+body.px-in-game .betpanel label{font-size:11.5px!important;margin:9px 0 4px!important;white-space:normal;line-height:1.3}
+body.px-in-game .betpanel input[type=number]{min-height:46px!important;height:46px;font-size:17px!important;padding:8px 12px!important;border-radius:6px!important}
+body.px-in-game .betpanel .chip-row{gap:6px!important;margin-top:7px!important}
+body.px-in-game .betpanel .chip{min-height:40px!important;height:40px;font-size:13px!important}
+body.px-in-game .betpanel .px-betquick{gap:6px!important;margin-top:7px!important}
+body.px-in-game .betpanel .px-betquick button{min-height:40px!important;height:40px;font-size:12.5px!important}
+body.px-in-game .betpanel .switch-row{margin-top:9px!important;padding:8px 10px!important;min-height:46px}
+body.px-in-game .betpanel .switch-row span{font-size:12.5px!important}
+body.px-in-game .betpanel .toggle{transform:scale(.95)}
+body.px-in-game .betpanel .action-btn{min-height:52px!important;height:52px;font-size:17px!important;margin-top:10px!important;letter-spacing:.06em}
+body.px-in-game .controls{padding:14px 12px!important;gap:10px!important}
+body.px-in-game .controls input[type=number]{min-height:48px!important;font-size:17px!important}
+body.px-in-game .px-betquick button,body.px-in-game .px-autorow button{min-height:44px;font-size:13.5px}
+body.px-in-game .action-btn,body.px-in-game .bet-opt,body.px-in-game .spot{min-height:52px;font-size:15px}
+/* lobby tiles: readable names, less truncation */
+.gc-name{font-size:13.5px!important;line-height:1.3!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+@media(max-width:640px){
+  .lobby-grid,.hot-grid{gap:14px 10px!important}
+  .gc-name{font-size:13px!important}
+}
+@media(max-width:400px){
+  body.px-in-game{--stage-h:clamp(238px,34dvh,280px)}
+  body.px-in-game .game-head h1{font-size:20px!important}
+  body.px-in-game .betpanel{padding:11px 9px 13px!important}
+  .gc-name{font-size:12.5px!important}
+}

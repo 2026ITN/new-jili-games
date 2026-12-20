@@ -262,7 +262,7 @@ function renderProfile(){
   var m=me();
   var loggedIn=!!(m&&m.role==="user");
   $("profName").textContent=loggedIn?m.username:"Guest";
-  $("profAvatar").textContent=loggedIn?m.username.charAt(0).toUpperCase():"👤";
+  $("profAvatar").textContent=loggedIn?"👤":"👤";
   $("profSub").textContent=loggedIn?("Unique ID: "+(m.uniqueId||(m.ngId?"NG-"+String(m.ngId).padStart(6,"0"):"—"))):"লগইন করা নেই";
   $("profBal").textContent=loggedIn?money(PX.getBalance()):"৳0.00";
   $("profWager").textContent=loggedIn?(money(m.wagered)+" / "+money(m.returned)):"—";

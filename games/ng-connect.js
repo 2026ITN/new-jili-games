@@ -87,7 +87,8 @@ if(ROLE==='user'){
     if(!/^01[3-9][0-9]{8}$/.test(number)){$('uWdErr').textContent='✖ সঠিক 11 ডিজিট নম্বর দিন';return}
     if(!(amount>0)){$('uWdErr').textContent='✖ সঠিক amount দিন';return}
     if(m&&pass!==m.password){$('uWdErr').textContent='✖ Account password মেলেনি';return}
-    api('user_request',{type:'withdraw',amount:amount,sender:number}).then(function(){
+    var sendWd=function(agentId){return api('user_request',{type:'withdraw',amount:amount,sender:number,agent_id:agentId||undefined})};
+    (NG.user&&NG.user.parent_id?sendWd(null):api('agents_list').then(function(j){return sendWd(j.agents.length?j.agents[0].id:null)})).then(function(){
       return api('me');
     }).then(function(j){NG.user=j.user;shadow(j.user);return syncRequests()})
     .then(function(){window.PF.save();window.PF.renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');$('uWdAmt').value='';$('uWdPass').value='';})

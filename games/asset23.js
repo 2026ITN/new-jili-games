@@ -4,8 +4,8 @@
      and bump latestVersion/latestCode so older app installs see "Update available". */
   var APP = window.NEWJILI_APP = window.NEWJILI_APP || {};
   if(!APP.downloadUrl) APP.downloadUrl = "";
-  if(!APP.latestVersion) APP.latestVersion = "1.0.0";
-  if(!APP.latestCode) APP.latestCode = 1;
+  if(!APP.latestVersion) APP.latestVersion = "1.6";
+  if(!APP.latestCode) APP.latestCode = 7;
 
   var ua = navigator.userAgent || "";
   var bridge = window.AndroidApp || window.Android || window.NativeApp || null;
@@ -78,8 +78,8 @@
     }
     renderVers();
   }
-  function openPanel(state){ setState(state||(updateAvailable?"available":"idle")); overlay.classList.add("open"); }
-  function closePanel(){ overlay.classList.remove("open"); }
+  function openPanel(state){ setState(state||(updateAvailable?"available":"idle")); overlay.style.display="grid"; overlay.classList.add("open"); }
+  function closePanel(){ overlay.classList.remove("open"); overlay.style.display="none"; }
   function checkUpdates(){
     setState("checking");
     setTimeout(function(){
@@ -105,7 +105,7 @@
   overlay.addEventListener("click",function(e){ if(e.target===overlay) closePanel(); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePanel(); });
   if(inApp && db){ db.innerHTML="🔄 <span>"+t("Check for Updates","আপডেট চেক করুন")+"</span>"; }
-  renderVers();
+  overlay.style.display="none"; renderVers();
   window.NEWJILI_APP.openUpdates=openPanel;
   window.NEWJILI_APP.checkUpdates=checkUpdates;
   window.NEWJILI_APP.inApp=inApp;

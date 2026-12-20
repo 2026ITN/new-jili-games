@@ -25,7 +25,7 @@ function setLang(l){
   });
   var bl=document.querySelector(".btn-login"); if(bl) bl.textContent=(l==="bn")?"লগইন":"Login";
   var br=document.querySelector(".btn-register"); if(br) br.textContent=(l==="bn")?"নিবন্ধন করুন":"Register";
-  var si=$("gameSearch"); if(si) si.placeholder=(l==="bn")?"🔍 গেম খুঁজুন… যেমন Super Ace, Aviator":"🔍 Search games… e.g. Super Ace, Aviator";
+  var si=$("gameSearch"); if(si) si.placeholder=(l==="bn")?"গেম খুঁজুন… যেমন Super Ace, Aviator":"Search games… e.g. Super Ace, Aviator";
   var bnMap=[["হোম","Home"],["ক্যাসিনো","Casino"],["ক্র্যাশ","Crash"],["ওয়ালেট","Wallet"],["প্রোফাইল","Profile"]];
   document.querySelectorAll(".bnav").forEach(function(b,i){
     if(!bnMap[i]) return;
@@ -316,12 +316,14 @@ function drawPlinko(ball,hiBucket,factor){
   grad.addColorStop(0,"#1e1b4b"); grad.addColorStop(1,"#070a15");
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
   var sx=Math.min(38,(W-70)/(rows+2)), topY=56, rowGap=(H-150)/rows, cx=W/2;
-  ctx.fillStyle="#e0e7ff";
   for(var r=0;r<rows;r++){
     var count=r+3;
     for(var k=0;k<count;k++){
       var x=cx+(k-(count-1)/2)*sx, y=topY+r*rowGap;
-      ctx.beginPath(); ctx.arc(x,y,4.4,0,7); ctx.fill();
+      var pg=ctx.createRadialGradient(x-1.5,y-1.5,1,x,y,5.2);
+      pg.addColorStop(0,"#fff7b0"); pg.addColorStop(.55,"#f5c400"); pg.addColorStop(1,"#8a5a00");
+      ctx.fillStyle=pg;
+      ctx.beginPath(); ctx.arc(x,y,4.6,0,7); ctx.fill();
     }
   }
   // buckets
@@ -339,10 +341,14 @@ function drawPlinko(ball,hiBucket,factor){
     ctx.fillText(fmtMult(m*f),x,by+h2/2);
   });
   if(ball){
-    ctx.fillStyle="#ffd900"; ctx.strokeStyle="#b8860b"; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.arc(ball.x,ball.y,10,0,7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.75)";
-    ctx.beginPath(); ctx.arc(ball.x-3,ball.y-3,3,0,7); ctx.fill();
+    var bg2=ctx.createRadialGradient(ball.x-4,ball.y-5,2,ball.x,ball.y,12);
+    bg2.addColorStop(0,"#fffbe6"); bg2.addColorStop(.45,"#ffd900"); bg2.addColorStop(1,"#b8860b");
+    ctx.fillStyle=bg2; ctx.strokeStyle="#8a5a00"; ctx.lineWidth=2;
+    ctx.shadowColor="rgba(255,201,40,.85)"; ctx.shadowBlur=14;
+    ctx.beginPath(); ctx.arc(ball.x,ball.y,10.5,0,7); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.fillStyle="rgba(255,255,255,.9)";
+    ctx.beginPath(); ctx.arc(ball.x-3.5,ball.y-4,3,0,7); ctx.fill();
   }
 }
 var plinkoDropping=false;
@@ -412,13 +418,14 @@ if($("plinkoSimBtn")) $("plinkoSimBtn").addEventListener("click",function(){
 });
 
 /* ---------- SCRATCH CARD ---------- */
-var SCR_SYMS=[{e:"💎",pay:20},{e:"7️⃣",pay:15},{e:"🔔",pay:8},{e:"⭐",pay:5},{e:"🍒",pay:3},{e:"🍋",pay:2}];
+var SCR_SYMS=[{e:"💎",sym:[1,21],pay:20},{e:"7️⃣",sym:[1,23],pay:15},{e:"🔔",sym:[1,22],pay:8},{e:"⭐",sym:[2,11],pay:5},{e:"🍒",sym:[2,0],pay:3},{e:"🍋",sym:[2,1],pay:2}];
+var SCR_SPRITE={}; SCR_SYMS.forEach(function(s){SCR_SPRITE[s.e]=s.sym});
 var SCR_PAY={}; SCR_SYMS.forEach(function(s){ SCR_PAY[s.e]=s.pay; });
 var scr={active:false,done:false,bet:0,grid:[],scale:1};
 function scrScaleNow(){ return window.__pxScale?window.__pxScale(1.51):(1-PX.houseEdge())/1.51; }
 function scrRenderGrid(){
   var g=$("scratchGrid"); if(!g) return;
-  g.innerHTML=scr.grid.map(function(e){ return '<div class="scratch-cell">'+e+'</div>'; }).join("");
+  g.innerHTML=scr.grid.map(function(e){ var s=SCR_SPRITE[e]||[1,23]; return '<div class="scratch-cell">'+NGSYM(s[0],s[1])+'</div>'; }).join("");
 }
 function scrFoil(text){
   var cv=$("scratchCanvas"); if(!cv) return;

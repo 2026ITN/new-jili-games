@@ -1009,7 +1009,7 @@ function buildMinesGrid(){
     (function(idx){
       var b=document.createElement("button");
       b.className="tile"; b.setAttribute("aria-label","Tile "+(idx+1));
-      b.innerHTML='<span style="color:#46557c;font-weight:800">?</span>';
+      b.innerHTML=NGSYM(1,14,"ngsym-hidden");
       b.addEventListener("click",function(){ minesPick(idx,b); });
       minesGrid.appendChild(b);
     })(i);
@@ -1037,10 +1037,10 @@ function minesRevealAll(hitIdx){
   for(var i=0;i<tiles.length;i++){
     var t=tiles[i]; t.disabled=true;
     if(mines.bombs[i]){
-      t.innerHTML='<svg class="bomb-svg" viewBox="0 0 48 48"><use href="#bombShape"/></svg>';
+      t.innerHTML=NGSYM(3,12);
       t.className="tile boom"+(i===hitIdx?"":" dim");
     } else if(!t.classList.contains("open")){
-      t.innerHTML='<svg class="gem-svg" viewBox="0 0 48 48" style="opacity:.35"><use href="#gemShape"/></svg>';
+      t.innerHTML=NGSYM(3,13,"ngsym-hidden");
       t.className="tile dim";
     }
   }
@@ -1049,7 +1049,7 @@ function minesPick(idx,el){
   if(!mines.active) return;
   if(el.classList.contains("open")) return;
   if(mines.bombs[idx]){
-    el.innerHTML='<svg class="bomb-svg" viewBox="0 0 48 48"><use href="#bombShape"/></svg>';
+    el.innerHTML=NGSYM(3,12);
     el.className="tile boom";
     sfx("mines","bomb");
     settleBet(mines.bet,0,true);
@@ -1062,7 +1062,7 @@ function minesPick(idx,el){
     return;
   }
   mines.revealed++;
-  el.innerHTML='<svg class="gem-svg" viewBox="0 0 48 48"><use href="#gemShape"/></svg>';
+  el.innerHTML=NGSYM(3,13);
   el.className="tile open";
   sfx("mines","reveal",{step:mines.revealed});
   if(mines.revealed>=25-mines.mines){
@@ -1223,17 +1223,17 @@ $("diceBtn").addEventListener("click",function(){
    GAME 5 — SLOTS
 ================================================================ */
 var slotSymbols=[
-  {g:"7",color:"#ffb020",pay:40,w:1},
-  {g:"★",color:"#ff3b5c",pay:20,w:2},
-  {g:"◆",color:"#22c8e5",pay:12,w:3},
-  {g:"♥",color:"#ff6b9d",pay:8,w:4},
-  {g:"♣",color:"#22e584",pay:5,w:5},
-  {g:"●",color:"#8b96b3",pay:3,w:6}
+  {g:"7",sym:[1,23],color:"#ffb020",pay:40,w:1},
+  {g:"★",sym:[2,11],color:"#ff3b5c",pay:20,w:2},
+  {g:"◆",sym:[1,6],color:"#22c8e5",pay:12,w:3},
+  {g:"♥",sym:[1,5],color:"#ff6b9d",pay:8,w:4},
+  {g:"♣",sym:[1,7],color:"#22e584",pay:5,w:5},
+  {g:"●",sym:[2,13],color:"#8b96b3",pay:3,w:6}
 ];
 var slotBag=[];
 slotSymbols.forEach(function(s){ for(var i=0;i<s.w;i++) slotBag.push(s); });
 function slotPick(){ return slotBag[Math.floor(Math.random()*slotBag.length)]; }
-function setReel(i,s){ var r=$("reel"+i); r.textContent=s.g; r.style.color=s.color; }
+function setReel(i,s){ var r=$("reel"+i); if(!r)return; r.innerHTML=NGSYM(s.sym[0],s.sym[1]); r.style.color=s.color; }
 setReel(0,slotSymbols[0]); setReel(1,slotSymbols[1]); setReel(2,slotSymbols[2]);
 var slotsSpinning=false;
 $("slotsBtn").addEventListener("click",function(){
@@ -1290,9 +1290,10 @@ function hiloShowCard(card){
   var el=$("hiloCard");
   el.classList.toggle("red",card.color==="#d80f36");
   el.style.color=card.color;
-  $("hiloCardMain").textContent=rankLabel(card.rank)+card.suit;
-  $("hiloCornerTL").textContent=rankLabel(card.rank)+card.suit;
-  $("hiloCornerBR").textContent=rankLabel(card.rank)+card.suit;
+  var suitIdx={"♠":4,"♥":5,"♦":6,"♣":7}[card.suit]||4;
+  $("hiloCardMain").innerHTML="<span>"+rankLabel(card.rank)+"</span>"+NGSYM(1,suitIdx);
+  $("hiloCornerTL").innerHTML=rankLabel(card.rank)+NGSYM(1,suitIdx);
+  $("hiloCornerBR").innerHTML=rankLabel(card.rank)+NGSYM(1,suitIdx);
   hiloSyncBtns();
 }
 function hiloStepMult(higher){

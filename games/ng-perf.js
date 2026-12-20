@@ -4,7 +4,7 @@
 (function(){"use strict";
 var ART=["art/sheet1.webp","art/sheet2.webp","art/sheet3.webp","art/sheet4.webp",
 "art/sheet5.webp","art/sheet6.webp","art/sheet7.webp","art/sheet8.webp",
-"art/loading-hero.webp","art/aviator-sky.webp","art/royal-ace-stage.webp","qr.jpg"];
+"art/loading-hero.webp","art/aviator-sky.webp","art/royal-ace-stage.webp","art/sym1.webp","art/sym2.webp","art/sym3.webp","art/sym4.webp","qr.jpg"];
 function idle(fn){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:5000});else setTimeout(fn,2500);}
 idle(function(){var i=0;function step(){
   if(i>=ART.length)return;var im=new Image();im.src=ART[i++];

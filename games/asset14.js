@@ -18,7 +18,7 @@ function winText(pay,amt){return fmt(pay)+" returned"}
 (function vibe2Load(){
   if(document.getElementById("vibe2Css")) return;
   var l=document.createElement("link");
-  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221bv";
+  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221cd";
   document.head.appendChild(l);
   document.body.classList.add("vibe2");
 })();
@@ -26,6 +26,7 @@ function retText(pay,amt){return pay>amt?winText(pay,amt):(pay>0?fmt(pay)+" retu
 var JILI={slots:1,fishing:1,teenpatti:1,andar:1,olympus:1};
 function prefix(engine){return JILI[engine]?"New JILI":"New"}
 function provider(engine){return prefix(engine)}
+function suitSym(suit){return NGSYM(1,{"\u2660":4,"\u2665":5,"\u2666":6,"\u2663":7}[suit]||4)}
 var TITLES={crash:"New Aviator",jetx:"New Jet",mines:"New Mines",roulette:"New Roulette",dice:"New Dice",slots:"New JILI Super Ace",hilo:"New Hi-Lo",baccarat:"New Baccarat",olympus:"New JILI Super Elements",andar:"New JILI Andar Bahar",fishing:"New JILI Fishing War",wheel:"New Big Wheel",sicbo:"New Sic Bo",teenpatti:"New JILI Teen Patti",plinko:"New Plinko",scratch:"New Scratch Card"};
 var FEATURES={
  slots:[["🃏","Golden cards on the middle reels turn into WILD after a win"],["✖️","Combo multipliers grow ×1 → ×2 → ×3 → ×5 on consecutive wins"],["🪙","3+ coin scatters win 10 free spins with ×2 ×4 ×6 ×10 combos"]],
@@ -97,7 +98,7 @@ sheet.innerHTML='<div class="sheet-card" style="position:relative"><button class
 document.body.appendChild(sheet);
 var load=document.createElement("div"); load.className="load-wrap"; load.id="gameLoad";
 load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true"></div><div class="load-card">'+
- '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221bp" alt="" decoding="async">'+
+ '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221cd" alt="" decoding="async">'+
  '<div class="load-logo nj-brand nj-brand-lg" id="loadLogo"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGS)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span></span><small>ORIGINAL GAMES</small></div>'+
  '<div class="load-title bn" id="loadTitle">Game</div>'+
  '<div class="load-featline"><span id="loadFeatIc">🃏</span><span id="loadFeatTx"></span></div>'+
@@ -107,7 +108,7 @@ load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true
  '<div class="load-hint" data-en="Tap anywhere to skip" data-bn="স্কিপ করতে যেকোনো জায়গায় ট্যাপ করুন">Tap anywhere to skip</div></div>';
 (function(){var c=load.querySelector("#loadParticles");for(var i=0;i<12;i++){var s=document.createElement("i");s.className=i%3===0?"chip":"coin";s.style.left=(4+((i*83)%92))+"%";s.style.animationDuration=(2.4+(i%5)*0.55)+"s";s.style.animationDelay=(-(i*0.37)%3)+"s";c.appendChild(s);}})();
 var PROMOS=["🔥 LIVE BETTING — Bet ৳10 to ৳20,000","💸 Instant cash-out, anytime","⚡ Fast deposit & withdraw via agent","🏆 159+ games — slots, crash, cards & more","🎯 Big multipliers on every game"];
-(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221bp";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
+(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221cd";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
 document.body.appendChild(load);
 var skipLoading=false, pendingGame=null, loadRaf=null, loadHardTimer=null, loadFadeTimer=null, loadDone=false;
 function openGame(engine,title,trial){
@@ -186,7 +187,9 @@ function openSheet(card){
   var icon=$("sheetIcon");
   icon.innerHTML="";
   var emoji=card.querySelector(".tile-emoji");
-  if(emoji) icon.textContent=emoji.textContent;
+  var tileArt=thumb?thumb.querySelector(".tile-art"):null;
+  if(tileArt){ var cl=tileArt.cloneNode(false); cl.style.width="100%"; cl.style.height="100%"; icon.appendChild(cl); }
+  else if(emoji) icon.textContent=emoji.textContent;
   else if(thumb&&thumb.querySelector("svg")) icon.innerHTML=thumb.querySelector("svg").outerHTML;
   else icon.textContent="🎮";
   if(thumb) icon.style.background=thumb.style.background||"#222";
@@ -285,11 +288,13 @@ var ACE_BAG=[]; ACE_SYMS.forEach(function(s){for(var i=0;i<s[1];i++)ACE_BAG.push
 var ACE_PAY={A:[0.02,0.05,0.15],K:[0.02,0.05,0.15],Q:[0.015,0.04,0.12],J:[0.015,0.04,0.12],S:[0.03,0.08,0.25],H:[0.04,0.1,0.3],D:[0.05,0.12,0.4],C:[0.06,0.15,0.5]};
 var ACE_COMBO=[1,2,3,5], ACE_COMBO_FS=[2,4,6,10];
 var aceTheme="cards";
+/* sprite map [sheet,cell]: cards / fruit / gem / wild-west themes,
+   every symbol a distinct luxury 3D sprite (see symbols.js) */
 var ACE_GLYPHS={
- cards:{A:["A",""],K:["K",""],Q:["Q",""],J:["J",""],S:["♠",""],H:["♥","red"],D:["♦","red"],C:["♣",""]},
- fruit:{A:["🍒",""],K:["🍋",""],Q:["🍇",""],J:["🍊",""],S:["🍉",""],H:["🍓",""],D:["🥝",""],C:["🍍",""]},
- gem:{A:["💎",""],K:["🔷",""],Q:["🔶",""],J:["🟣",""],S:["⭐",""],H:["❤️",""],D:["🔴",""],C:["👑",""]},
- wildwest:{A:["🤠",""],K:["🐴",""],Q:["🌵",""],J:["⭐",""],S:["🔫",""],H:["💰",""],D:["🍺",""],C:["👢",""]}
+ cards:{A:[1,0],K:[1,1],Q:[1,2],J:[1,3],S:[1,4],H:[1,5],D:[1,6],C:[1,7]},
+ fruit:{A:[2,0],K:[2,1],Q:[2,2],J:[2,3],S:[2,4],H:[2,5],D:[2,6],C:[2,7]},
+ gem:{A:[1,21],K:[2,8],Q:[2,9],J:[2,10],S:[2,11],H:[2,12],D:[2,13],C:[1,10]},
+ wildwest:{A:[2,14],K:[2,15],Q:[2,16],J:[2,17],S:[2,18],H:[2,19],D:[2,20],C:[2,21]}
 };
 function acePickTheme(title){
   title=title||"";
@@ -373,15 +378,12 @@ function acePickTheme(title){
     var html="";
     for(var r=0;r<4;r++) for(var c=0;c<5;c++){
       var cell=grid[c][r], cls="ace-cell", content="";
-      if(cell.s==="W"){ cls+=" wild"; content="WILD"; }
-      else if(cell.s==="SCAT"){ cls+=" scat"; content="🪙<br>SCATTER"; }
+      if(cell.s==="W"){ cls+=" wild"; content=NGSYM(1,8)+'<span class="ngsym-label">WILD</span>'; }
+      else if(cell.s==="SCAT"){ cls+=" scat"; content=NGSYM(1,9)+'<span class="ngsym-label">SCATTER</span>'; }
       else{
-        var g=glyphs[cell.s]||[cell.s,""];
-        if(g[1]) cls+=" "+g[1];
+        var g=glyphs[cell.s]||[1,0];
         if(cell.golden) cls+=" golden";
-        content=aceTheme==="cards"
-          ?'<span class="corner-suit tl">'+cell.s+'<i>'+g[0]+'</i></span><span class="ace-main">'+g[0]+'</span><span class="corner-suit br">'+cell.s+'<i>'+g[0]+'</i></span>'
-          :'<span class="ace-main">'+g[0]+'</span>';
+        content=NGSYM(g[0],g[1]);
       }
       if(drop) cls+=" drop";
       if(winSet&&winSet[c+","+r]) cls+=" win-cell";
@@ -534,7 +536,7 @@ function acePickTheme(title){
    scatter free spins with global multiplier, buy bonus.
    Raw paytable RTP ~0.80 (simulated); scaled by admin edge.
 ================================================================ */
-var OLY_SYMS=[["crown",2,"👑"],["chalice",3,"🏆"],["ring",4,"💍"],["gemR",6,"🔴"],["gemP",7,"🟣"],["gemY",8,"🟡"],["gemG",9,"🟢"],["gemB",10,"🔵"],["SCAT",1,"🌩️"]];
+var OLY_SYMS=[["crown",2,[1,10]],["chalice",3,[1,11]],["ring",4,[1,12]],["gemR",6,[1,16]],["gemP",7,[1,17]],["gemY",8,[1,18]],["gemG",9,[1,19]],["gemB",10,[1,20]],["SCAT",1,[1,13]]];
 var OLY_BAG=[], OLY_GLYPH={};
 OLY_SYMS.forEach(function(s){ OLY_GLYPH[s[0]]=s[2]; for(var i=0;i<s[1];i++) OLY_BAG.push(s[0]); });
 var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],gemP:[0.4,0.6,4],gemY:[0.3,0.5,3],gemG:[0.25,0.4,2],gemB:[0.2,0.35,1.6]};
@@ -593,7 +595,8 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     for(var r=0;r<5;r++) for(var c=0;c<6;c++){
       var s=grid[c][r];
       var cls="oly-cell"+(drop?" drop":"")+((winSyms&&winSyms[s])?" win-cell":"");
-      html+='<div class="'+cls+'" style="animation-delay:'+(drop?(c*40+r*22):0)+'ms">'+OLY_GLYPH[s]+'</div>';
+      var og=OLY_GLYPH[s]||[1,21];
+      html+='<div class="'+cls+'" style="animation-delay:'+(drop?(c*40+r*22):0)+'ms">'+NGSYM(og[0],og[1])+'</div>';
     }
     el.innerHTML=html;
   }
@@ -731,6 +734,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    NEW ROCKETX — countdown, flight graph, history, live bets
 ================================================================ */
 (function buildJetx(){
+  if(!window.__ngSym3){window.__ngSym3=new Image();window.__ngSym3.src="art/sym3.webp?v=20261221cd";}
   var sec=stageSection("view-jetx"); if(!sec) return;
   sec.innerHTML='<div class="ostage jetx2-stage">'+
    '<div class="jetx-hist" id="jetxHist"><span class="hl" style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0"></span></div>'+
@@ -804,9 +808,15 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     ctx.lineTo(X(t),H-26); ctx.lineTo(X(0),H-26); ctx.closePath();
     ctx.fillStyle=crashed?"rgba(255,59,92,.13)":"rgba(43,245,152,.13)"; ctx.fill();
     var hx=X(t),hy=Y(mult);
-    ctx.font="42px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.save(); ctx.translate(hx+16,hy-14); ctx.rotate(crashed?0.9:-0.55);
-    ctx.fillText(crashed?"💥":"🚀",0,0); ctx.restore();
+    if(window.__ngSym3&&window.__ngSym3.complete&&window.__ngSym3.naturalWidth){
+      var cell=crashed?11:10, cw=window.__ngSym3.naturalWidth/6, ch=window.__ngSym3.naturalHeight/4;
+      ctx.drawImage(window.__ngSym3,(cell%6)*cw,Math.floor(cell/6)*ch,cw,ch,-34,-34,68,68);
+    }else{
+      ctx.font="42px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(crashed?"💥":"🚀",0,0);
+    }
+    ctx.restore();
     ctx.fillStyle="#93a1c0"; ctx.font="700 12px Barlow, sans-serif"; ctx.textAlign="left";
     ctx.fillText("1.00×",6,H-30);
     ctx.fillText(maxM.toFixed(1)+"×",6,20);
@@ -913,7 +923,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    '</div><div style="padding:12px 14px"><div class="result-banner" id="baccBanner"></div></div>';
   function cardHTML(c){
     var red=(c.suit==="♥"||c.suit==="♦");
-    return '<span class="mini-card deal-card'+(red?" red":"")+'">'+c.label+c.suit+'</span>';
+    return '<span class="mini-card deal-card'+(red?" red":"")+'"><b class="mc-rank">'+c.label+'</b>'+suitSym(c.suit)+'</span>';
   }
   function drawCard(){
     var ranks=[{v:1,l:"A"},{v:2,l:"2"},{v:3,l:"3"},{v:4,l:"4"},{v:5,l:"5"},{v:6,l:"6"},{v:7,l:"7"},{v:8,l:"8"},{v:9,l:"9"},{v:0,l:"10"},{v:0,l:"J"},{v:0,l:"Q"},{v:0,l:"K"}];
@@ -1197,25 +1207,25 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   var sec=stageSection("view-fishing"); if(!sec) return;
   sec.innerHTML='<div class="ostage"><div class="fish2-pond" id="fishPond2">'+
    '<div style="position:absolute;top:10px;left:12px;z-index:3;background:rgba(0,0,0,.55);padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800">🎯 মাছে tap = 1 shot = আপনার bet</div>'+
-   '<div class="cannon"><div class="cannon-barrel" id="cannonBarrel"></div><div class="cannon-base">🎣</div></div>'+
+   '<div class="cannon"><div class="cannon-barrel" id="cannonBarrel"></div><div class="cannon-base">'+NGSYM(3,8)+'</div></div>'+
    '</div>'+
    '<div class="stage-bottom" style="background:#082f49">'+balLvlHTML("fish")+
    '<button type="button" class="bet-chip-btn" id="fishBetChip"><small>BET / SHOT</small><span class="mono" id="fishBetVal">৳10</span></button>'+
    '<div class="bal-lvl">LAST CATCH<br><b class="mono" id="fishLast2">৳0.00</b></div></div>'+
    '<div style="padding:0 14px 14px;background:#082f49"><div class="result-banner" id="fishBanner"></div></div></div>';
   var SPECIES=[
-    {e:"🐟",name:"Small",mult:2,chance:0.72,speed:0.055},
-    {e:"🐠",name:"Clown",mult:3,chance:0.55,speed:0.07},
-    {e:"🐡",name:"Puffer",mult:5,chance:0.38,speed:0.045},
-    {e:"🦑",name:"Squid",mult:8,chance:0.26,speed:0.08},
-    {e:"🦈",name:"Shark",mult:10,chance:0.20,speed:0.095},
-    {e:"🐙",name:"Octopus",mult:20,chance:0.09,speed:0.04},
-    {e:"🐢",name:"Turtle",mult:6,chance:0.32,speed:0.035},
-    {e:"🦀",name:"Crab",mult:4,chance:0.46,speed:0.06}
+    {e:"🐟",sym:0,name:"Small",mult:2,chance:0.72,speed:0.055},
+    {e:"🐠",sym:1,name:"Clown",mult:3,chance:0.55,speed:0.07},
+    {e:"🐡",sym:2,name:"Puffer",mult:5,chance:0.38,speed:0.045},
+    {e:"🦑",sym:3,name:"Squid",mult:8,chance:0.26,speed:0.08},
+    {e:"🦈",sym:4,name:"Shark",mult:10,chance:0.20,speed:0.095},
+    {e:"🐙",sym:5,name:"Octopus",mult:20,chance:0.09,speed:0.04},
+    {e:"🐢",sym:6,name:"Turtle",mult:6,chance:0.32,speed:0.035},
+    {e:"🦀",sym:7,name:"Crab",mult:4,chance:0.46,speed:0.06}
   ];
   var pond=$("fishPond2"), fishes=[];
   function fishLabel(sp){
-    return sp.e+" "+sp.name+' <span class="fm">'+(sp.mult*scale(sp.chance*sp.mult)).toFixed(2)+'×</span>';
+    return NGSYM(3,sp.sym)+sp.name+' <span class="fm">'+(sp.mult*scale(sp.chance*sp.mult)).toFixed(2)+'×</span>';
   }
   SPECIES.forEach(function(sp,i){
     var b=document.createElement("button");
@@ -1248,7 +1258,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
       var bobY=f.y+Math.sin(now/650+f.phase)*2.2;
       f.el.style.left=f.x+"%";
       f.el.style.top=bobY+"%";
-      f.el.style.transform="";
+      f.el.classList.toggle("flip",f.vx<0);
     });
   }
   requestAnimationFrame(swim);
@@ -1288,7 +1298,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
       PX.beep(880,.16,"triangle");
       for(var i=0;i<6;i++){
         var coin=document.createElement("div");
-        coin.className="coin-burst"; coin.textContent="🪙";
+        coin.className="coin-burst"; coin.innerHTML=NGSYM(1,9);
         coin.style.left=(tx-30+Math.random()*60)+"px";
         coin.style.top=(ty-14+Math.random()*20)+"px";
         coin.style.animationDelay=(i*55)+"ms";
@@ -1346,7 +1356,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   }
   function cardHTML(c){
     var red=(c.suit==="♥"||c.suit==="♦");
-    return '<span class="mini-card deal-card'+(red?" red":"")+'">'+c.label+c.suit+'</span>';
+    return '<span class="mini-card deal-card'+(red?" red":"")+'"><b class="mc-rank">'+c.label+'</b>'+suitSym(c.suit)+'</span>';
   }
   function rankVal(l){return l==="A"?14:l==="K"?13:l==="Q"?12:l==="J"?11:parseInt(l,10)}
   function evaluate(cards){
@@ -1484,7 +1494,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   }
   function cardHTML(c){
     var red=(c.suit==="♥"||c.suit==="♦");
-    return '<span class="mini-card deal-card'+(red?" red":"")+'" style="width:46px;height:64px;font-size:16px">'+c.label+c.suit+'</span>';
+    return '<span class="mini-card deal-card'+(red?" red":"")+'" style="width:46px;height:64px"><b class="mc-rank" style="font-size:16px">'+c.label+'</b>'+suitSym(c.suit)+'</span>';
   }
   var pick="andar", busy=false, hist=[];
   function syncPick(s){
@@ -1523,7 +1533,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     PX.hideBanner($("andarBanner"));
     $("andarBox").style.outline=""; $("baharBox").style.outline="";
     var joker=drawCard();
-    $("andarJoker").innerHTML='<span class="mini-card deal-card'+((joker.suit==="♥"||joker.suit==="♦")?" red":"")+'" style="border:2px solid #ffd900">'+joker.label+joker.suit+'</span>';
+    $("andarJoker").innerHTML='<span class="mini-card deal-card'+((joker.suit==="♥"||joker.suit==="♦")?" red":"")+'" style="border:2px solid #ffd900"><b class="mc-rank">'+joker.label+'</b>'+suitSym(joker.suit)+'</span>';
     var aPile=[],bPile=[],turn="andar",steps=0;
     $("andarPile").innerHTML=""; $("baharPile").innerHTML="";
     $("andarCount").textContent="0 cards"; $("baharCount").textContent="0 cards";
@@ -1576,7 +1586,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
 (function buildSicBo(){
   var sec=stageSection("view-sicbo"); if(!sec) return;
   sec.innerHTML='<div class="ostage" style="background:radial-gradient(700px 380px at 50% 0%,#7c2d12,#2a0e02 65%)">'+
-   '<div class="dice3" id="sicDice"><span id="sic0">⚀</span><span id="sic1">⚂</span><span id="sic2">⚅</span></div>'+
+   '<div class="dice3" id="sicDice"><span id="sic0"></span><span id="sic1"></span><span id="sic2"></span></div>'+
    '<div style="text-align:center;font-weight:900;font-size:19px;color:#fef9c3" id="sicTotal">Total: —</div>'+
    '<div class="sic-spots" id="sicSpots"></div>'+
    '<div class="hist-strip" id="sicHist" style="padding:0 14px 14px"><span class="hl"></span></div>'+
@@ -1612,7 +1622,13 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
       b.innerHTML=TYPES[i][1]+"<small>pays "+(TYPES[i][2]*scale(0.9722)).toFixed(2)+"×</small>";
     });
   });
-  var faces=["⚀","⚁","⚂","⚃","⚄","⚅"];
+  var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+  function paintDie(el,n){
+    el.className="die-face"; el.setAttribute("aria-label","Die "+n);
+    var h=""; for(var i=0;i<9;i++)h+='<i class="'+(PIPS[n].indexOf(i)>-1?"on"+(n===1?" red":""):"")+'"></i>';
+    el.innerHTML=h;
+  }
+  [1,3,6].forEach(function(n,i){paintDie($("sic"+i),n)});
   function renderHist(){
     $("sicHist").innerHTML='<span class="hl"></span>'+hist.slice(0,12).map(function(h){
       return '<span class="hc '+(h.win?"win":"lose")+'">'+h.total+(h.triple?" TRIPLE":"")+'</span>';
@@ -1629,12 +1645,12 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     PX.beep(300,.15,"square");
     var ticks=0;
     var iv=setInterval(function(){
-      for(var i=0;i<3;i++) $("sic"+i).textContent=faces[Math.floor(Math.random()*6)];
+      for(var i=0;i<3;i++) paintDie($("sic"+i),1+Math.floor(Math.random()*6));
       if(++ticks>7) clearInterval(iv);
     },window.__pxTurbo?40:75);
     await delay(620);
     var ds=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
-    ds.forEach(function(d,i){$("sic"+i).textContent=faces[d-1]});
+    ds.forEach(function(d,i){paintDie($("sic"+i),d)});
     var total=ds[0]+ds[1]+ds[2];
     var triple=ds[0]===ds[1]&&ds[1]===ds[2];
     $("sicTotal").textContent="Total: "+total+(triple?" — TRIPLE "+ds[0]+"!":"");
@@ -1789,7 +1805,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
       if(cards[0]===t) return;
       cards.unshift(t);
       strip.innerHTML='<span class="hl"></span>'+cards.slice(0,14).map(function(c){
-        var red=c.indexOf("♥")>-1||c.indexOf("♦")>-1;
+        var red=c.indexOf("♥")>-1||c.indexOf("♦")>-1||(cards.indexOf(c)===0&&main.querySelector(".ngsym")&&["5","6"].indexOf(main.querySelector(".ngsym").style.getPropertyValue("--c").trim())>-1);
         return '<span class="hc" style="color:'+(red?"#ff8ba0":"#fff")+'">'+c+'</span>';
       }).join("");
     }).observe(main,{childList:true,characterData:true,subtree:true});

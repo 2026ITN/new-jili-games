@@ -1,0 +1,100 @@
+/* AI luxury sprite symbols: 4 sheets x 24 cells (6x4), original artwork.
+   .ngsym uses --c (0-5) / --r (0-3); sheet class picks the image. */
+.ngsym{display:inline-block;width:1.4em;height:1.4em;flex:none;vertical-align:-.32em;
+ background-repeat:no-repeat!important;background-size:600% 400%!important;
+ background-position:calc(var(--c,0)*20%) calc(var(--r,0)*33.333%)!important;
+ filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));pointer-events:none;
+ padding:0!important;border:0!important;background-color:transparent!important;box-shadow:none!important}
+span.ngsym.ngs1,div.ngsym.ngs1{background-image:url("art/sym1.webp?v=20261221cd")}
+span.ngsym.ngs2,div.ngsym.ngs2{background-image:url("art/sym2.webp?v=20261221cd")}
+span.ngsym.ngs3,div.ngsym.ngs3{background-image:url("art/sym3.webp?v=20261221cd")}
+span.ngsym.ngs4,div.ngsym.ngs4{background-image:url("art/sym4.webp?v=20261221cd")}
+.ngsym-dark{filter:brightness(.22) saturate(.25) drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.ngsym-dim{filter:grayscale(.85) brightness(.75) drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+
+/* Super Ace / Super Elements grids */
+.ace-cell .ngsym,.oly-cell .ngsym{width:94%;height:94%;vertical-align:middle;
+ filter:drop-shadow(0 5px 7px rgba(0,0,0,.4))}
+.ace-cell{padding:2px}
+.ace-cell .ngsym-label{position:absolute;left:0;right:0;bottom:3px;z-index:2;
+ font-size:clamp(10px,3vw,14px);font-weight:900;letter-spacing:.08em;text-align:center;
+ color:#fff7b0;text-shadow:0 2px 4px rgba(0,0,0,.85),0 0 10px rgba(245,180,0,.8)}
+.ace-cell.wild .ngsym,.ace-cell.scat .ngsym{width:88%;height:88%}
+.oly-cell{padding:2px}
+
+/* playing cards (baccarat / teen patti / andar bahar / hi-lo) */
+.mini-card{flex-direction:column;gap:1px;padding:3px;overflow:hidden}
+.mini-card .mc-rank{font-size:19px;line-height:1;font-weight:900}
+.mini-card .ngsym{width:34px;height:34px;vertical-align:middle}
+.mini-card.card-back .ngsym{width:100%;height:100%;filter:none}
+body.px-in-game .mini-card .ngsym{width:28px;height:28px}
+body.px-in-game .mini-card.card-back .ngsym{width:100%;height:100%}
+#hiloCardMain{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+#hiloCardMain .ngsym{width:52px;height:52px}
+.playcard .corner .ngsym{width:17px;height:17px;vertical-align:-3px}
+
+/* fishing */
+.ofish{display:inline-flex;align-items:center;gap:6px}
+.ofish .ngsym{width:46px;height:46px;margin:-9px 0;vertical-align:middle}
+.cannon-base .ngsym{width:44px;height:44px;vertical-align:middle}
+.coin-burst .ngsym{width:30px;height:30px}
+
+/* mines / scratch / classic reels */
+.tile .ngsym{width:82%;height:82%;vertical-align:middle}
+.tile .ngsym-hidden{opacity:.5;width:70%;height:70%}
+.scratch-cell .ngsym{width:86%;height:86%;vertical-align:middle}
+.reel .ngsym,.oly-reel .ngsym{width:86%;height:86%;vertical-align:middle}
+
+/* sic bo dice pips */
+.dice3 span.die-face{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+ padding:11px;background:linear-gradient(150deg,#ffffff,#e8dfc8 60%,#cbbd96);
+ border:2px solid #b8860b;box-shadow:inset 0 2px 3px #fff,inset 0 -6px 10px rgba(120,85,0,.35),0 12px 22px rgba(0,0,0,.5)}
+.die-face i{width:72%;height:72%;place-self:center;border-radius:50%;visibility:hidden;
+ background:radial-gradient(circle at 35% 30%,#5b6b8c,#101a30 70%);box-shadow:inset 0 2px 3px rgba(0,0,0,.7)}
+.die-face i.on{visibility:visible}
+.die-face i.red{background:radial-gradient(circle at 35% 30%,#ff8ba0,#b30d2e 70%)}
+
+/* aviator plane sprite (replaces flat SVG) */
+#planeSvg.ngsym{height:auto;aspect-ratio:1.45;background-size:600% 580%!important;
+ background-position:calc(var(--c,0)*20%) calc(var(--r,0)*30.2%)!important}
+.dice-stage .ngsym-die{width:64px;height:64px;margin:2px auto 0;display:block}
+.wheel2-wrap{position:relative}
+.wheel2-wrap .ngsym-hub{position:absolute;left:50%;top:50%;width:64px;height:64px;
+ transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+
+/* nav / categories / wallet / profile / support */
+.icon-nav .ic .ngsym{width:32px;height:32px;vertical-align:middle}
+.bnav span .ngsym{width:29px;height:29px;vertical-align:middle}
+.side-nav .sic .ngsym{width:27px;height:27px;vertical-align:middle}
+.cat-bar .cat .ngsym{width:21px;height:21px;margin-right:5px;vertical-align:-5px}
+.float-btns button .ngsym{width:29px;height:29px;vertical-align:middle}
+.wallet-card h3 .ngsym{width:30px;height:30px}
+.pay-grid .pay .ngsym{display:block;width:38px;height:38px;margin:0 auto 4px}
+.px-menu-ic .ngsym{width:25px;height:25px;vertical-align:middle}
+.sheet-icon .ngsym{width:84%;height:84%;vertical-align:middle}
+.profile-avatar .ngsym{width:58px;height:58px;vertical-align:middle}
+#headerProfileSlot .ngsym,.pf-chip .ngsym{width:24px;height:24px}
+.px-quickbar button .ngsym{width:22px;height:22px;margin-right:5px}
+.spot .ngsym,.sic-spots button .ngsym{width:24px;height:24px;margin-right:5px}
+.buy-badge .ngsym{width:24px;height:24px;margin-right:4px}
+.card-h h2 .ngsym,.pf-card h2 .ngsym,.pf-head h1 .ngsym{width:1.25em;height:1.25em}
+.result-banner .ngsym,.toast .ngsym,.ticker .ngsym,.paytable .ngsym{width:1.3em;height:1.3em}
+.px-winpop .ngsym{width:34px;height:34px}
+@media(max-width:560px){
+ .icon-nav .ic .ngsym{width:28px;height:28px}
+ .ofish .ngsym{width:40px;height:40px}
+ #hiloCardMain .ngsym{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){.ngsym{filter:none}}
+
+.bnav.center span .ngsym{width:36px;height:36px;margin:0}
+.prize-ladder span .ngsym{width:24px;height:24px;vertical-align:-7px;margin-right:3px}
+.ofish.flip .ngsym{transform:scaleX(-1)}
+
+/* face cards: white stock over glass theme */
+.mini-card{background:linear-gradient(155deg,#ffffff 0%,#f6f1e2 55%,#e7ddc4 100%)!important;color:#131a2e!important;border:1px solid #d6c48a!important;border-radius:9px!important}
+.mini-card.red{color:#c40e31!important}
+.mini-card{position:relative}
+.mini-card.card-back{padding:0!important;background:#5d0d16!important}
+.mini-card.card-back .ngsym{position:absolute;inset:0;width:auto;height:auto}
+.mini-card.card-back .ngsym{background-size:800% 388%!important;background-position:40.5% 66.8%!important}

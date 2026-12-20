@@ -309,3 +309,15 @@ document.addEventListener('click',function(e){if(e.target.closest('.game-card'))
       v.style.display=(act.length&&v===act[0])?'block':'none';});
   },300);
 })();
+
+/* Admin house-edge % -> game page (edgeRange drives all payout math). */
+;(function(){
+  if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
+  function applyEdge(){
+    window.jiliApi('public_settings').then(function(j){
+      var e=document.getElementById('edgeRange');
+      if(e&&j.house_edge!=null){e.max=30;e.value=Math.min(30,Math.max(0,parseFloat(j.house_edge)||5));}
+    }).catch(function(){});
+  }
+  applyEdge(); setInterval(applyEdge,30000);
+})();

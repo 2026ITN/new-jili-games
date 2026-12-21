@@ -48,11 +48,10 @@ function errText(e){if(e&&(e.message==='account_suspended'||e.message==='account
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
  'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','server_error':'Server সমস্যা — কিছুক্ষণ পর আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
-function statusPrompt(name,cur){
+function statusPrompt(name,cur,forced){
   var bn=isBn();
-  if(cur&&cur!=='active'){return confirm((bn?'চালু করবেন ':'Reactivate ')+name+'?')?{status:'active'}:null}
-  var t=prompt((bn?'S = সাময়িক স্থগিত, B = ব্লক\n':'S = Suspend temporarily, B = Block\n')+name,'S');if(t===null)return null;
-  var st=/^b/i.test(t.trim())?'blocked':'suspended';
+  if(forced==='active'||(!forced&&cur&&cur!=='active')){return confirm((bn?'চালু করবেন ':'Reactivate ')+name+'?')?{status:'active'}:null}
+  var st=forced||'suspended';
   var reason=prompt(bn?'কারণ লিখুন (কেন বন্ধ হচ্ছে):':'Write the reason (why it is being closed):','');
   if(reason===null)return null;reason=reason.trim();
   if(!reason){alert(bn?'কারণ লিখতে হবে':'Reason is required');return null}
@@ -60,6 +59,19 @@ function statusPrompt(name,cur){
   if(st==='suspended'){var h=prompt(bn?'কত ঘণ্টা স্থগিত? (খালি = অনির্দিষ্ট)':'Suspend for how many hours? (empty = indefinite)','24');
     if(h===null)return null;h=parseFloat(h);if(h>0)out.duration_hours=h;}
   return out;}
+function roleLabel(r){var bn=isBn();return r==='master'?(bn?'মাস্টার এজেন্ট':'Master Agent'):r==='agent'?(bn?'এজেন্ট':'Agent'):r==='admin'?(bn?'অ্যাডমিন':'Admin'):(bn?'ইউজার':'User')}
+window.NGRoleLabel=roleLabel;
+function escA(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function statusBtns(id,name,cur){
+  var bn=isBn(),st=cur||'active';
+  var b=function(s,bg,label){return '<button type="button" data-ng-status="'+s+'" data-ng-id="'+id+'" data-ng-name="'+escA(name)+'" data-ng-cur="'+st+'" style="padding:7px 12px;border-radius:9px;border:0;background:'+bg+';color:#fff;cursor:pointer;font-weight:800;font-size:13px;margin:2px 4px 2px 0;white-space:nowrap">'+label+'</button>'};
+  var out='<span class="ng-status-btns" style="display:inline-flex;flex-wrap:wrap;gap:2px">';
+  if(st!=='suspended')out+=b('suspended','#d97706','⏸ '+(bn?'স্থগিত':'Suspend'));
+  if(st!=='blocked')out+=b('blocked','#dc2626','⛔ '+(bn?'ব্লক':'Block'));
+  if(st!=='active')out+=b('active','#16a34a','✅ '+(bn?'চালু করুন':'Reactivate'));
+  return out+'</span>';
+}
+window.NGStatusBtns=statusBtns;
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function payoutSummary(x){var d=null;try{d=x.payout_details?JSON.parse(x.payout_details):null}catch(e){}
  if(x.type==='deposit')return 'Bangla QR'+(x.trxid?' · TrxID '+x.trxid:'')+(x.sender?' · Sender '+x.sender:'');
@@ -135,7 +147,7 @@ if(ROLE==='user'){
   var ngAgents=[];
   function fillWdAgents(q){var sel=$('uWdAgent');if(!sel)return;var cur=sel.value;q=(q||'').toLowerCase();
     var list=ngAgents.filter(function(a){return !q||a.username.toLowerCase().indexOf(q)>-1||String(a.promo_code||'').toLowerCase().indexOf(q)>-1||a.role.indexOf(q)>-1});
-    sel.innerHTML=list.length?list.map(function(a){return '<option value="'+a.id+'">'+a.username+' ('+(a.role==='master'?'Master Agent':'Agent')+')</option>'}).join(''):'<option value="">No agent found</option>';
+    sel.innerHTML=list.length?list.map(function(a){return '<option value="'+a.id+'">'+a.username+' ('+(roleLabel(a.role))+')</option>'}).join(''):'<option value="">No agent found</option>';
     if(cur&&list.some(function(a){return String(a.id)===cur}))sel.value=cur;
     else if(NG.user&&NG.user.parent_id&&list.some(function(a){return a.id===NG.user.parent_id}))sel.value=NG.user.parent_id;}
   function loadWdAgents(){return api('agents_list').then(function(j){ngAgents=j.agents||[];fillWdAgents($('uWdAgentSearch')?$('uWdAgentSearch').value:'')}).catch(function(){})}
@@ -246,8 +258,8 @@ if(ROLE==='admin'){
   function refresh(){
     return Promise.all([api('admin_agents'),api('admin_users'),api('admin_requests'),api('admin_ledger'),api('admin_settings')])
     .then(function(r){
-      db.agents=r[0].agents.map(function(a){return{id:String(a.id),ngId:a.id,uid:a.uid?window.NGID(a.uid):'—',name:a.username,username:a.username,role:a.role,parent:a.parent||'',parentId:a.parent_id,promo:a.promo_code||'',subAgents:a.sub_agents||0,directUsers:a.direct_users||0,commission:a.role==='master'?'8/6':'5/5',balance:parseFloat(a.balance),commissionBalance:parseFloat(a.commission_balance||0),status:a.account_status||(a.is_blocked?'blocked':'active'),statusReason:a.status_reason||'',statusUntil:a.status_until||null}});
-      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null}});
+      db.agents=r[0].agents.filter(function(a){return a.role==='agent'||a.role==='master'}).map(function(a){return{id:String(a.id),ngId:a.id,uid:a.uid?window.NGID(a.uid):'—',name:a.username,username:a.username,role:a.role,parent:a.parent||'',parentId:a.parent_id,promo:a.promo_code||'',subAgents:a.sub_agents||0,directUsers:a.direct_users||0,commission:a.role==='master'?'8/6':'5/5',balance:parseFloat(a.balance),commissionBalance:parseFloat(a.commission_balance||0),status:a.account_status||(a.is_blocked?'blocked':'active'),statusReason:a.status_reason||'',statusUntil:a.status_until||null}});
+      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,role:'user',balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null}});
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:x.created_at||''}});
       db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),time:l.created_at||''}});
       db.edge=r[4].settings.house_edge; if($('turnoverRatio')&&document.activeElement!==$('turnoverRatio'))$('turnoverRatio').value=r[4].settings.turnover_ratio!=null?r[4].settings.turnover_ratio:1; if($('minBet')&&document.activeElement!==$('minBet'))$('minBet').value=r[4].settings.min_bet!=null?r[4].settings.min_bet:10; save(); render();
@@ -389,7 +401,7 @@ if(ROLE==='admin'){
     var el=$('liveActivity');if(!el)return;
     el.innerHTML='<table style="width:100%;font-size:13px"><thead><tr><th>'+(bn?'সময়':'Time')+'</th><th>'+(bn?'ইউজার':'User')+'</th><th>'+(bn?'গেম':'Game')+'</th><th>'+(bn?'বেট':'Bet')+'</th><th>'+(bn?'ফলাফল':'Result')+'</th><th>'+(bn?'ব্যালেন্স':'Balance')+'</th></tr></thead><tbody>'+
     (j.recent||[]).slice(0,30).map(function(b){var t=new Date(b.time).toLocaleTimeString();var res=b.status==='open'?'🟢 '+(bn?'খেলছে':'Playing'):b.result==='win'?'✅ '+(b.multiplier||0)+'× +৳'+b.net:b.result==='loss'?'❌ -৳'+b.stake:'➖ ৳'+b.payout;
-      return '<tr><td>'+t+'</td><td>'+escL(b.username)+' ('+escL(b.uid||'')+')</td><td>'+escL(b.game)+'</td><td>৳'+b.stake+'</td><td>'+res+'</td><td>৳'+Number(b.balance).toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
+      return '<tr><td>'+t+'</td><td>'+escL(b.username)+' ('+escL(b.uid||'')+')</td><td>'+roleLabel(b.role)+'</td><td>'+escL(b.game)+'</td><td>৳'+b.stake+'</td><td>'+res+'</td><td>৳'+Number(b.balance).toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
   }).catch(function(){});}
   loadLive();setInterval(loadLive,2000);
   var ubQ='';
@@ -398,16 +410,21 @@ if(ROLE==='admin'){
     var t=$('ubTitle');if(t)t.textContent=bn?'💰 ইউজার ব্যালেন্স':'💰 User Balances';
     var si=$('ubSearch');if(si)si.placeholder=bn?'ইউজারনেম / UID খুঁজুন':'Search username / UID';
     var s=j.summary||{},m=$('ubMeta');
-    if(m)m.textContent=(bn?'মোট ':'Total ')+s.count+(bn?' অ্যাকাউন্ট · ব্যালেন্স ৳':' accounts · balance ৳')+Number(s.total_balance||0).toFixed(2)+(bn?' · ইউজার ৳':' · users ৳')+Number(s.user_balance||0).toFixed(2)+(bn?' · এজেন্ট ৳':' · agents ৳')+Number(s.agent_balance||0).toFixed(2)+(bn?' · কমিশন ৳':' · commission ৳')+Number(s.total_commission||0).toFixed(2);
+    if(m)m.textContent=(bn?'মোট ':'Total ')+s.count+(bn?' অ্যাকাউন্ট · ব্যালেন্স ৳':' accounts · balance ৳')+Number(s.total_balance||0).toFixed(2)+(bn?' · ইউজার ৳':' · users ৳')+Number(s.user_balance||0).toFixed(2)+(bn?' · এজেন্ট ৳':' · agents ৳')+Number(s.agent_balance||0).toFixed(2)+(bn?' · মাস্টার এজেন্ট ৳':' · master agents ৳')+Number(s.master_balance||0).toFixed(2)+(bn?' · কমিশন ৳':' · commission ৳')+Number(s.total_commission||0).toFixed(2);
     var el=$('userBalances');if(!el)return;
     var role=function(r){return bn?(r==='master'?'মাস্টার এজেন্ট':r==='agent'?'এজেন্ট':'ইউজার'):(r==='master'?'Master Agent':r==='agent'?'Agent':'User')};
     el.innerHTML='<table style="width:100%;min-width:760px;font-size:13px"><thead><tr><th>UID</th><th>'+(bn?'ইউজারনেম':'Username')+'</th><th>'+(bn?'রোল':'Role')+'</th><th>'+(bn?'ব্যালেন্স':'Balance')+'</th><th>'+(bn?'কমিশন':'Commission')+'</th><th>'+(bn?'ডিপোজিট':'Deposit')+'</th><th>'+(bn?'উইথড্র':'Withdraw')+'</th><th>'+(bn?'বেট/জয়':'Bet/Win')+'</th><th>'+(bn?'টার্নওভার':'Turnover')+'</th><th>'+(bn?'অবস্থা':'Status')+'</th><th>'+(bn?'শেষ সক্রিয়':'Last active')+'</th></tr></thead><tbody>'+
-    (j.users||[]).map(function(u){return '<tr><td>'+escL(u.uid||'—')+'</td><td><b>'+escL(u.username)+'</b>'+(u.parent?'<br><small>'+(bn?'উপরে: ':'Under: ')+escL(u.parent)+'</small>':'')+'</td><td>'+role(u.role)+'</td><td><b>৳'+Number(u.balance).toFixed(2)+'</b></td><td>৳'+Number(u.commission_balance).toFixed(2)+'</td><td>৳'+Number(u.total_deposit).toFixed(2)+'</td><td>৳'+Number(u.total_withdraw).toFixed(2)+'</td><td>৳'+Number(u.total_bet).toFixed(2)+' / ৳'+Number(u.total_win).toFixed(2)+'</td><td>'+(u.turnover?('৳'+Number(u.turnover.completed).toFixed(2)+' / ৳'+Number(u.turnover.required).toFixed(2)+' ('+Number(u.turnover.percent||0).toFixed(0)+'%)'+(u.turnover.can_withdraw?' ✅':' ⏳ '+(bn?'বাকি ৳':'left ৳')+Number(u.turnover.remaining).toFixed(2))):'—')+'</td><td>'+(u.status==='suspended'?'⏸ '+(bn?'স্থগিত':'Suspended'):u.status==='blocked'?'⛔ '+(bn?'ব্লক':'Blocked'):'✅ '+(bn?'সক্রিয়':'Active'))+(u.status_reason?'<br><small>'+escL(u.status_reason)+'</small>':'')+(u.status_until?'<br><small>'+new Date(u.status_until).toLocaleString()+'</small>':'')+'</td><td><button data-ub-status="'+u.id+'" data-ub-name="'+escL(u.username)+'" data-ub-cur="'+u.status+'" style="padding:6px 10px;border-radius:8px;border:1px solid #f5c542;background:transparent;color:inherit;cursor:pointer;font-weight:700">'+(u.status==='active'?(bn?'স্থগিত/ব্লক':'Suspend/Block'):(bn?'চালু করুন':'Reactivate'))+'</button></td><td>'+(u.last_active?new Date(u.last_active).toLocaleString():'—')+'</td></tr>'}).join('')+'</tbody></table>'+((j.users||[]).length?'':'<p>'+(bn?'কেউ পাওয়া যায়নি':'No accounts found')+'</p>');
+    (j.users||[]).map(function(u){return '<tr><td>'+escL(u.uid||'—')+'</td><td><b>'+escL(u.username)+'</b>'+(u.parent?'<br><small>'+(bn?'উপরে: ':'Under: ')+escL(u.parent)+'</small>':'')+'<br>'+statusBtns(u.id,u.username,u.status)+'</td><td><b>'+role(u.role)+'</b></td><td><b>৳'+Number(u.balance).toFixed(2)+'</b></td><td>৳'+Number(u.commission_balance).toFixed(2)+'</td><td>৳'+Number(u.total_deposit).toFixed(2)+'</td><td>৳'+Number(u.total_withdraw).toFixed(2)+'</td><td>৳'+Number(u.total_bet).toFixed(2)+' / ৳'+Number(u.total_win).toFixed(2)+'</td><td>'+(u.turnover?('৳'+Number(u.turnover.completed).toFixed(2)+' / ৳'+Number(u.turnover.required).toFixed(2)+' ('+Number(u.turnover.percent||0).toFixed(0)+'%)'+(u.turnover.can_withdraw?' ✅':' ⏳ '+(bn?'বাকি ৳':'left ৳')+Number(u.turnover.remaining).toFixed(2))):'—')+'</td><td>'+(u.status==='suspended'?'⏸ '+(bn?'স্থগিত':'Suspended'):u.status==='blocked'?'⛔ '+(bn?'ব্লক':'Blocked'):'✅ '+(bn?'সক্রিয়':'Active'))+(u.status_reason?'<br><small>'+escL(u.status_reason)+'</small>':'')+(u.status_until?'<br><small>'+new Date(u.status_until).toLocaleString()+'</small>':'')+'</td><td>'+statusBtns(u.id,u.username,u.status)+'</td><td>'+(u.last_active?new Date(u.last_active).toLocaleString():'—')+'</td></tr>'}).join('')+'</tbody></table>'+((j.users||[]).length?'':'<p>'+(bn?'কেউ পাওয়া যায়নি':'No accounts found')+'</p>');
   }).catch(function(){});}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ub-status]');if(!b)return;
     var sp=statusPrompt(b.dataset.ubName,b.dataset.ubCur);if(!sp)return;
     api('admin_block',Object.assign({user_id:parseInt(b.dataset.ubStatus,10)},sp)).then(function(j){toast(b.dataset.ubName+' is now '+j.account_status+'.');loadBalances();return refresh()}).catch(function(err){toast(errText(err))});});
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='ubSearch'){ubQ=e.target.value.trim();loadBalances();}});
+
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ng-status]');if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    var sp=statusPrompt(b.dataset.ngName,b.dataset.ngCur,b.dataset.ngStatus);if(!sp)return;
+    api('admin_block',Object.assign({user_id:parseInt(b.dataset.ngId,10)},sp)).then(function(j){toast(b.dataset.ngName+' is now '+j.account_status+'.');loadBalances();loadLive();return refresh()}).catch(function(err){toast(errText(err))});},true);
   loadBalances();setInterval(loadBalances,5000);
 
   var lastSyncA='',syncBusyA=false;
@@ -423,7 +440,7 @@ if(ROLE==='agent'){
     return Promise.all([api('me'),api('agent_users'),api('agent_requests'),api('my_ledger'),api('agent_hierarchy')]).then(function(r){
       var st=window.NGAgent.state();
       st.agentBalance=r[0].user.balance; st.commissionWallet=r[0].user.commission_balance; st.commissionTotal=r[0].user.commission_balance;
-      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',uidNum:u.uid||null,name:u.username,username:u.username,agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null,joined:Date.parse(u.created_at)||Date.now()}});
+      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',uidNum:u.uid||null,name:u.username,username:u.username,role:'user',agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null,joined:Date.parse(u.created_at)||Date.now()}});
       NG.user=r[0].user; st.team=r[4].team||[];
       st.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,userId:String(x.user_id),username:x.username||'',uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:Date.parse(x.created_at)||Date.now()}});
       st.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,title:l.kind+(l.counterparty?' ↔ '+l.counterparty:'')+(l.ref?' — '+l.ref:'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),amount:parseFloat(l.delta),time:Date.parse(l.created_at)||Date.now()}});
@@ -434,19 +451,19 @@ if(ROLE==='agent'){
   function renderTeam(){
     var u=NG.user||{},st=window.NGAgent.state(),rates=u.rates||{deposit:5,withdraw:5};
     var set=function(id,v){var e=$(id);if(e)e.textContent=v};
-    set('myPromoCode',u.promo_code||'—');set('myRoleLabel',u.role==='master'?'Master Agent':'Agent');
+    set('myPromoCode',u.promo_code||'—');set('myRoleLabel',roleLabel(u.role));
     set('heroRate','Deposit '+rates.deposit+'% · Withdraw '+rates.withdraw+'%');
     set('rateDep',rates.deposit+'%');set('rateWd',rates.withdraw+'%');
     set('commRateCap','Deposit '+rates.deposit+'% / Withdraw '+rates.withdraw+'%');
     var chip=document.querySelector('.agent-chip .who');if(chip)chip.textContent=u.username||'agent';
-    var chipR=document.querySelector('.agent-chip .role');if(chipR)chipR.textContent=(u.role==='master'?'Master Agent':'Agent')+' · UID '+(u.uid||'—')+' · Promo '+(u.promo_code||'—');
+    var chipR=document.querySelector('.agent-chip .role');if(chipR)chipR.textContent=(roleLabel(u.role))+' · UID '+(u.uid||'—')+' · Promo '+(u.promo_code||'—');
     var ca=$('createAgentForm');if(ca)ca.style.display=u.role==='master'?'':'none';
     var da=$('depositAgentForm');if(da)da.style.display=u.role==='master'?'':'none';
     var sel=$('depSubAgent');if(sel)sel.innerHTML=(st.team||[]).filter(function(t){return t.role==='agent'&&t.parent_id===u.id}).map(function(t){return '<option value="'+t.id+'">'+esc2(t.username)+' — ৳'+t.balance+'</option>'}).join('')||'<option value="">No sub-agent</option>';
     var list=$('teamList');if(!list)return;
     list.innerHTML=(st.team&&st.team.length)?st.team.map(function(t){
       return '<div class="user-row" style="margin-left:'+((t.depth-1)*18)+'px"><div class="avatar">'+(t.role==='master'?'👑':t.role==='agent'?'🤝':'👤')+'</div>'+
-      '<div class="row-main"><div class="row-title">'+esc2(t.username)+' <span class="pill pill-method">'+(t.role==='master'?'Master Agent':t.role)+'</span></div>'+
+      '<div class="row-main"><div class="row-title">'+esc2(t.username)+' <span class="pill pill-method">'+roleLabel(t.role)+'</span></div>'+
       '<div class="row-sub">UID '+(t.uid?window.NGID(t.uid):'—')+' · Under: '+esc2(t.parent||u.username||'—')+' · Balance ৳'+t.balance+(t.promo_code?' · Promo '+esc2(t.promo_code):'')+'</div></div></div>'}).join('')
       :'<div class="empty">No team yet. Create users'+(u.role==='master'?' or agents':'')+' to build your hierarchy.</div>';
   }

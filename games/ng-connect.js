@@ -25,7 +25,7 @@ function api(action,data,retried){
     saveSess(j);
     if(!j.ok){
       if(!retried&&j.error==='bad_csrf'){clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
-      throw new Error(j.error||'request_failed');}
+      var _e=new Error(j.error||'request_failed');_e.detail=j;throw _e;}
     if(action==='logout')clearSess();
     return j;
   }).catch(function(e){
@@ -45,7 +45,7 @@ function errText(e){return {'bad_house_edge':'Profit percentage must be 0–90 /
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','wrong_password':'Account password মেলেনি','bad_amount':'সঠিক amount দিন','network_error':'Server-এ connect হয়নি — internet দেখে আবার চেষ্টা করুন','request_failed':'Server থেকে উত্তর আসেনি — আবার চেষ্টা করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||(isBn()?'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন':'Something went wrong — please try again')}
+ 'login_required':'আবার login করুন','wrong_password':'Account password মেলেনি','bad_amount':'সঠিক amount দিন','network_error':'Server-এ connect হয়নি — internet দেখে আবার চেষ্টা করুন','request_failed':'Server থেকে উত্তর আসেনি — আবার চেষ্টা করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন','turnover_incomplete':'টার্নওভার এখনো পুরো হয়নি — আরো গেম খেলুন'}[e.message]||(isBn()?'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন':'Something went wrong — please try again')}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function isBn(){return (document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn'}
 function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -61,6 +61,13 @@ function reqPopup(o){
   rows+='<div class="ngrp-row"><span>'+(bn?'অবস্থা':'Status')+'</span><b class="ngrp-pill '+(o.ok?'ok':'bad')+'">'+escH(stTxt)+'</b></div>';
   if(o.id)rows+='<div class="ngrp-row"><span>'+(bn?'রিকোয়েস্ট আইডি':'Request ID')+'</span><b>#'+escH(o.id)+'</b></div>';
   if(o.time)rows+='<div class="ngrp-row"><span>'+(bn?'সময়':'Time')+'</span><b>'+escH(o.time)+'</b></div>';
+  if(o.turnover){var t=o.turnover;
+    rows+='<div class="ngrp-row"><span>'+(bn?'টার্নওভার রেশিও':'Turnover ratio')+'</span><b>'+t.ratio+'×</b></div>'
+    +'<div class="ngrp-row"><span>'+(bn?'প্রয়োজনীয় টার্নওভার':'Turnover required')+'</span><b>\u09F3'+Number(t.required).toFixed(2)+'</b></div>'
+    +'<div class="ngrp-row"><span>'+(bn?'সম্পন্ন':'Completed')+'</span><b>\u09F3'+Number(t.completed).toFixed(2)+'</b></div>'
+    +'<div class="ngrp-row"><span>'+(bn?'বাকি':'Remaining')+'</span><b>\u09F3'+Number(t.remaining).toFixed(2)+'</b></div>'
+    +'<div style="height:12px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-top:12px"><div style="height:100%;width:'+Math.min(100,t.percent||0)+'%;background:linear-gradient(90deg,#22c55e,#f5c542)"></div></div>'
+    +'<div class="ngrp-note">'+(bn?'আরো গেম খেলে টার্নওভার পুরো করুন, তারপর উইথড্র করা যাবে।':'Play more games to complete the turnover, then you can withdraw.')+'</div>';}
   if(!o.ok&&o.reason)rows+='<div class="ngrp-reason">'+escH(o.reason)+'</div>';
   if(o.ok)rows+='<div class="ngrp-note">'+(bn?'রিকোয়েস্টটি নিচের রেকর্ডে অপেক্ষমাণ অবস্থায় দেখা যাবে। অনুমোদন বা বাতিল হলে অবস্থা নিজে থেকে বদলে যাবে।':'Your request now shows as PENDING in the record below. It will update automatically when approved or declined.')+'</div>';
   var d=document.createElement('div');d.id='ngReqPopup';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
@@ -117,8 +124,21 @@ if(ROLE==='user'){
     window.S.ledger=(j.ledger||[]).map(function(l){var d=parseFloat(l.delta),cp=l.counterparty_id?('ng'+l.counterparty_id):null;
       return{id:'ngl'+l.id,time:l.created_at||'',type:l.kind,from:d<0?window.S.session:cp,to:d<0?cp:window.S.session,
       amount:d,note:(l.counterparty?l.counterparty+' • ':'')+(l.ref||'')+' • Balance ৳'+parseFloat(l.balance_after).toFixed(2)};});
-    lastSync=j.sync||lastSync;
+    lastSync=j.sync||lastSync;renderTurnover(j.turnover);
   }
+  function renderTurnover(t){if(!t)return;window.__ngTurnover=t;var bn=isBn();
+    var html='<div style="display:flex;justify-content:space-between;gap:10px"><b>'+(bn?'🎯 টার্নওভার':'🎯 Turnover')+' '+t.ratio+'×</b><b>'+Number(t.percent||0).toFixed(0)+'%</b></div>'
+    +'<div style="height:12px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin:9px 0"><div style="height:100%;width:'+Math.min(100,t.percent||0)+'%;background:linear-gradient(90deg,#22c55e,#f5c542)"></div></div>'
+    +'<div style="font-size:13px;line-height:1.55">'+(bn?'প্রয়োজনীয়':'Required')+' \u09F3'+Number(t.required).toFixed(2)+' · '+(bn?'সম্পন্ন':'Completed')+' \u09F3'+Number(t.completed).toFixed(2)+' · '+(bn?'বাকি':'Remaining')+' <b>\u09F3'+Number(t.remaining).toFixed(2)+'</b>'
+    +(t.can_withdraw?'<br>✅ '+(bn?'টার্নওভার পুরো — উইথড্র করা যাবে':'Turnover complete — you can withdraw'):'<br>🎮 '+(bn?'আরো গেম খেলে টার্নওভার পুরো করুন':'Play more to complete turnover'))+'</div>';
+    [['ngTurnoverProfile','view-profile'],['ngTurnoverWithdraw',null]].forEach(function(pair){
+      var el=$(pair[0]);
+      if(!el){el=document.createElement('section');el.id=pair[0];el.className='pf-card';
+        el.style.cssText='margin:12px 0;padding:14px;border:1px solid rgba(245,197,66,.45);border-radius:16px;background:linear-gradient(160deg,rgba(11,30,75,.95),rgba(6,18,46,.95));color:#fff';
+        if(pair[1]&&$(pair[1]))$(pair[1]).appendChild(el);
+        else if($('uWdBtn')&&$('uWdBtn').parentNode)$('uWdBtn').parentNode.insertBefore(el,$('uWdBtn'));
+        else return;}
+      el.innerHTML=html;});}
   function syncRequests(force){
     return api('sync').then(function(j){
       if(!force&&j.sync&&j.sync===lastSync)return false;
@@ -251,7 +271,11 @@ if(ROLE==='user'){
       var ok=$('uWdOk');if(ok){ok.innerHTML='✅ <b>'+(bn?'উত্তোলন রিকোয়েস্ট সফল':'Withdraw Request Successful')+'</b> — '+(bn?'অপেক্ষমাণ':'PENDING');ok.classList.add('show');ok.style.display='block'}
       $('uWdAmt').value='';$('uWdPass').value='';
       reqPopup({ok:true,kind:'withdraw',amount:amount,method:pay.method,status:(j.request&&j.request.status)||j.status||'pending',id:j.request_id,time:j.request&&j.request.created_at});});})
-    .catch(function(e){fail(errText(e))})
+    .catch(function(e){
+      if(e.message==='turnover_incomplete'&&e.detail&&e.detail.turnover){renderTurnover(e.detail.turnover);
+        $('uWdErr').textContent='✖ '+(bn?'টার্নওভার এখনো পুরো হয়নি — আরো গেম খেলুন':'Turnover incomplete — play more games');
+        reqPopup({ok:false,kind:'withdraw',amount:amount,method:pay.method,turnover:e.detail.turnover});}
+      else fail(errText(e))})
     .then(function(){if(btn){btn.disabled=false;btn.textContent=old}});
   });
   var origRefresh=window.refreshBalance;

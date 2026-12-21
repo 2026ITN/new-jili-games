@@ -5,10 +5,10 @@
  background-position:calc(var(--c,0)*20%) calc(var(--r,0)*33.333%)!important;
  filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));pointer-events:none;
  padding:0!important;border:0!important;background-color:transparent!important;box-shadow:none!important}
-span.ngsym.ngs1,div.ngsym.ngs1{background-image:url("art/sym1.webp?v=20261221cf")}
-span.ngsym.ngs2,div.ngsym.ngs2{background-image:url("art/sym2.webp?v=20261221cf")}
-span.ngsym.ngs3,div.ngsym.ngs3{background-image:url("art/sym3.webp?v=20261221cf")}
-span.ngsym.ngs4,div.ngsym.ngs4{background-image:url("art/sym4.webp?v=20261221cf")}
+span.ngsym.ngs1,div.ngsym.ngs1{background-image:url("art/sym1.webp?v=20261221cg")}
+span.ngsym.ngs2,div.ngsym.ngs2{background-image:url("art/sym2.webp?v=20261221cg")}
+span.ngsym.ngs3,div.ngsym.ngs3{background-image:url("art/sym3.webp?v=20261221cg")}
+span.ngsym.ngs4,div.ngsym.ngs4{background-image:url("art/sym4.webp?v=20261221cg")}
 .ngsym-dark{filter:brightness(.22) saturate(.25) drop-shadow(0 3px 5px rgba(0,0,0,.45))}
 .ngsym-dim{filter:grayscale(.85) brightness(.75) drop-shadow(0 3px 5px rgba(0,0,0,.45))}
 
@@ -55,7 +55,7 @@ body.px-in-game .mini-card.card-back .ngsym{width:100%;height:100%}
 .die-face i.red{background:radial-gradient(circle at 35% 30%,#ff8ba0,#b30d2e 70%)}
 
 /* aviator plane sprite (replaces flat SVG) */
-#planeSvg.ngsym{position:absolute;left:0;top:0;width:clamp(118px,26vw,168px);height:auto;aspect-ratio:1.35;z-index:8;opacity:1;pointer-events:none;background-size:600% 400%!important;background-position:calc(var(--c,0)*20%) calc(var(--r,0)*33.333%)!important;filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) drop-shadow(0 0 16px rgba(255,92,57,.75))}
+#planeSvg.ng-plane-img{position:absolute!important;left:0;top:0;width:clamp(132px,30vw,190px)!important;height:auto!important;max-width:190px!important;display:block!important;visibility:visible!important;opacity:1;z-index:30!important;pointer-events:none;object-fit:contain;filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) drop-shadow(0 0 16px rgba(255,92,57,.75))}
 .dice-stage .ngsym-die{width:64px;height:64px;margin:2px auto 0;display:block}
 .wheel2-wrap{position:relative}
 .wheel2-wrap .ngsym-hub{position:absolute;left:50%;top:50%;width:64px;height:64px;

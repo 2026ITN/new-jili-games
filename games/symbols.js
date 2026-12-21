@@ -105,10 +105,10 @@ function decorate(){
   /* aviator: flat SVG plane -> luxury sprite plane (same id/transform) */
   var plane=document.getElementById("planeSvg");
   if(plane&&plane.tagName.toLowerCase()==="svg"){
-    var div=document.createElement("div");
-    div.id="planeSvg"; div.className="ngsym ngs3"; div.setAttribute("aria-hidden","true");
-    div.style.setProperty("--c",3); div.style.setProperty("--r",1);
-    plane.replaceWith(div);
+    var img=document.createElement("img");
+    img.id="planeSvg"; img.className="ng-plane-img"; img.alt=""; img.setAttribute("aria-hidden","true");
+    img.src="art/plane.webp?v=20261221cg"; img.decoding="sync";
+    plane.replaceWith(img);
   }
   /* dice stage + money wheel hub */
   var diceStage=document.querySelector("#view-dice .dice-stage");

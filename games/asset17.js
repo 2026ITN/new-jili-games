@@ -220,16 +220,9 @@ login.innerHTML=
  '</div>'+
  '<div id="pfCreateForm" hidden>'+
  '<label>NEW USERNAME</label><input type="text" class="pf-input" id="pfNewUser" autocomplete="username" placeholder="নতুন username">'+
- '<label>EMAIL</label><input type="email" class="pf-input" id="pfNewEmail" autocomplete="email" placeholder="your@email.com (OTP যাবে)">'+
  '<label>NEW PASSWORD</label><input type="password" class="pf-input" id="pfNewPass" aria-label="New password" autocomplete="new-password" placeholder="••••••••">'+
- '<label>CONFIRM PASSWORD</label><input type="password" class="pf-input" id="pfNewPass2" aria-label="Confirm password" autocomplete="new-password" placeholder="••••••••">'+
- '<label>PROMO CODE (OPTIONAL)</label><input type="text" class="pf-input" id="pfPromo" autocomplete="off" autocapitalize="characters" placeholder="Agent username / promo code (optional)"><p class="pf-promo-hint">Enter the agent username as promo code — your account will sync under that agent.</p>'+
  '<div class="pf-err" id="pfCreateErr"></div>'+
- '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">📧 OTP পাঠিয়ে Create Account</button>'+
- '<div id="pfOtpWrap" hidden><label>EMAIL OTP CODE</label><input type="text" class="pf-input" id="pfOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">'+
- '<p class="pf-auth-hint bn" id="pfOtpMsg"></p>'+
- '<button class="btn btn-green action-btn bn" id="pfOtpVerifyBtn" type="button" style="margin-top:4px">✅ Verify করে অ্যাকাউন্ট খুলুন</button>'+
- '<button class="btn btn-ghost action-btn bn" id="pfOtpResendBtn" type="button" style="margin-top:6px">⟳ Resend Code</button></div>'+
+ '<button class="btn btn-amber action-btn bn" id="pfCreateBtn" style="margin-top:4px">✨ Create Account</button>'+
  '<p class="pf-auth-hint bn">নতুন অ্যাকাউন্টের ব্যালেন্স <b style="color:#ffe97a">0</b> থেকে শুরু হবে। Bangla QR scan করে পেমেন্ট করে Amount, Transaction ID ও Sender Number Submit করুন — verify হলেই ব্যালেন্সে টাকা যোগ হবে।</p>'+
  '</div>'+
  '<p class="pf-auth-hint bn" style="text-align:center">Contact: <a href="mailto:newjili@mailfence.com" style="color:#ffd54f">newjili@mailfence.com</a></p>'+
@@ -516,7 +509,7 @@ function showLoginPage(){
   login.dataset.role="user";
   login.classList.remove("hidden");
   $("pfUser").value="";$("pfPass").value="";$("pfErr").textContent="";
-  $("pfNewUser").value="";if($("pfNewEmail"))$("pfNewEmail").value="";$("pfNewPass").value="";$("pfNewPass2").value="";$("pfCreateErr").textContent="";if($("pfOtpWrap"))$("pfOtpWrap").hidden=true;if($("pfForgotForm"))$("pfForgotForm").hidden=true;
+  $("pfNewUser").value="";$("pfNewPass").value="";$("pfCreateErr").textContent="";if($("pfForgotForm"))$("pfForgotForm").hidden=true;
   setAuthMode("login");
   login.scrollTop=0;
 }
@@ -560,11 +553,9 @@ $("pfTabCreate").addEventListener("click",function(){setAuthMode("create")});
 function tryCreateAccount(){
   var un=String($("pfNewUser").value||"").trim();
   var pw=$("pfNewPass").value||"";
-  var pw2=$("pfNewPass2").value||"";
   var err=$("pfCreateErr");
   if(!/^[A-Za-z0-9_.-]{3,24}$/.test(un)){err.textContent="✖ Username ৩–২৪ অক্ষরের হবে — শুধু ইংরেজি অক্ষর, সংখ্যা, _ . - ব্যবহার করুন।";return}
-  if(pw.length<4){err.textContent="✖ Password কমপক্ষে ৪ অক্ষরের দিন।";return}
-  if(pw!==pw2){err.textContent="✖ দুইটা password মেলেনি — আবার লিখুন।";return}
+  if(pw.length<6){err.textContent="✖ Password কমপক্ষে ৬ অক্ষরের দিন।";return}
   var exists=S.accounts.some(function(x){return x.username.toLowerCase()===un.toLowerCase()});
   if(exists){err.textContent="✖ এই username আগেই আছে — লগইন করুন, অথবা অন্য username নিন।";return}
   var ag=agents()[0]||null;
@@ -577,8 +568,7 @@ function tryCreateAccount(){
   PX.toast("✅ অ্যাকাউন্ট তৈরি হয়েছে: "+account.username+" — ব্যালেন্স 0, QR দিয়ে ডিপোজিট করুন");
 }
 $("pfCreateBtn").addEventListener("click",tryCreateAccount);
-$("pfNewPass2").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfCreateBtn").click()});
-$("pfNewPass").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfNewPass2").focus()});
+$("pfNewPass").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfCreateBtn").click()});
 $("pfNewUser").addEventListener("keydown",function(e){if(e.key==="Enter")$("pfNewPass").focus()});
 function switchAccount(){
   var m=me();

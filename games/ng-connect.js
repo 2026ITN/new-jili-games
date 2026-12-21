@@ -86,26 +86,15 @@ if(ROLE==='user'){
     tick();clearInterval(resendTimer);resendTimer=setInterval(tick,1000);
   }
   function doCreate(){
-    var un=$('pfNewUser').value.trim(), pw=$('pfNewPass').value, pw2=$('pfNewPass2').value;
-    var email=$('pfNewEmail')?$('pfNewEmail').value.trim().toLowerCase():'';
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){$('pfCreateErr').textContent='✖ সঠিক email দিন';return}
-    if(pw.length<6){$('pfCreateErr').textContent='✖ Password কমপক্ষে ৬ অক্ষর';return}
-    if(pw!==pw2){$('pfCreateErr').textContent='✖ দুইটা password মেলেনি';return}
-    pendingSignup={username:un,email:email,password:pw};
-    api('register_request',{username:un,email:email,password:pw,promo_code:($('pfPromo')?$('pfPromo').value.trim():'')||undefined})
-    .then(function(){ $('pfCreateErr').textContent='';
-      if($('pfOtpWrap'))$('pfOtpWrap').hidden=false;
-      if($('pfOtpMsg'))$('pfOtpMsg').textContent='📧 '+email+'-এ 6-digit code পাঠানো হয়েছে (10 মিনিট valid)। Spam folder-ও দেখুন।';
-      startResendCooldown($('pfOtpResendBtn'),60);
-      if($('pfOtpCode'))$('pfOtpCode').focus(); })
-    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)});
-  }
-  function doVerifySignup(){
-    if(!pendingSignup){$('pfCreateErr').textContent='✖ আগে Create Account চাপ দিয়ে OTP পাঠান';return}
-    var code=$('pfOtpCode')?$('pfOtpCode').value.trim():'';
-    api('register_verify',{email:pendingSignup.email,code:code})
-    .then(function(j){var pw=pendingSignup.password;pendingSignup=null;enter(j.user,pw)})
-    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)});
+    var un=$('pfNewUser').value.trim(), pw=$('pfNewPass').value;
+    var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
+    if(!/^[A-Za-z0-9_.-]{3,24}$/.test(un)){$('pfCreateErr').textContent=bn?'✖ Username ৩–২৪ অক্ষর — ইংরেজি অক্ষর, সংখ্যা, _ . -':'✖ Username must be 3–24 characters — letters, numbers, _ . -';return}
+    if(pw.length<6){$('pfCreateErr').textContent=bn?'✖ Password কমপক্ষে ৬ অক্ষর':'✖ Password must be at least 6 characters';return}
+    var btn=$('pfCreateBtn'); if(btn)btn.disabled=true;
+    api('register',{username:un,password:pw})
+    .then(function(j){$('pfCreateErr').textContent='';enter(j.user,pw);toast(bn?'✅ অ্যাকাউন্ট তৈরি হয়েছে — ডিপোজিট করে খেলুন':'✅ Account created — deposit and play');})
+    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)})
+    .then(function(){if(btn)btn.disabled=false});
   }
   var ngAgents=[];
   function fillWdAgents(q){var sel=$('uWdAgent');if(!sel)return;var cur=sel.value;q=(q||'').toLowerCase();
@@ -117,8 +106,6 @@ if(ROLE==='user'){
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='uWdAgentSearch')fillWdAgents(e.target.value)});
   capture($('pfLoginBtn'),'click',doLogin);
   capture($('pfCreateBtn'),'click',doCreate);
-  capture($('pfOtpVerifyBtn'),'click',doVerifySignup);
-  capture($('pfOtpResendBtn'),'click',doCreate);
   capture($('pfForgotLink'),'click',function(){
     if($('pfLoginForm'))$('pfLoginForm').hidden=true;
     if($('pfCreateForm'))$('pfCreateForm').hidden=true;

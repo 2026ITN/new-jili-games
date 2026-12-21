@@ -127,24 +127,24 @@ async function handle({request,env}){
  const url=new URL(request.url),action=url.searchParams.get('action')||'';
  let inp={}; if(request.method==='POST'){try{inp=await request.json()}catch{}}
  const cookies=Object.fromEntries((request.headers.get('cookie')||'').split(';').map(s=>s.trim().split('=').map(decodeURIComponent)).filter(x=>x[0]));
- let sess=cookies.ngsess?await DB.prepare(`SELECT * FROM sessions WHERE token=?`).bind(cookies.ngsess).first():null;
+ const hdrToken=request.headers.get('x-session-token')||'';let sess=(cookies.ngsess||hdrToken)?await DB.prepare(`SELECT * FROM sessions WHERE token=?`).bind(cookies.ngsess||hdrToken).first():null;
  const me=async()=>{if(!sess?.user_id)return null;const u=await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(sess.user_id).first();return u&&!u.is_blocked?u:null};
  const need=async(...roles)=>{const u=await me();if(!u)throw['login_required',401];if(roles.length&&!roles.includes(u.role))throw['forbidden',403];return u};
  const csrf=()=>{if(!sess||(inp.csrf||request.headers.get('x-csrf-token'))!==sess.csrf)throw['bad_csrf',403]};
  const newSess=async(uid)=>{const token=rand(32),c=rand(32);await DB.prepare(`INSERT INTO sessions(token,user_id,csrf) VALUES(?,?,?)`).bind(token,uid,c).run();return{token,csrf:c,header:`ngsess=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`}};
  try{
   switch(action){
-   case 'csrf':{ if(sess)return J({ok:true,csrf:sess.csrf}); const s=await newSess(null); return J({ok:true,csrf:s.csrf},200,{'Set-Cookie':s.header}); }
+   case 'csrf':{ if(sess)return J({ok:true,csrf:sess.csrf,session_token:sess.token}); const s=await newSess(null); return J({ok:true,csrf:s.csrf,session_token:s.token},200,{'Set-Cookie':s.header}); }
    case 'public_settings': return J({ok:true,house_edge:+await setting(DB,'house_edge','30'),remote:await remoteConfig(DB)});
    case 'register':{csrf();{const rc=await remoteConfig(DB);if(rc.maintenance)return err('maintenance',503);if(!rc.features.registration)return err('registration_closed',403);}let parent=null,promoAgent=null;
      if(inp.promo_code){const a=await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (UPPER(username)=UPPER(?) OR UPPER(promo_code)=UPPER(?))`).bind(String(inp.promo_code).trim()).first();let ag=a;if(!ag){const all=(await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0`).all()).results;ag=all.find(x=>legacyPromoFor(x.username,x.id).toUpperCase()===String(inp.promo_code).trim().toUpperCase())}if(!ag)return err('promo_not_found');promoAgent=ag.id;parent=ag.id}
      if(inp.agent){const a=await DB.prepare(`SELECT id FROM users WHERE username=? AND role IN('agent','master') AND is_blocked=0`).bind(inp.agent).first();if(!a)return err('agent_not_found');parent=a.id}
      const id=await createAccount(DB,inp.username,inp.password,'user',parent,promoAgent);const s=await newSess(id);const u=await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(id).first();
-     return J({ok:true,user:pub(u),csrf:s.csrf},200,{'Set-Cookie':s.header});}
+     return J({ok:true,user:pub(u),csrf:s.csrf,session_token:s.token},200,{'Set-Cookie':s.header});}
    case 'login':{csrf();const u=await DB.prepare(`SELECT * FROM users WHERE username=? COLLATE NOCASE`).bind(String(inp.username||'').trim()).first();
      if(!u||u.is_blocked||!await verifyPw(String(inp.password||''),u.password_hash))return err('invalid_login',401);
      if(inp.role&&inp.role!==u.role&&!(inp.role==='agent'&&u.role==='master'))return err('wrong_panel',403);
-     const s=await newSess(u.id);return J({ok:true,user:pub(u),csrf:s.csrf},200,{'Set-Cookie':s.header});}
+     const s=await newSess(u.id);return J({ok:true,user:pub(u),csrf:s.csrf,session_token:s.token},200,{'Set-Cookie':s.header});}
    case 'logout':{csrf();if(sess)await DB.prepare(`DELETE FROM sessions WHERE token=?`).bind(sess.token).run();
      return J({ok:true},200,{'Set-Cookie':'ngsess=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'});}
    case 'me':{const u=await need();return J({ok:true,user:pub(u),settings:{house_edge:+await setting(DB,'house_edge','30'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5')}});}
@@ -429,7 +429,7 @@ async function handle({request,env}){
 export async function onRequest(ctx){
  const origin=ctx.request.headers.get('origin')||'';
  const allowed=origin==='https://appassets.androidplatform.net';
- const cors=allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-CSRF-Token','Vary':'Origin'}:{};
+ const cors=allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-CSRF-Token,X-Session-Token','Vary':'Origin'}:{};
  if(ctx.request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  const res=await handle(ctx); if(!allowed)return res;
  const h=new Headers(res.headers); for(const k in cors)h.set(k,cors[k]);

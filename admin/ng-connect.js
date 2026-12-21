@@ -47,7 +47,7 @@ function errText(e){if(e&&(e.message==='account_suspended'||e.message==='account
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','server_error':'Server সমস্যা — কিছুক্ষণ পর আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
+ 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','server_error':'Server সমস্যা — কিছুক্ষণ পর আবার চেষ্টা করুন','reason_required':'কারণ লিখতে হবে','already_reversed':'এই topup আগেই রিভার্স হয়েছে','not_reversible':'এই entry রিভার্স করা যাবে না','insufficient_for_reverse':'Balance কম — পুরো রিভার্স হবে না','amount_exceeds_remaining':'বাকি amount-এর বেশি রিভার্স হবে না','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
 function statusPrompt(name,cur,forced){
   var bn=isBn();
   if(forced==='active'||(!forced&&cur&&cur!=='active')){return confirm((bn?'চালু করবেন ':'Reactivate ')+name+'?')?{status:'active'}:null}
@@ -72,6 +72,43 @@ function statusBtns(id,name,cur){
   return out+'</span>';
 }
 window.NGStatusBtns=statusBtns;
+function isBn(){try{return (document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn'}catch(e){return false}}
+function reverseBtn(l){
+  if(!l||!l.canReverse||!(l.reverseRemaining>0))return '';
+  var bn=isBn();
+  return '<button type="button" data-ng-reverse="'+l.reverseTargetId+'" data-ng-rev-amt="'+l.reverseRemaining+'" data-ng-rev-who="'+escA(l.reverseWho||l.who||'')+'" style="padding:7px 12px;border-radius:9px;border:0;background:#7c3aed;color:#fff;cursor:pointer;font-weight:800;font-size:13px;margin:4px 4px 2px 0;white-space:nowrap">↩ '+(bn?'রিভার্স':'Reverse')+' ৳'+Number(l.reverseRemaining).toFixed(2)+'</button>';
+}
+window.NGReverseBtn=reverseBtn;
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-ng-reverse]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var bn=isBn(),rem=parseFloat(b.dataset.ngRevAmt)||0,who=b.dataset.ngRevWho||'';
+  var amtS=prompt((bn?'কত টাকা রিভার্স করবেন? ':'Reverse how much? ')+(who?'('+who+') ':'')+(bn?'সর্বোচ্চ ৳':'Max ৳')+rem.toFixed(2),String(rem));
+  if(amtS===null)return;var amt=parseFloat(amtS);
+  if(!(amt>0)||amt>rem+0.001){alert(bn?'সঠিক amount দিন (সর্বোচ্চ ৳'+rem.toFixed(2)+')':'Enter a valid amount (max ৳'+rem.toFixed(2)+')');return}
+  var reason=prompt(bn?'রিভার্সের কারণ লিখুন:':'Write the reverse reason:','');
+  if(reason===null)return;reason=reason.trim();
+  if(!reason){alert(bn?'কারণ লিখতে হবে':'Reason is required');return}
+  if(!confirm((bn?'রিভার্স নিশ্চিত? ৳':'Confirm reverse? ৳')+amt.toFixed(2)+(who?' — '+who:'')+'\n'+(bn?'কারণ: ':'Reason: ')+reason))return;
+  var idem='rv'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  b.disabled=true;
+  api('reverse_topup',{ledger_id:parseInt(b.dataset.ngReverse,10),amount:amt,reason:reason,idem:idem})
+  .then(function(j){toast((bn?'রিভার্স হয়েছে ৳':'Reversed ৳')+Number(j.reversed).toFixed(2)+(j.refunded_to?' → '+j.refunded_to:'')+(j.remaining>0?(bn?' · বাকি ৳':' · remaining ৳')+Number(j.remaining).toFixed(2):''));
+    if(window.NG&&NG.refresh)return NG.refresh();})
+  .catch(function(err){
+    var d=err.detail||{};
+    if(err.message==='insufficient_for_reverse'&&d.partial_available>0){
+      if(confirm((bn?'Balance কম আছে: ৳':'Balance is low: ৳')+Number(d.available).toFixed(2)+(bn?'। যতটুকু আছে ৳':' available. Reverse partial ৳')+Number(d.partial_available).toFixed(2)+(bn?' রিভার্স করবেন?':'?'))){
+        return api('reverse_topup',{ledger_id:parseInt(b.dataset.ngReverse,10),amount:d.partial_available,partial:true,reason:reason,idem:idem+'p'})
+        .then(function(j){toast((bn?'আংশিক রিভার্স হয়েছে ৳':'Partially reversed ৳')+Number(j.reversed).toFixed(2)+(bn?' · বাকি ৳':' · remaining ৳')+Number(j.remaining).toFixed(2));
+          if(window.NG&&NG.refresh)return NG.refresh();})
+        .catch(function(e2){toast(errText(e2))});
+      }
+    }else toast(errText(err));
+  })
+  .then(function(){b.disabled=false});
+},true);
+
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function payoutSummary(x){var d=null;try{d=x.payout_details?JSON.parse(x.payout_details):null}catch(e){}
  if(x.type==='deposit')return 'Bangla QR'+(x.trxid?' · TrxID '+x.trxid:'')+(x.sender?' · Sender '+x.sender:'');
@@ -261,7 +298,7 @@ if(ROLE==='admin'){
       db.agents=r[0].agents.filter(function(a){return a.role==='agent'||a.role==='master'}).map(function(a){return{id:String(a.id),ngId:a.id,uid:a.uid?window.NGID(a.uid):'—',name:a.username,username:a.username,role:a.role,parent:a.parent||'',parentId:a.parent_id,promo:a.promo_code||'',subAgents:a.sub_agents||0,directUsers:a.direct_users||0,commission:a.role==='master'?'8/6':'5/5',balance:parseFloat(a.balance),commissionBalance:parseFloat(a.commission_balance||0),status:a.account_status||(a.is_blocked?'blocked':'active'),statusReason:a.status_reason||'',statusUntil:a.status_until||null}});
       db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,role:'user',balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null}});
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:x.created_at||''}});
-      db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),time:l.created_at||''}});
+      db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':'')+(+l.reversed_amount>0?' • Reversed ৳'+parseFloat(l.reversed_amount).toFixed(2):''),time:l.created_at||'',canReverse:!!l.can_reverse,reverseTargetId:l.reverse_target_id,reverseRemaining:parseFloat(l.reverse_remaining||0),reverseWho:l.username}});
       db.edge=r[4].settings.house_edge; if($('turnoverRatio')&&document.activeElement!==$('turnoverRatio'))$('turnoverRatio').value=r[4].settings.turnover_ratio!=null?r[4].settings.turnover_ratio:1; if($('minBet')&&document.activeElement!==$('minBet'))$('minBet').value=r[4].settings.min_bet!=null?r[4].settings.min_bet:10; save(); render();
       var ms=r[4].settings||{};
       var setPh=function(id,set,label){var e=$(id);if(e){e.value='';e.placeholder=set?(label+' set আছে — বদলাতে নতুনটা লিখুন'):(label+' set নেই');}};

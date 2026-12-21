@@ -28,7 +28,7 @@ function api(action,data,retried){
         clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
       if(!retried&&j.error==='bad_csrf'&&(action==='login'||action==='register')){
         clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
-      throw new Error(j.error||'request_failed');}
+      var _e=new Error(j.error||'request_failed');_e.detail=j;throw _e;}
     if(action==='logout')clearSess();
     return j;
   }).catch(function(e){
@@ -349,7 +349,7 @@ if(ROLE==='agent'){
     return Promise.all([api('me'),api('agent_users'),api('agent_requests'),api('my_ledger'),api('agent_hierarchy')]).then(function(r){
       var st=window.NGAgent.state();
       st.agentBalance=r[0].user.balance; st.commissionWallet=r[0].user.commission_balance; st.commissionTotal=r[0].user.commission_balance;
-      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',uidNum:u.uid||null,name:u.username,username:u.username,agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),status:u.is_blocked?'blocked':'active',joined:Date.parse(u.created_at)||Date.now()}});
+      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',uidNum:u.uid||null,name:u.username,username:u.username,agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),turnover:u.turnover||null,status:u.is_blocked?'blocked':'active',joined:Date.parse(u.created_at)||Date.now()}});
       NG.user=r[0].user; st.team=r[4].team||[];
       st.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,userId:String(x.user_id),username:x.username||'',uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:Date.parse(x.created_at)||Date.now()}});
       st.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,title:l.kind+(l.counterparty?' ↔ '+l.counterparty:'')+(l.ref?' — '+l.ref:'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),amount:parseFloat(l.delta),time:Date.parse(l.created_at)||Date.now()}});

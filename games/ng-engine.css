@@ -43,3 +43,15 @@ body.ng-lite #view-crash #planeSvg{filter:none!important}
 body.ng-lite .spin-gold,body.ng-lite .action-btn{box-shadow:0 4px 0 rgba(0,0,0,.45)!important}
 @media(prefers-reduced-motion:reduce){
   .rich-cloud,.rich-star,.logo::before{animation-play-state:paused!important}}
+/* ---- Engine v2 (app WebView): same animations, far cheaper paint ---- */
+body.ng-hidden *,body.ng-hidden *::before,body.ng-hidden *::after{animation-play-state:paused!important}
+body.px-in-game *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.ng-app.px-in-game .marquee-track,body.ng-app.px-in-game .ticker-in,
+body.ng-app.px-in-game .rich-cloud,body.ng-app.px-in-game .rich-star,
+body.ng-app.px-in-game .logo::before,body.ng-app.px-in-game .game-card .thumb::before,
+body.ng-app.px-in-game .tile-emoji,body.ng-app.px-in-game .btn::after{animation-play-state:paused!important}
+body.ng-app .stage,body.ng-app .ostage,body.ng-app .ace-stage,body.ng-app .oly-stage,
+body.ng-app .fish2-pond{contain:layout paint style;transform:translateZ(0)}
+body.ng-app .game-card.ng-offscreen .thumb::before,body.ng-app .game-card.ng-offscreen .tile-emoji{animation-play-state:paused!important}
+body.ng-app img{image-rendering:auto}
+body.ng-lite .stage *,body.ng-lite .ostage *{text-shadow:none!important}

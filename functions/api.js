@@ -112,7 +112,7 @@ async function createAccount(DB,username,password,role,parent,promoAgent=null){
  username=String(username||'').trim();
  if(!/^[A-Za-z0-9_.-]{3,60}$/.test(username))throw['bad_username',422];
  if(String(password||'').length<6)throw['password_too_short',422];
- if(await DB.prepare(`SELECT id FROM users WHERE username=?`).bind(username).first())throw['username_taken',409];
+ if(await DB.prepare(`SELECT id FROM users WHERE username=? COLLATE NOCASE`).bind(username).first())throw['username_taken',409];
  const r=await DB.prepare(`INSERT INTO users(username,password_hash,role,parent_id,promo_agent_id,uid) VALUES(?,?,?,?,?,(SELECT COALESCE(MAX(uid),0)+1 FROM users))`).bind(username,await hashPw(password),role,parent,promoAgent).run();
  const id=r.meta.last_row_id;
  if(role==='agent'||role==='master')await DB.prepare(`UPDATE users SET promo_code=? WHERE id=?`).bind(promoFor(username,id),id).run();
@@ -139,7 +139,7 @@ async function handle({request,env}){
      if(inp.agent){const a=await DB.prepare(`SELECT id FROM users WHERE username=? AND role IN('agent','master') AND is_blocked=0`).bind(inp.agent).first();if(!a)return err('agent_not_found');parent=a.id}
      const id=await createAccount(DB,inp.username,inp.password,'user',parent,promoAgent);const s=await newSess(id);const u=await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(id).first();
      return J({ok:true,user:pub(u),csrf:s.csrf},200,{'Set-Cookie':s.header});}
-   case 'login':{csrf();const u=await DB.prepare(`SELECT * FROM users WHERE username=?`).bind(String(inp.username||'').trim()).first();
+   case 'login':{csrf();const u=await DB.prepare(`SELECT * FROM users WHERE username=? COLLATE NOCASE`).bind(String(inp.username||'').trim()).first();
      if(!u||u.is_blocked||!await verifyPw(String(inp.password||''),u.password_hash))return err('invalid_login',401);
      if(inp.role&&inp.role!==u.role&&!(inp.role==='agent'&&u.role==='master'))return err('wrong_panel',403);
      const s=await newSess(u.id);return J({ok:true,user:pub(u),csrf:s.csrf},200,{'Set-Cookie':s.header});}

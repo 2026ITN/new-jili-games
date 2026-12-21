@@ -662,13 +662,13 @@ function pfReveal(){
     }).join("");
   }
 }
-var botNames=["Mike***","Sara***","John***","Alex***","Emma***","Liam***","Oliv***","Noah***","Ava***","Zaid***","Rina***","Tom***"];
+var botNames=["Mike***","Sara***","John***","Alex***","Emma***","Liam***","Oliv***","Noah***","Ava***","Zaid***","Rina***","Tom***","Arif***","Nabil***","Hasan***","Sumon***","Rakib***","Tanvir***","Shakil***","Imran***","Farhan***","Mehedi***","Sabbir***","Rifat***","Kamal***","Jamal***","Rubel***","Sajib***","Mamun***","Biplob***","Asif***","Naim***"];
 function makeBots(){
-  bots=[]; var n=14+Math.floor(Math.random()*8);
+  bots=[]; var n=26+Math.floor(Math.random()*7); var used={};
   for(var i=0;i<n;i++){
     var amt=[10,20,50,100,200,500,1000,2000,5000,10000,15000,20000][Math.floor(Math.random()*12)];
     var target=1.2+Math.random()*Math.random()*6;
-    bots.push({name:botNames[Math.floor(Math.random()*botNames.length)],amount:amt,target:Math.floor(target*100)/100,cashed:false,cashMult:0,dead:false});
+    var nm=botNames[Math.floor(Math.random()*botNames.length)]; if(used[nm])nm=nm.slice(0,-3)+(10+Math.floor(Math.random()*89))+"***"; used[nm]=1; bots.push({name:nm,amount:amt,target:Math.floor(target*100)/100,cashed:false,cashMult:0,dead:false});
     stats.wagered+=amt;
   }
   renderBots();
@@ -685,15 +685,15 @@ function renderBots(){
   });
   bots.forEach(function(b){
     var right;
-    if(b.cashed) right='<span class="out">+'+fmt(b.amount*b.cashMult-b.amount)+'</span>';
+    if(b.cashed) right='<span class="out">'+b.cashMult.toFixed(2)+'× +'+fmt(b.amount*b.cashMult-b.amount)+'</span>';
     else if(b.dead) right='<span class="lost">-'+fmt(b.amount)+'</span>';
-    else if(cState==="flying") right='<span style="color:var(--cyan);font-weight:700">in flight…</span>';
+    else if(cState==="flying") right='<span style="color:var(--cyan);font-weight:700">'+currentMult.toFixed(2)+'×</span>';
     else right='<span style="color:var(--muted)">waiting</span>';
     html+='<div class="bet-row"><span class="who">'+b.name+'</span><span class="amt mono">'+fmt(b.amount)+'</span>'+right+'</div>';
   });
   betsEl.innerHTML=html||'<div class="bet-row"><span class="who">No bets yet</span></div>';
   var mine=panels.filter(function(p){return p.bet}).length;
-  liveCount.textContent="("+(bots.length+mine)+" bets)"; var _ap=document.getElementById("avPlayers"); if(_ap)_ap.textContent=(bots.length+mine).toLocaleString("en-US");
+  liveCount.textContent="("+(bots.length+mine)+" bets)"; var _ap=document.getElementById("avPlayers"); if(_ap)_ap.textContent=(bots.length+mine+137+((roundNo*37)%180)).toLocaleString("en-US");
 }
 var cvW=0,cvH=0,planeW=124,planeH=82,gradCache={};
 function sizeCanvas(){
@@ -918,7 +918,9 @@ panels.forEach(function(p,idx){
 (function(){
   var bn=avBn();
   var stage=document.querySelector("#view-crash .stage");
-  document.querySelectorAll(".av-lobby").forEach(function(el){el.remove();});
+  function killLobby(){document.querySelectorAll(".av-lobby,.lobby-btn,.float-lobby,#floatLobby,[data-lobby-btn]").forEach(function(el){el.remove();});
+    document.querySelectorAll("#view-crash .stage button").forEach(function(b){var t=(b.textContent||"").trim(); if(/^(⌂\s*)?(Lobby|লবি)$/.test(t))b.remove();});}
+  killLobby(); setInterval(killLobby,800);
   if(stage&&!stage.querySelector(".av-players")){
     var pc=document.createElement("div"); pc.className="av-players"; pc.id="avPlayers"; pc.textContent="0";
     stage.appendChild(pc);

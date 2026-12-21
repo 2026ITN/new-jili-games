@@ -1333,3 +1333,9 @@ body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) 
 @media(max-height:760px) and (max-width:860px){
   #view-crash .av-pane{min-height:82px}
 }
+
+/* SI Dec21 urgent: floating lobby gone for good + many live players */
+.av-lobby,.lobby-btn,.float-lobby,#floatLobby,[data-lobby-btn]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#view-crash .bets{max-height:320px!important;overflow-y:auto!important;scrollbar-width:thin}
+#view-crash .bet-row{padding:5px 10px!important;font-size:13px!important}
+@media(max-width:860px){#view-crash .bets{max-height:300px!important}}

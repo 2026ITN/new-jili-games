@@ -28,7 +28,7 @@ function api(action,data,retried){
         clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
       if(!retried&&j.error==='bad_csrf'&&(action==='login'||action==='register')){
         clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
-      throw new Error(j.error||'request_failed');}
+      var _e=new Error(j.error||'request_failed');_e.detail=j;throw _e;}
     if(action==='logout')clearSess();
     return j;
   }).catch(function(e){
@@ -238,7 +238,7 @@ if(ROLE==='admin'){
       db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.is_blocked?'blocked':'active'}});
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:x.created_at||''}});
       db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),time:l.created_at||''}});
-      db.edge=r[4].settings.house_edge; save(); render();
+      db.edge=r[4].settings.house_edge; if($('turnoverRatio')&&document.activeElement!==$('turnoverRatio'))$('turnoverRatio').value=r[4].settings.turnover_ratio!=null?r[4].settings.turnover_ratio:1; save(); render();
       var ms=r[4].settings||{};
       var setPh=function(id,set,label){var e=$(id);if(e){e.value='';e.placeholder=set?(label+' set আছে — বদলাতে নতুনটা লিখুন'):(label+' set নেই');}};
       setPh('mjApiKey',ms.mailjet_api_key_set,'Mailjet API key');
@@ -348,6 +348,17 @@ if(ROLE==='admin'){
     }).catch(function(e){pop(false,(bn?'সেভ হয়নি: ':'Save failed: ')+errText(e))})
     .then(function(){btn.disabled=false;btn.textContent=bn?'সেভ':'Save'});
   });
+  capture($('turnoverSave'),'click',function(){
+    var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
+    var raw=$('turnoverRatio').value,v=Number(raw),btn=$('turnoverSave');
+    if(raw===''||!isFinite(v)||v<0||v>10){toast(bn?'টার্নওভার রেশিও ০–১০ এর মধ্যে দিন':'Enter turnover ratio between 0 and 10');return}
+    btn.disabled=true;
+    api('admin_settings',{turnover_ratio:v}).then(function(j){
+      if(!j.settings||Number(j.settings.turnover_ratio)!==v||j.settings.turnover_ratio_verified!==true)throw new Error('save_not_confirmed');
+      toast(bn?'✅ সার্ভারে সেভ হয়েছে — টার্নওভার '+v+'×':'✅ Saved on server — turnover '+v+'×');loadBalances();return refresh();
+    }).catch(function(e){toast((bn?'সেভ হয়নি: ':'Save failed: ')+errText(e))})
+    .then(function(){btn.disabled=false});
+  });
   function escL(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function loadLive(){if(!NG.user||document.hidden)return;api('admin_live_activity').then(function(j){
     var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
@@ -367,8 +378,8 @@ if(ROLE==='admin'){
     if(m)m.textContent=(bn?'মোট ':'Total ')+s.count+(bn?' অ্যাকাউন্ট · ব্যালেন্স ৳':' accounts · balance ৳')+Number(s.total_balance||0).toFixed(2)+(bn?' · ইউজার ৳':' · users ৳')+Number(s.user_balance||0).toFixed(2)+(bn?' · এজেন্ট ৳':' · agents ৳')+Number(s.agent_balance||0).toFixed(2)+(bn?' · কমিশন ৳':' · commission ৳')+Number(s.total_commission||0).toFixed(2);
     var el=$('userBalances');if(!el)return;
     var role=function(r){return bn?(r==='master'?'মাস্টার এজেন্ট':r==='agent'?'এজেন্ট':'ইউজার'):(r==='master'?'Master Agent':r==='agent'?'Agent':'User')};
-    el.innerHTML='<table style="width:100%;min-width:760px;font-size:13px"><thead><tr><th>UID</th><th>'+(bn?'ইউজারনেম':'Username')+'</th><th>'+(bn?'রোল':'Role')+'</th><th>'+(bn?'ব্যালেন্স':'Balance')+'</th><th>'+(bn?'কমিশন':'Commission')+'</th><th>'+(bn?'ডিপোজিট':'Deposit')+'</th><th>'+(bn?'উইথড্র':'Withdraw')+'</th><th>'+(bn?'বেট/জয়':'Bet/Win')+'</th><th>'+(bn?'অবস্থা':'Status')+'</th><th>'+(bn?'শেষ সক্রিয়':'Last active')+'</th></tr></thead><tbody>'+
-    (j.users||[]).map(function(u){return '<tr><td>'+escL(u.uid||'—')+'</td><td><b>'+escL(u.username)+'</b>'+(u.parent?'<br><small>'+(bn?'উপরে: ':'Under: ')+escL(u.parent)+'</small>':'')+'</td><td>'+role(u.role)+'</td><td><b>৳'+Number(u.balance).toFixed(2)+'</b></td><td>৳'+Number(u.commission_balance).toFixed(2)+'</td><td>৳'+Number(u.total_deposit).toFixed(2)+'</td><td>৳'+Number(u.total_withdraw).toFixed(2)+'</td><td>৳'+Number(u.total_bet).toFixed(2)+' / ৳'+Number(u.total_win).toFixed(2)+'</td><td>'+(u.status==='blocked'?'⛔ '+(bn?'ব্লক':'Blocked'):'✅ '+(bn?'সক্রিয়':'Active'))+'</td><td>'+(u.last_active?new Date(u.last_active).toLocaleString():'—')+'</td></tr>'}).join('')+'</tbody></table>'+((j.users||[]).length?'':'<p>'+(bn?'কেউ পাওয়া যায়নি':'No accounts found')+'</p>');
+    el.innerHTML='<table style="width:100%;min-width:760px;font-size:13px"><thead><tr><th>UID</th><th>'+(bn?'ইউজারনেম':'Username')+'</th><th>'+(bn?'রোল':'Role')+'</th><th>'+(bn?'ব্যালেন্স':'Balance')+'</th><th>'+(bn?'কমিশন':'Commission')+'</th><th>'+(bn?'ডিপোজিট':'Deposit')+'</th><th>'+(bn?'উইথড্র':'Withdraw')+'</th><th>'+(bn?'বেট/জয়':'Bet/Win')+'</th><th>'+(bn?'টার্নওভার':'Turnover')+'</th><th>'+(bn?'অবস্থা':'Status')+'</th><th>'+(bn?'শেষ সক্রিয়':'Last active')+'</th></tr></thead><tbody>'+
+    (j.users||[]).map(function(u){return '<tr><td>'+escL(u.uid||'—')+'</td><td><b>'+escL(u.username)+'</b>'+(u.parent?'<br><small>'+(bn?'উপরে: ':'Under: ')+escL(u.parent)+'</small>':'')+'</td><td>'+role(u.role)+'</td><td><b>৳'+Number(u.balance).toFixed(2)+'</b></td><td>৳'+Number(u.commission_balance).toFixed(2)+'</td><td>৳'+Number(u.total_deposit).toFixed(2)+'</td><td>৳'+Number(u.total_withdraw).toFixed(2)+'</td><td>৳'+Number(u.total_bet).toFixed(2)+' / ৳'+Number(u.total_win).toFixed(2)+'</td><td>'+(u.turnover?('৳'+Number(u.turnover.completed).toFixed(2)+' / ৳'+Number(u.turnover.required).toFixed(2)+' ('+Number(u.turnover.percent||0).toFixed(0)+'%)'+(u.turnover.can_withdraw?' ✅':' ⏳ '+(bn?'বাকি ৳':'left ৳')+Number(u.turnover.remaining).toFixed(2))):'—')+'</td><td>'+(u.status==='blocked'?'⛔ '+(bn?'ব্লক':'Blocked'):'✅ '+(bn?'সক্রিয়':'Active'))+'</td><td>'+(u.last_active?new Date(u.last_active).toLocaleString():'—')+'</td></tr>'}).join('')+'</tbody></table>'+((j.users||[]).length?'':'<p>'+(bn?'কেউ পাওয়া যায়নি':'No accounts found')+'</p>');
   }).catch(function(){});}
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='ubSearch'){ubQ=e.target.value.trim();loadBalances();}});
   loadBalances();setInterval(loadBalances,5000);

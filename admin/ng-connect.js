@@ -317,11 +317,21 @@ if(ROLE==='admin'){
       var saved=j&&j.settings?Number(j.settings.house_edge):NaN;
       if(!isFinite(saved)||saved!==v)throw new Error('save_not_confirmed');
       db.edge=saved;window.__edgeDirty=false;render();
-      pop(true,bn?'সার্ভারে সেভ হয়েছে — লাভ '+saved+'%':'Saved on server — profit '+saved+'%');
+      pop(true,bn?'সার্ভারে সেভ হয়েছে — লাভ '+saved+'% · পরের রাউন্ড থেকে লাইভ':'Saved on server — profit '+saved+'% · live from next round');loadLive();
       return refresh();
     }).catch(function(e){pop(false,(bn?'সেভ হয়নি: ':'Save failed: ')+errText(e))})
     .then(function(){btn.disabled=false;btn.textContent=bn?'সেভ':'Save'});
   });
+  function escL(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function loadLive(){if(!NG.user||document.hidden)return;api('admin_live_activity').then(function(j){
+    var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
+    var m=$('liveMeta');if(m)m.textContent=(bn?'লাইভ: ':'Live: ')+j.active_players+(bn?' জন খেলছে · ':' playing · ')+j.active_count+(bn?' ওপেন বেট · লাভ ':' open bets · profit ')+j.house_edge+'% · '+(bn?'অনলাইন সেশন ':'online sessions ')+j.online_sessions;
+    var el=$('liveActivity');if(!el)return;
+    el.innerHTML='<table style="width:100%;font-size:13px"><thead><tr><th>'+(bn?'সময়':'Time')+'</th><th>'+(bn?'ইউজার':'User')+'</th><th>'+(bn?'গেম':'Game')+'</th><th>'+(bn?'বেট':'Bet')+'</th><th>'+(bn?'ফলাফল':'Result')+'</th><th>'+(bn?'ব্যালেন্স':'Balance')+'</th></tr></thead><tbody>'+
+    (j.recent||[]).slice(0,30).map(function(b){var t=new Date(b.time).toLocaleTimeString();var res=b.status==='open'?'🟢 '+(bn?'খেলছে':'Playing'):b.result==='win'?'✅ '+(b.multiplier||0)+'× +৳'+b.net:b.result==='loss'?'❌ -৳'+b.stake:'➖ ৳'+b.payout;
+      return '<tr><td>'+t+'</td><td>'+escL(b.username)+' ('+escL(b.uid||'')+')</td><td>'+escL(b.game)+'</td><td>৳'+b.stake+'</td><td>'+res+'</td><td>৳'+Number(b.balance).toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
+  }).catch(function(){});}
+  loadLive();setInterval(loadLive,2000);
   var lastSyncA='',syncBusyA=false;
   setInterval(function(){if(!NG.user||document.hidden||syncBusyA)return;syncBusyA=true;
     api('sync').then(function(j){var changed=lastSyncA&&j.sync!==lastSyncA;lastSyncA=j.sync;if(changed)return refresh();})

@@ -42,7 +42,7 @@ async function ensure(DB){
   DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER,csrf TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS bets(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,game TEXT NOT NULL,stake REAL NOT NULL,payout REAL,status TEXT NOT NULL DEFAULT 'open',client_ref TEXT,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,settled_at INTEGER)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sms_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_hash TEXT UNIQUE,trxid TEXT,method TEXT,amount REAL,sender TEXT,request_id INTEGER,result TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
-  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('upd_games_min',''),('upd_games_latest',''),('upd_games_changelog_en',''),('upd_games_changelog_bn',''),('upd_games_force','0'),('upd_games_url',''),('upd_agent_min',''),('upd_agent_latest',''),('upd_agent_changelog_en',''),('upd_agent_changelog_bn',''),('upd_agent_force','0'),('upd_agent_url',''),('upd_admin_min',''),('upd_admin_latest',''),('upd_admin_changelog_en',''),('upd_admin_changelog_bn',''),('upd_admin_force','0'),('upd_admin_url',''),('upd_pay_min',''),('upd_pay_latest',''),('upd_pay_changelog_en',''),('upd_pay_changelog_bn',''),('upd_pay_force','0'),('upd_pay_url',''),('legacy_game_result','1')`)
+  DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('upd_games_min',''),('upd_games_latest',''),('upd_games_changelog_en',''),('upd_games_changelog_bn',''),('upd_games_force','0'),('upd_games_url',''),('upd_agent_min',''),('upd_agent_latest',''),('upd_agent_changelog_en',''),('upd_agent_changelog_bn',''),('upd_agent_force','0'),('upd_agent_url',''),('upd_admin_min',''),('upd_admin_latest',''),('upd_admin_changelog_en',''),('upd_admin_changelog_bn',''),('upd_admin_force','0'),('upd_admin_url',''),('upd_pay_min',''),('upd_pay_latest',''),('upd_pay_changelog_en',''),('upd_pay_changelog_bn',''),('upd_pay_force','0'),('upd_pay_url',''),('legacy_game_result','1'),('turnover_ratio','1')`)
  ]);
  const lcols=(await DB.prepare(`PRAGMA table_info(ledger)`).all()).results.map(c=>c.name);
  if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
@@ -100,6 +100,17 @@ async function transfer(DB,from,to,amount,kindFrom,kindTo,ref='',req=null){
  await adjust(DB,to,amount,kindTo,ref,from,req);return true;
 }
 async function claim(DB,id,status){const r=await DB.prepare(`UPDATE requests SET status=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'`).bind(status,id).run();return r.meta.changes>0}
+async function turnoverFor(DB,uid){
+ const ratio=Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0));
+ const dep=await DB.prepare(`SELECT (SELECT COALESCE(SUM(amount),0) FROM requests WHERE user_id=? AND type='deposit' AND status='approved')+(SELECT COALESCE(SUM(delta),0) FROM ledger WHERE user_id=? AND delta>0 AND (kind='topup' OR (kind='deposit' AND request_id IS NULL))) v`).bind(uid,uid).first();
+ const bet=await DB.prepare(`SELECT COALESCE(SUM(stake),0) v FROM bets WHERE user_id=? AND status='settled'`).bind(uid).first();
+ const deposit_total=r2(+dep.v||0),completed=r2(+bet.v||0),required=r2(deposit_total*ratio),remaining=r2(Math.max(0,required-completed));
+ return{ratio,deposit_total,required,completed,remaining,percent:required>0?Math.min(100,Math.round(completed/required*10000)/100):100,can_withdraw:remaining<=0.001};
+}
+function turnoverRow(ratio,depositTotal,settledBet){
+ const required=r2((+depositTotal||0)*ratio),completed=r2(+settledBet||0),remaining=r2(Math.max(0,required-completed));
+ return{ratio,deposit_total:r2(+depositTotal||0),required,completed,remaining,percent:required>0?Math.min(100,Math.round(completed/required*10000)/100):100,can_withdraw:remaining<=0.001};
+}
 async function rateFor(DB,role,type){const d=RATES[role]?.[type]??0;return +await setting(DB,`${role}_${type}_commission`,String(d))}
 async function creditCommission(DB,agent,amount,type,ref){
  const rate=await rateFor(DB,agent.role,type);const commission=Math.round(amount*rate)/100;
@@ -135,7 +146,7 @@ async function handle({request,env}){
  try{
   switch(action){
    case 'csrf':{ if(sess)return J({ok:true,csrf:sess.csrf,session_token:sess.token}); const s=await newSess(null); return J({ok:true,csrf:s.csrf,session_token:s.token},200,{'Set-Cookie':s.header}); }
-   case 'public_settings': return J({ok:true,house_edge:+await setting(DB,'house_edge','30'),house_edge_updated_at:+await setting(DB,'house_edge_updated_at','0')||null,server_time:Date.now(),remote:await remoteConfig(DB)});
+   case 'public_settings': return J({ok:true,house_edge:+await setting(DB,'house_edge','30'),house_edge_updated_at:+await setting(DB,'house_edge_updated_at','0')||null,turnover_ratio:Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0)),server_time:Date.now(),remote:await remoteConfig(DB)});
    case 'register':{csrf();{const rc=await remoteConfig(DB);if(rc.maintenance)return err('maintenance',503);if(!rc.features.registration)return err('registration_closed',403);}let parent=null,promoAgent=null;
      if(inp.promo_code){const a=await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (UPPER(username)=UPPER(?) OR UPPER(promo_code)=UPPER(?))`).bind(String(inp.promo_code).trim()).first();let ag=a;if(!ag){const all=(await DB.prepare(`SELECT id,username FROM users WHERE role IN('agent','master') AND is_blocked=0`).all()).results;ag=all.find(x=>legacyPromoFor(x.username,x.id).toUpperCase()===String(inp.promo_code).trim().toUpperCase())}if(!ag)return err('promo_not_found');promoAgent=ag.id;parent=ag.id}
      if(inp.agent){const a=await DB.prepare(`SELECT id FROM users WHERE username=? AND role IN('agent','master') AND is_blocked=0`).bind(inp.agent).first();if(!a)return err('agent_not_found');parent=a.id}
@@ -147,7 +158,7 @@ async function handle({request,env}){
      const s=await newSess(u.id);return J({ok:true,user:pub(u),csrf:s.csrf,session_token:s.token},200,{'Set-Cookie':s.header});}
    case 'logout':{csrf();if(sess)await DB.prepare(`DELETE FROM sessions WHERE token=?`).bind(sess.token).run();
      return J({ok:true},200,{'Set-Cookie':'ngsess=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'});}
-   case 'me':{const u=await need();return J({ok:true,user:pub(u),settings:{house_edge:+await setting(DB,'house_edge','30'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5')}});}
+   case 'me':{const u=await need();return J({ok:true,user:pub(u),turnover:u.role==='user'?await turnoverFor(DB,u.id):null,settings:{turnover_ratio:Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0)),house_edge:+await setting(DB,'house_edge','30'),agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5')}});}
    case 'agents_list':{await need('user');const q='%'+String(url.searchParams.get('q')||inp.q||'').trim()+'%';
      const{results}=await DB.prepare(`SELECT id,uid,username,role,promo_code FROM users WHERE role IN('agent','master') AND is_blocked=0 AND (username LIKE ? OR promo_code LIKE ?) ORDER BY role DESC,username`).bind(q,q).all();return J({ok:true,agents:results});}
    case 'user_request':{csrf();const u=await need('user');const type=inp.type==='withdraw'?'withdraw':'deposit';const a=amt(inp.amount);if(!a)return err('bad_amount');
@@ -163,6 +174,8 @@ async function handle({request,env}){
      }else{
        if(!await verifyPw(String(inp.password||''),u.password_hash))return err('wrong_password',401);
        if(u.balance<a)return err('insufficient_balance');
+       const turnover=await turnoverFor(DB,u.id);
+       if(!turnover.can_withdraw)return J({ok:false,error:'turnover_incomplete',turnover},403);
        const pay=parsePayout(inp);method=pay.method;sender=pay.account;payoutDetails=JSON.stringify(pay.details);
      }
      const r=await DB.prepare(`INSERT INTO requests(user_id,agent_id,type,amount,method,trxid,sender,payout_details) VALUES(?,?,?,?,?,?,?,?)`).bind(u.id,agentId,type,a,method,trxid,sender,payoutDetails).run();
@@ -179,7 +192,7 @@ async function handle({request,env}){
      const reqs=(await DB.prepare(`SELECT r.*,u.username,u.uid AS user_uid,a.username AS agent_username,a.uid AS agent_uid FROM requests r JOIN users u ON u.id=r.user_id LEFT JOIN users a ON a.id=r.agent_id WHERE ${reqWhere} ORDER BY r.id DESC LIMIT 200`).all()).results;
      const led=(await DB.prepare(`SELECT l.*,u.username,c.username AS counterparty FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id WHERE ${ledWhere} ORDER BY l.id DESC LIMIT 300`).all()).results;
      const sig=[u.balance,u.commission_balance,led[0]?.id||0,reqs.map(r=>r.id+':'+r.status).join(',')].join('|');
-     return J({ok:true,user:pub(u),requests:reqs,ledger:led,sync:sig,server_time:new Date().toISOString()});}
+     return J({ok:true,user:pub(u),turnover:u.role==='user'?await turnoverFor(DB,u.id):null,requests:reqs,ledger:led,sync:sig+':'+(u.role==='user'?(await turnoverFor(DB,u.id)).remaining:''),server_time:new Date().toISOString()});}
    case 'bet_start':{csrf();const u=await need('user');if((await remoteConfig(DB)).maintenance)return err('maintenance',503);
      const stake=amt(inp.stake);if(!stake||stake<0.5||stake>20000)return err('bad_amount');
      const game=clean(inp.game,40)||'game';const cref=clean(inp.client_ref,80);
@@ -253,12 +266,19 @@ async function handle({request,env}){
      return J({ok:true,username:target.username});}
    case 'agent_users':{const a=await need('agent','master');
      const{results}=await DB.prepare(`WITH RECURSIVE tree(id) AS(SELECT id FROM users WHERE parent_id=? UNION ALL SELECT u.id FROM users u JOIN tree t ON u.parent_id=t.id)
-       SELECT u.id,u.uid,u.username,u.balance,u.is_blocked,u.created_at,u.parent_id,p.username AS agent FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role='user' AND u.id IN(SELECT id FROM tree) ORDER BY u.id DESC`).bind(a.id).all();return J({ok:true,users:results});}
+       SELECT u.id,u.uid,u.username,u.balance,u.is_blocked,u.created_at,u.parent_id,p.username AS agent,
+       (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='deposit' AND r.status='approved')+(SELECT COALESCE(SUM(delta),0) FROM ledger l WHERE l.user_id=u.id AND l.delta>0 AND (l.kind='topup' OR (l.kind='deposit' AND l.request_id IS NULL))) AS deposit_total,
+       (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS settled_bet
+       FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role='user' AND u.id IN(SELECT id FROM tree) ORDER BY u.id DESC`).bind(a.id).all();
+     const ratio=Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0));
+     return J({ok:true,users:results.map(u=>({...u,turnover:turnoverRow(ratio,u.deposit_total,u.settled_bet)}))});}
    case 'agent_requests':{const a=await need('agent','master');const{results}=await DB.prepare(`SELECT r.*,u.username,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.agent_id=? ORDER BY r.id DESC LIMIT 200`).bind(a.id).all();return J({ok:true,requests:results});}
    case 'agent_decide':{csrf();const a=await need('agent','master');const r=await DB.prepare(`SELECT * FROM requests WHERE id=? AND agent_id=? AND status='pending'`).bind(+inp.request_id,a.id).first();
      if(!r)return err('request_not_found',404);const approve=!!inp.approve,aAmt=+r.amount;
      let commission=0;
      if(approve&&r.type==='deposit'&&a.balance<aAmt)return err('agent_insufficient_balance');
+     if(approve&&r.type==='withdraw'){const turnover=await turnoverFor(DB,r.user_id);
+       if(!turnover.can_withdraw)return J({ok:false,error:'turnover_incomplete',turnover},403);}
      if(!await claim(DB,r.id,approve?'approved':'rejected'))return err('request_not_found',404);
      if(approve&&r.type==='deposit'){
        if(!await transfer(DB,a.id,r.user_id,aAmt,'deposit_to_user','deposit','req:'+r.id+(r.trxid?':'+r.trxid:''),r.id)){
@@ -347,6 +367,9 @@ async function handle({request,env}){
             reads back exactly as set. */
          const back=+await setting(DB,'house_edge','30');
          if(back!==v)return err('save_not_confirmed',500);}
+       if(inp.turnover_ratio!==undefined){const v=Number(inp.turnover_ratio);if(!Number.isFinite(v)||v<0||v>10)return err('bad_turnover_ratio');
+         await DB.prepare(`INSERT INTO settings(k,v) VALUES('turnover_ratio',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(v)).run();
+         if(+await setting(DB,'turnover_ratio','1')!==v)return err('save_not_confirmed',500);}
        for(const k of['agent_commission','agent_deposit_commission','agent_withdraw_commission','master_deposit_commission','master_withdraw_commission','promo_profit_share'])if(inp[k]!==undefined)
          await DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,String(Math.max(0,Math.min(100,+inp[k])))).run();
        const put=async(k,v)=>DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,v).run();
@@ -372,7 +395,7 @@ async function handle({request,env}){
         }
         for(const[k,v]of staged)await put(k,v);
       }}
-     return J({ok:true,settings:{house_edge:+await setting(DB,'house_edge','30'),house_edge_updated_at:+await setting(DB,'house_edge_updated_at','0')||null,house_edge_verified:request.method==='POST'&&inp.house_edge!==undefined?true:undefined,agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!=='',remote:await remoteConfig(DB)}});}
+     return J({ok:true,settings:{turnover_ratio:Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0)),turnover_ratio_verified:request.method==='POST'&&inp.turnover_ratio!==undefined?true:undefined,house_edge:+await setting(DB,'house_edge','30'),house_edge_updated_at:+await setting(DB,'house_edge_updated_at','0')||null,house_edge_verified:request.method==='POST'&&inp.house_edge!==undefined?true:undefined,agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!=='',remote:await remoteConfig(DB)}});}
    case 'admin_block':{csrf();const ad=await need('admin');if(+inp.user_id===ad.id)return err('cannot_block_self');
      await DB.prepare(`UPDATE users SET is_blocked=? WHERE id=? AND role<>'admin'`).bind(inp.blocked?1:0,+inp.user_id).run();return J({ok:true,blocked:!!inp.blocked});}
    case 'admin_delete_user':{csrf();const ad=await need('admin');const uid=+inp.user_id;if(uid===ad.id)return err('cannot_delete_self');
@@ -383,12 +406,15 @@ async function handle({request,env}){
      const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.balance,u.commission_balance,u.is_blocked,u.created_at,p.username AS parent,
        (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='deposit' AND r.status='approved') AS total_deposit,
        (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='withdraw' AND r.status='approved') AS total_withdraw,
+       (SELECT COALESCE(SUM(delta),0) FROM ledger l WHERE l.user_id=u.id AND l.delta>0 AND (l.kind='topup' OR (l.kind='deposit' AND l.request_id IS NULL))) AS topup_total,
        (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id) AS total_bet,
+       (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS settled_bet,
        (SELECT COALESCE(SUM(payout),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS total_win,
        (SELECT MAX(CAST(strftime('%s',created_at) AS INTEGER)*1000) FROM sessions ss WHERE ss.user_id=u.id) AS last_session,
        (SELECT MAX(created_at) FROM bets b WHERE b.user_id=u.id) AS last_bet
        FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role<>'admin' ORDER BY u.balance DESC,u.id DESC LIMIT 1000`).all();
-     const rows=results.map(u=>({id:u.id,uid:fmtUid(u.uid),username:u.username,role:u.role,parent:u.parent,balance:+u.balance,commission_balance:+u.commission_balance,total_deposit:+u.total_deposit,total_withdraw:+u.total_withdraw,total_bet:+u.total_bet,total_win:+u.total_win,status:u.is_blocked?'blocked':'active',last_active:Math.max(u.last_session||0,u.last_bet||0)||null,created_at:u.created_at}));
+     const tRatio=Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0));
+     const rows=results.map(u=>({turnover:turnoverRow(tRatio,(+u.total_deposit||0)+(+u.topup_total||0),u.settled_bet),id:u.id,uid:fmtUid(u.uid),username:u.username,role:u.role,parent:u.parent,balance:+u.balance,commission_balance:+u.commission_balance,total_deposit:+u.total_deposit,total_withdraw:+u.total_withdraw,total_bet:+u.total_bet,total_win:+u.total_win,status:u.is_blocked?'blocked':'active',last_active:Math.max(u.last_session||0,u.last_bet||0)||null,created_at:u.created_at}));
      const filtered=q?rows.filter(u=>u.username.toLowerCase().includes(q.toLowerCase())||(u.uid||'').includes(q.replace(/^0+/,''))||u.uid===q.padStart(5,'0')):rows;
      const sum=(a,k)=>Math.round(a.reduce((t,u)=>t+u[k],0)*100)/100;
      return J({ok:true,users:filtered,summary:{count:filtered.length,total_balance:sum(filtered,'balance'),total_commission:sum(filtered,'commission_balance'),user_balance:sum(filtered.filter(u=>u.role==='user'),'balance'),agent_balance:sum(filtered.filter(u=>u.role!=='user'),'balance')},server_time:Date.now()});}

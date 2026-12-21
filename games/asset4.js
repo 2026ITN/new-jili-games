@@ -918,11 +918,8 @@ panels.forEach(function(p,idx){
 (function(){
   var bn=avBn();
   var stage=document.querySelector("#view-crash .stage");
-  if(stage&&!stage.querySelector(".av-lobby")){
-    var lb=document.createElement("button"); lb.type="button"; lb.className="av-lobby";
-    lb.innerHTML='<span class="av-lobby-ic">&#8962;</span><span data-en="Lobby" data-bn="লবি">'+(bn?"লবি":"Lobby")+'</span>';
-    lb.addEventListener("click",function(){var b=document.querySelector("#view-crash .back-btn"); if(b)b.click();});
-    stage.appendChild(lb);
+  document.querySelectorAll(".av-lobby").forEach(function(el){el.remove();});
+  if(stage&&!stage.querySelector(".av-players")){
     var pc=document.createElement("div"); pc.className="av-players"; pc.id="avPlayers"; pc.textContent="0";
     stage.appendChild(pc);
   }
@@ -981,7 +978,7 @@ panels.forEach(function(p,idx){
   var _avLang=bn;
   setInterval(function(){
     var nowBn=avBn(); if(nowBn===_avLang)return; _avLang=nowBn;
-    document.querySelectorAll("#view-crash .av-tab span,#view-crash .av-lobby span[data-bn]").forEach(function(e){e.textContent=nowBn?e.getAttribute("data-bn"):e.getAttribute("data-en");});
+    document.querySelectorAll("#view-crash .av-tab span").forEach(function(e){e.textContent=nowBn?e.getAttribute("data-bn"):e.getAttribute("data-en");});
     panels.forEach(function(p){p._btnKey=null;}); updatePanelBtns();
   },700);
 })();

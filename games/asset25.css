@@ -1257,8 +1257,6 @@ body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) 
 #view-crash .stage::before{z-index:1;background:repeating-conic-gradient(from 210deg at 18% 108%,rgba(124,58,237,.34) 0deg 7deg,rgba(30,10,70,.12) 7deg 14deg),radial-gradient(62% 72% at 52% 46%,rgba(147,51,234,.55),rgba(49,10,101,.25) 55%,transparent 78%)!important}
 #view-crash .stage::after{display:none!important}
 #view-crash .big-mult{color:#fff!important;font-weight:900}
-#view-crash .av-lobby{position:absolute;left:10px;top:34%;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(10,10,18,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:11px;font-weight:800;cursor:pointer}
-#view-crash .av-lobby-ic{font-size:19px;line-height:1}
 #view-crash .av-players{position:absolute;right:10px;bottom:8px;z-index:6;background:rgba(10,10,18,.62);color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px}
 #view-crash .av-players::before{content:"● ";color:#22c55e;font-size:10px}
 #view-crash .betpanels{display:flex!important;flex-direction:column!important;gap:8px!important;padding:8px!important;background:#0b0b12!important}
@@ -1302,7 +1300,6 @@ body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) 
   #view-crash .av-step{width:28px;height:28px}
   #view-crash .av-panel .action-btn{min-height:82px!important}
   #view-crash .ab-main{font-size:18px}#view-crash .ab-amt{font-size:15px}
-  #view-crash .av-lobby{width:48px;height:48px;font-size:10px}
 }
 @media(min-width:861px){
   #view-crash .betpanels{max-width:760px}
@@ -1317,8 +1314,6 @@ body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) 
   text-align:left!important;padding:10px 0 10px 17%!important;z-index:6!important}
 #view-crash .big-mult{max-width:40vw;text-align:left;line-height:1;white-space:nowrap}
 #view-crash .stage-sub{max-width:34vw;text-align:left!important}
-#view-crash .av-lobby{left:8px;top:10px;width:50px;height:50px;font-size:10px}
-#view-crash .av-lobby-ic{font-size:17px}
 #view-crash #planeSvg{z-index:5!important}
 @media(max-width:860px){
   #view-crash .big-mult{font-size:clamp(34px,10vw,46px)!important}

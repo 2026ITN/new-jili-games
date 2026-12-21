@@ -18,7 +18,7 @@ function winText(pay,amt){return fmt(pay)+" returned"}
 (function vibe2Load(){
   if(document.getElementById("vibe2Css")) return;
   var l=document.createElement("link");
-  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221cd";
+  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221ce";
   document.head.appendChild(l);
   document.body.classList.add("vibe2");
 })();
@@ -98,7 +98,7 @@ sheet.innerHTML='<div class="sheet-card" style="position:relative"><button class
 document.body.appendChild(sheet);
 var load=document.createElement("div"); load.className="load-wrap"; load.id="gameLoad";
 load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true"></div><div class="load-card">'+
- '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221cd" alt="" decoding="async">'+
+ '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221ce" alt="" decoding="async">'+
  '<div class="load-logo nj-brand nj-brand-lg" id="loadLogo"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGS)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span></span><small>ORIGINAL GAMES</small></div>'+
  '<div class="load-title bn" id="loadTitle">Game</div>'+
  '<div class="load-featline"><span id="loadFeatIc">🃏</span><span id="loadFeatTx"></span></div>'+
@@ -108,7 +108,7 @@ load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true
  '<div class="load-hint" data-en="Tap anywhere to skip" data-bn="স্কিপ করতে যেকোনো জায়গায় ট্যাপ করুন">Tap anywhere to skip</div></div>';
 (function(){var c=load.querySelector("#loadParticles");for(var i=0;i<12;i++){var s=document.createElement("i");s.className=i%3===0?"chip":"coin";s.style.left=(4+((i*83)%92))+"%";s.style.animationDuration=(2.4+(i%5)*0.55)+"s";s.style.animationDelay=(-(i*0.37)%3)+"s";c.appendChild(s);}})();
 var PROMOS=["🔥 LIVE BETTING — Bet ৳10 to ৳20,000","💸 Instant cash-out, anytime","⚡ Fast deposit & withdraw via agent","🏆 159+ games — slots, crash, cards & more","🎯 Big multipliers on every game"];
-(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221cd";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
+(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221ce";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
 document.body.appendChild(load);
 var skipLoading=false, pendingGame=null, loadRaf=null, loadHardTimer=null, loadFadeTimer=null, loadDone=false;
 function openGame(engine,title,trial){
@@ -734,7 +734,7 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
    NEW ROCKETX — countdown, flight graph, history, live bets
 ================================================================ */
 (function buildJetx(){
-  if(!window.__ngSym3){window.__ngSym3=new Image();window.__ngSym3.src="art/sym3.webp?v=20261221cd";}
+  if(!window.__ngSym3){window.__ngSym3=new Image();window.__ngSym3.src="art/sym3.webp?v=20261221ce";}
   var sec=stageSection("view-jetx"); if(!sec) return;
   sec.innerHTML='<div class="ostage jetx2-stage">'+
    '<div class="jetx-hist" id="jetxHist"><span class="hl" style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0"></span></div>'+

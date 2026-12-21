@@ -1137,3 +1137,12 @@ body.ng-ads-off #ngAdBox{display:none!important}
 body.ng-ads-off{padding-bottom:calc(var(--ng-nav-h) + 14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
 body.ng-ads-off .view.active{padding-bottom:12px!important;scroll-padding-bottom:12px}
 @media(max-width:340px){#ngAdSlot{width:100vw!important}}
+
+/* Ad overlap fix Dec21 live: in-game nav hidden, so strip sits at safe-area
+   bottom and game view height shrinks by exact 50px+gap. Bet/cashout/auto
+   rows live inside the shrunken scroll view, never under the strip. */
+body.ng-ad-on.px-in-game #ngAdBox{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 4px)!important;height:50px!important}
+body.ng-ad-on.px-in-game .view.active{height:calc(100dvh - 50px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) - 8px)!important;max-height:calc(100dvh - 50px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) - 8px)!important;overflow-y:auto!important;padding-bottom:16px!important;scroll-padding-bottom:16px}
+body.ng-ad-on.px-in-game .wrap{padding-bottom:16px!important}
+body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) + 50px + 16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;scroll-padding-bottom:calc(var(--ng-nav-h) + 50px + 16px)}
+@media(max-height:560px){:root{--ng-ad-h:50px!important}#ngAdBox{height:50px!important}}

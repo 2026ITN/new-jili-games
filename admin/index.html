@@ -137,8 +137,8 @@ input,select{background:linear-gradient(180deg,#0d2452,#071638)!important;border
 input:focus,select:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgba(0,230,118,.22)}
 html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
 </style>
-<link rel="stylesheet" href="ng-m3.css?v=20261221cw">
-<link rel="stylesheet" href="rich.css?v=20261221cw">
+<link rel="stylesheet" href="ng-m3.css?v=20261221da">
+<link rel="stylesheet" href="rich.css?v=20261221da">
 </head>
 <body>
 
@@ -512,7 +512,7 @@ function render(){
       return '<tr><td style="padding-left:'+(a.parent?28:8)+'px"><b>'+(a.role==='master'?'👑 ':'🤝 ')+esc(a.name)+'</b> <span class="pill agent">'+(a.role==='master'?'Master Agent':'Agent')+'</span><br><span class="muted small">UID '+esc(a.uid||'—')+' · Under: '+esc(a.parent||'Admin')+' · '+users+' users · '+(a.subAgents||0)+' sub-agents · <span class=\"promo-pill\">Promo: <b>'+esc(a.promo||'—')+'</b></span></span></td>'+
       '<td class="hideM mono">'+a.commission+'%</td><td class="mono"><b>'+fmt(a.balance)+'</b><br><span class="muted small">Comm '+fmt(a.commissionBalance||0)+'</span></td>'+
       '<td><span class="pill '+a.status+'">'+a.status+'</span></td>'+
-      '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(a.status==='active'?'red':'green')+'" data-toggle-agent="'+esc(a.username)+'">'+(a.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-agent="'+esc(a.username)+'">Remove</button></td></tr>';
+      '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(a.status==='active'?'red':'green')+'" data-toggle-agent="'+esc(a.username)+'">'+(a.status==='active'?'Suspend/Block':'Reactivate')+'</button> <button class="btn small red" data-delete-agent="'+esc(a.username)+'">Remove</button></td></tr>';
     }).join('')+'</table>';
 
   renderRequests(); renderGames(); renderAccounts(); renderLedger();
@@ -556,7 +556,7 @@ function renderAccounts(){
       return '<tr><td><b>'+esc(r.name)+'</b><br><span class="muted small">'+esc(r.username)+' · UID '+esc(r.uid||'—')+' · '+esc(r.extra)+'</span></td>'+
       '<td><span class="pill '+r.role+'">'+r.role+'</span></td><td class="mono"><b>'+fmt(r.balance)+'</b></td>'+
       '<td><span class="pill '+r.status+'">'+r.status+'</span></td>'+
-      '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(r.status==='active'?'red':'green')+'" data-toggle-acc="'+r.role+':'+esc(r.username)+'">'+(r.status==='active'?'Block':'Unblock')+'</button> <button class="btn small red" data-delete-acc="'+r.role+':'+esc(r.username)+'">Remove</button></td></tr>';
+      '<td style="text-align:right;white-space:nowrap"><button class="btn small '+(r.status==='active'?'red':'green')+'" data-toggle-acc="'+r.role+':'+esc(r.username)+'">'+(r.status==='active'?'Suspend/Block':'Reactivate')+'</button> <button class="btn small red" data-delete-acc="'+r.role+':'+esc(r.username)+'">Remove</button></td></tr>';
     }).join('')+'</table>'
     :'<p class="muted">No accounts match.</p>';
 }
@@ -750,7 +750,7 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   toast('Simulation complete — house '+(house>=0?'profit ':'loss ')+fmt(Math.abs(house)));
 });
 </script>
-<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221cw"></script><script src="ng-connect.js?v=20261221cw"></script>
+<script>window.NG_ROLE="admin";</script><script src="ng-i18n.js?v=20261221da"></script><script src="ng-connect.js?v=20261221da"></script>
 <script>
 (function(){
   var btn=document.querySelector('.ng-refresh-btn');
@@ -768,6 +768,6 @@ document.getElementById('simForm').addEventListener('submit',function(e){
   });
 })();
 </script>
-<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=20261221cw").catch(function(){});});}</script>
+<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=20261221da").catch(function(){});});}</script>
 </body>
 </html>

@@ -58,7 +58,20 @@ function parsePayout(inp){
  return{method:`${category} · ${provider}`,account,details:{category,provider,name,account}};
 }
 
-let _ensureP=null;function ensure(DB){if(!_ensureP)_ensureP=ensureOnce(DB).catch(e=>{_ensureP=null;throw e});return _ensureP}
+/* ensure() must NEVER take the whole API down: a migration hiccup on live
+   data (e.g. duplicate rows blocking a UNIQUE index, or a concurrent
+   isolate adding the same column) previously threw before handle()'s
+   try/catch, so Cloudflare returned bare "error code: 1101" for every
+   action and all apps showed "no internet". Schema already migrated on
+   live D1, so on failure we continue serving and retry after 60s. */
+let _ensureP=null,_ensureFailAt=0;
+function ensure(DB){
+ if(_ensureP)return _ensureP;
+ if(Date.now()-_ensureFailAt<60000)return Promise.resolve();
+ _ensureP=ensureOnce(DB).catch(()=>{_ensureP=null;_ensureFailAt=Date.now();});
+ return _ensureP;
+}
+const tryRun=async p=>{try{await p}catch{}};
 async function ensureOnce(DB){
  await DB.batch([
   DB.prepare(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'user',parent_id INTEGER,balance REAL NOT NULL DEFAULT 0,commission_balance REAL NOT NULL DEFAULT 0,is_blocked INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
@@ -72,28 +85,28 @@ async function ensureOnce(DB){
   DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('upd_games_min',''),('upd_games_latest',''),('upd_games_changelog_en',''),('upd_games_changelog_bn',''),('upd_games_force','0'),('upd_games_url',''),('upd_agent_min',''),('upd_agent_latest',''),('upd_agent_changelog_en',''),('upd_agent_changelog_bn',''),('upd_agent_force','0'),('upd_agent_url',''),('upd_admin_min',''),('upd_admin_latest',''),('upd_admin_changelog_en',''),('upd_admin_changelog_bn',''),('upd_admin_force','0'),('upd_admin_url',''),('upd_pay_min',''),('upd_pay_latest',''),('upd_pay_changelog_en',''),('upd_pay_changelog_bn',''),('upd_pay_force','0'),('upd_pay_url',''),('legacy_game_result','1'),('turnover_ratio','1'),('min_bet','10'),('perf_mode','auto')`)
  ]);
  const lcols=(await DB.prepare(`PRAGMA table_info(ledger)`).all()).results.map(c=>c.name);
- if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
- if(!lcols.includes('request_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN request_id INTEGER`).run();
- if(!lcols.includes('wallet'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN wallet TEXT DEFAULT 'balance'`).run();
- if(!lcols.includes('reversed_amount'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN reversed_amount REAL NOT NULL DEFAULT 0`).run();
+ if(!lcols.includes('counterparty_id'))await tryRun(DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run());
+ if(!lcols.includes('request_id'))await tryRun(DB.prepare(`ALTER TABLE ledger ADD COLUMN request_id INTEGER`).run());
+ if(!lcols.includes('wallet'))await tryRun(DB.prepare(`ALTER TABLE ledger ADD COLUMN wallet TEXT DEFAULT 'balance'`).run());
+ if(!lcols.includes('reversed_amount'))await tryRun(DB.prepare(`ALTER TABLE ledger ADD COLUMN reversed_amount REAL NOT NULL DEFAULT 0`).run());
  const rcols=(await DB.prepare(`PRAGMA table_info(requests)`).all()).results.map(c=>c.name);
- if(!rcols.includes('payout_details'))await DB.prepare(`ALTER TABLE requests ADD COLUMN payout_details TEXT`).run();
+ if(!rcols.includes('payout_details'))await tryRun(DB.prepare(`ALTER TABLE requests ADD COLUMN payout_details TEXT`).run());
  const cols=(await DB.prepare(`PRAGMA table_info(users)`).all()).results.map(c=>c.name);
- if(!cols.includes('promo_code'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_code TEXT`).run();
- if(!cols.includes('promo_agent_id'))await DB.prepare(`ALTER TABLE users ADD COLUMN promo_agent_id INTEGER`).run();
- if(!cols.includes('uid'))await DB.prepare(`ALTER TABLE users ADD COLUMN uid INTEGER`).run();
+ if(!cols.includes('promo_code'))await tryRun(DB.prepare(`ALTER TABLE users ADD COLUMN promo_code TEXT`).run());
+ if(!cols.includes('promo_agent_id'))await tryRun(DB.prepare(`ALTER TABLE users ADD COLUMN promo_agent_id INTEGER`).run());
+ if(!cols.includes('uid'))await tryRun(DB.prepare(`ALTER TABLE users ADD COLUMN uid INTEGER`).run());
  for(const[c,t]of[['account_status',"TEXT DEFAULT 'active'"],['status_reason','TEXT'],['status_until','INTEGER'],['status_by','INTEGER'],['status_at','INTEGER']])
-  if(!cols.includes(c))await DB.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run();
+  if(!cols.includes(c))await tryRun(DB.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run());
  await DB.prepare(`UPDATE users SET account_status='blocked' WHERE is_blocked=1 AND (account_status IS NULL OR account_status='active')`).run();
- await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_uid ON users(uid) WHERE uid IS NOT NULL`).run();
+ await tryRun(DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_uid ON users(uid) WHERE uid IS NOT NULL`).run());
  const noUid=(await DB.prepare(`SELECT id FROM users WHERE role<>'admin' AND uid IS NULL ORDER BY id`).all()).results;
  if(noUid.length){let next=((await DB.prepare(`SELECT COALESCE(MAX(uid),0) m FROM users`).first()).m)||0;
   for(const r of noUid)await DB.prepare(`UPDATE users SET uid=? WHERE id=? AND uid IS NULL`).bind(++next,r.id).run();}
- await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ledger_topup_idem ON ledger(user_id,kind,ref) WHERE kind IN('topup_to_user','admin_topup') AND ref LIKE 'topup:%'`).run();
+ await tryRun(DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ledger_topup_idem ON ledger(user_id,kind,ref) WHERE kind IN('topup_to_user','admin_topup') AND ref LIKE 'topup:%'`).run());
  const bcols=(await DB.prepare(`PRAGMA table_info(bets)`).all()).results.map(c=>c.name);
- if(!bcols.includes('house_edge'))await DB.prepare(`ALTER TABLE bets ADD COLUMN house_edge REAL`).run();
- await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_bets_client_ref ON bets(user_id,client_ref) WHERE client_ref IS NOT NULL`).run();
- await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_promo ON users(promo_code) WHERE promo_code IS NOT NULL`).run();
+ if(!bcols.includes('house_edge'))await tryRun(DB.prepare(`ALTER TABLE bets ADD COLUMN house_edge REAL`).run());
+ await tryRun(DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_bets_client_ref ON bets(user_id,client_ref) WHERE client_ref IS NOT NULL`).run());
+ await tryRun(DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_promo ON users(promo_code) WHERE promo_code IS NOT NULL`).run());
  const noPromo=(await DB.prepare(`SELECT id,username,promo_code FROM users WHERE role IN('agent','master') AND (promo_code IS NULL OR promo_code='' OR promo_code<>username)`).all()).results;
  for(const a of noPromo)await DB.prepare(`UPDATE users SET promo_code=? WHERE id=?`).bind(promoFor(a.username,a.id),a.id).run();
  const admin=await DB.prepare(`SELECT id FROM users WHERE role='admin'`).first();
@@ -167,10 +180,14 @@ async function createAccount(DB,username,password,role,parent,promoAgent=null){
  return id;
 }
 
-async function handle({request,env}){
+async function handle(ctx,_retried){
+ const{request,env}=ctx;
  const DB=env.DB; if(!DB)return err('db_binding_missing',503);
- await ensure(DB);
  const url=new URL(request.url),action=url.searchParams.get('action')||'';
+ /* Hot poll actions must not wait on (or die with) schema migration:
+    schema already exists on live D1; migrate in background instead. */
+ if(action==='public_settings'||action==='csrf'){try{ctx.waitUntil&&ctx.waitUntil(ensure(DB))}catch{}}
+ else await ensure(DB);
  let inp={}; if(request.method==='POST'){try{inp=await request.json()}catch{}}
  const cookies=Object.fromEntries((request.headers.get('cookie')||'').split(';').map(s=>s.trim().split('=').map(decodeURIComponent)).filter(x=>x[0]));
  const hdrToken=request.headers.get('x-session-token')||'';let sess=(cookies.ngsess||hdrToken)?await DB.prepare(`SELECT * FROM sessions WHERE token=?`).bind(cookies.ngsess||hdrToken).first():null;
@@ -570,7 +587,9 @@ async function handle({request,env}){
      return J({ok:true,matched:true,result:'approved',request_id:r.id,commission});}
    default:return err('unknown_action',404);
   }
- }catch(e){ if(e&&e.__resp)return e.__resp; if(Array.isArray(e))return err(e[0],e[1]); return err('server_error:'+e.message,500); }
+ }catch(e){ if(e&&e.__resp)return e.__resp; if(Array.isArray(e))return err(e[0],e[1]);
+   if(!_retried&&/no such table/i.test(String(e&&e.message||e))){_ensureFailAt=0;await ensure(DB);return handle(ctx,true);}
+   return err('server_error:'+e.message,500); }
 }
 
 export async function onRequest(ctx){
@@ -578,7 +597,17 @@ export async function onRequest(ctx){
  const allowed=origin==='https://appassets.androidplatform.net';
  const cors=allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-CSRF-Token,X-Session-Token','Vary':'Origin'}:{};
  if(ctx.request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
- const res=await handle(ctx); if(!allowed)return res;
+ let res;
+ try{res=await handle(ctx);}
+ catch(e){
+  /* Fresh DB: hot actions skipped migration, tables not created yet.
+     Run ensure once and retry instead of failing the first poll. */
+  if(/no such table/i.test(String(e&&e.message||e))&&ctx.env.DB){
+   _ensureFailAt=0;await ensure(ctx.env.DB);
+   try{res=await handle(ctx);}catch(e2){res=err('server_error:'+(e2&&e2.message||e2),500);}
+  }else res=err('server_error:'+(e&&e.message||e),500);
+ }
+ if(!allowed)return res;
  const h=new Headers(res.headers); for(const k in cors)h.set(k,cors[k]);
  const sc=h.get('set-cookie'); if(sc)h.set('set-cookie',sc.replace('SameSite=Lax','SameSite=None'));
  return new Response(res.body,{status:res.status,headers:h});

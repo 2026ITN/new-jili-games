@@ -159,6 +159,7 @@ async function handle({request,env}){
        if(!/^[0-9]{6,20}$/.test(sender))return err('bad_sender');
        if(await DB.prepare(`SELECT id FROM requests WHERE trxid=? AND status<>'rejected'`).bind(trxid).first())return err('trxid_already_used',409);
      }else{
+       if(!await verifyPw(String(inp.password||''),u.password_hash))return err('wrong_password',401);
        if(u.balance<a)return err('insufficient_balance');
        const pay=parsePayout(inp);method=pay.method;sender=pay.account;payoutDetails=JSON.stringify(pay.details);
      }
@@ -166,7 +167,8 @@ async function handle({request,env}){
      const rid=r.meta.last_row_id;
      if(type==='withdraw'){if(!await adjust(DB,u.id,-a,'withdraw_hold','req:'+rid+':'+method,agentId,rid)){await DB.prepare(`DELETE FROM requests WHERE id=?`).bind(rid).run();return err('insufficient_balance')}}
      else await adjust(DB,u.id,0,'deposit_request','req:'+rid+':'+trxid+':sender:'+sender,agentId,rid);
-     return J({ok:true,request_id:rid,status:'pending',method,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
+     const reqRow=await DB.prepare(`SELECT id,type,amount,method,status,created_at FROM requests WHERE id=?`).bind(rid).first();
+     return J({ok:true,request_id:rid,status:'pending',method,request:reqRow,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
    case 'my_requests':{const u=await need();const{results}=await DB.prepare(`SELECT r.*,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.user_id=? ORDER BY r.id DESC LIMIT 100`).bind(u.id).all();return J({ok:true,requests:results});}
    case 'my_ledger':{const u=await need();const{results}=await DB.prepare(`SELECT l.*,c.username AS counterparty FROM ledger l LEFT JOIN users c ON c.id=l.counterparty_id WHERE l.user_id=? ORDER BY l.id DESC LIMIT 300`).bind(u.id).all();return J({ok:true,ledger:results});}
    case 'sync':{const u=await need();

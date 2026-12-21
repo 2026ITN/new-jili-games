@@ -97,3 +97,4 @@ body.px-in-game .mini-card.card-back .ngsym{width:100%;height:100%}
 .mini-card.card-back{padding:0!important;background:#5d0d16!important}
 .mini-card.card-back .ngsym{position:absolute;inset:0;width:auto;height:auto}
 .mini-card.card-back .ngsym{background-size:800% 388%!important;background-position:40.5% 66.8%!important}
+#view-crash .game-head h1{background:none!important;-webkit-text-fill-color:#ff2d55!important;color:#ff2d55!important;font-style:italic}

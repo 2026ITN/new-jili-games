@@ -693,7 +693,7 @@ function renderBots(){
   });
   betsEl.innerHTML=html||'<div class="bet-row"><span class="who">No bets yet</span></div>';
   var mine=panels.filter(function(p){return p.bet}).length;
-  liveCount.textContent="("+(bots.length+mine)+" bets)";
+  liveCount.textContent="("+(bots.length+mine)+" bets)"; var _ap=document.getElementById("avPlayers"); if(_ap)_ap.textContent=(bots.length+mine).toLocaleString("en-US");
 }
 var cvW=0,cvH=0,planeW=124,planeH=82,gradCache={};
 function sizeCanvas(){
@@ -721,15 +721,15 @@ function draw(){
   var key=cState==="crashed"?"c":"f";
   if(!gradCache[key]){
     var fg=ctx.createLinearGradient(0,0,0,H);
-    fg.addColorStop(0,key==="c"?"rgba(255,59,92,.30)":"rgba(255,92,57,.30)");
-    fg.addColorStop(1,"rgba(228,5,60,.02)");
+    fg.addColorStop(0,key==="c"?"rgba(255,45,85,.98)":"rgba(255,20,60,.98)");
+    fg.addColorStop(1,"rgba(190,0,45,.96)");
     var lg=ctx.createLinearGradient(0,H,W,0);
     lg.addColorStop(0,"#e4053c"); lg.addColorStop(1,key==="c"?"#ff3b5c":"#ff8a3d");
     gradCache[key]={f:fg,l:lg};
   }
-  ctx.beginPath(); ctx.moveTo(px(points[0].t),py(1));
+  ctx.beginPath(); ctx.moveTo(0,H);
   for(var i=0;i<points.length;i++) ctx.lineTo(px(points[i].t),py(points[i].m));
-  ctx.lineTo(px(maxT),py(1)); ctx.closePath();
+  ctx.lineTo(px(maxT),H); ctx.closePath();
   ctx.fillStyle=gradCache[key].f; ctx.fill();
   ctx.beginPath();
   for(var j=0;j<points.length;j++){var X=px(points[j].t),Y=py(points[j].m); if(j===0)ctx.moveTo(X,Y); else ctx.lineTo(X,Y);}
@@ -750,7 +750,7 @@ function startWaiting(){
   panels.forEach(function(p){p.bet=null});
   points=[]; currentMult=1;
   multEl.textContent="1.00×"; multEl.className="big-mult white mono";
-  stageSub.textContent="NEXT ROUND STARTING…"; stageSub.className="stage-sub";
+  stageSub.textContent=avBn()?"পরের রাউন্ড শুরু হচ্ছে…":"NEXT ROUND STARTING…"; stageSub.className="stage-sub";
   countdownEl.style.display="inline-block";
   waitEnds=performance.now()+WAIT_MS;
   pfPrepare(); makeBots(); renderHistory(); updatePanelBtns(); updateStatsUI(); draw();
@@ -760,7 +760,7 @@ function startFlying(){
   var lp=document.getElementById("planeSvg"); if(lp)planeSvg=lp; sizeCanvas();
   cState="flying"; crashPoint=(pf.ready&&pf.crash)?pf.crash:genCrash(); flyStart=performance.now(); points=[{t:0,m:1}];
   countdownEl.style.display="none";
-  stageSub.textContent="✈ PLANE IN THE AIR — CASH OUT BEFORE IT FLIES AWAY!"; stageSub.className="stage-sub";
+  stageSub.textContent=avBn()?"✈ প্লেন আকাশে — উড়ে যাওয়ার আগেই ক্যাশ আউট করুন!":"✈ PLANE IN THE AIR — CASH OUT BEFORE IT FLIES AWAY!"; stageSub.className="stage-sub";
   multEl.className="big-mult green mono";
   sfx("crash","takeoff");
   updatePanelBtns(); renderBots();
@@ -830,19 +830,26 @@ function placePanelBet(p,silent){
   renderBots(); updatePanelBtns(); updateStatsUI();
   return true;
 }
+function avBn(){return (document.documentElement.lang||"")==="bn"||localStorage.getItem("ng_lang")==="bn";}
+function avAmt(v){return (Math.round(v*100)/100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",")+" BDT";}
 function updatePanelBtns(){
+  var bn=avBn();
   panels.forEach(function(p){
-    var _t,_c,_d;
+    var main,sub,cls,dis=false,amt=parseFloat(p.input.value)||0;
     if(cState==="waiting"){
-      if(p.bet){ p.btn.textContent="✕ CANCEL BET — REFUND "+fmt(p.bet.amount); p.btn.className="btn btn-amber action-btn"; p.btn.disabled=false; }
-      else { p.btn.textContent="BET"; p.btn.className="btn btn-green action-btn"; p.btn.disabled=false; }
+      if(p.bet){ main=bn?"বাতিল":"Cancel"; sub=avAmt(p.bet.amount); cls="btn action-btn av-cancel"; }
+      else { main=bn?"বেট":"Bet"; sub=avAmt(amt); cls="btn action-btn av-bet"; }
     } else if(cState==="flying"){
-      if(p.bet && !p.bet.cashedOut){ var co=p.bet.amount*currentMult; p.btn.textContent="CASH OUT "+fmt(co)+" ("+signed(co-p.bet.amount)+" PROFIT)"; p.btn.className="btn btn-green action-btn"; p.btn.disabled=false; }
-      else if(p.bet){ p.btn.textContent="✓ CASHED OUT "+p.bet.cashMult.toFixed(2)+"×"; p.btn.className="btn btn-amber action-btn"; p.btn.disabled=true; }
-      else { p.btn.textContent=p.queued?"✓ QUEUED FOR NEXT ROUND — TAP TO CANCEL":"BET NEXT ROUND"; p.btn.className="btn btn-ghost action-btn"; p.btn.disabled=false; }
+      if(p.bet && !p.bet.cashedOut){ main=bn?"ক্যাশ আউট":"Cash Out"; sub=avAmt(p.bet.amount*currentMult); cls="btn action-btn av-cash"; }
+      else if(p.bet){ main=bn?"ক্যাশ আউট হয়েছে":"Cashed Out"; sub=p.bet.cashMult.toFixed(2)+"\u00d7"; cls="btn action-btn av-done"; dis=true; }
+      else if(p.queued){ main=bn?"কিউতে আছে \u2713":"Queued \u2713"; sub=bn?"বাতিল করতে ট্যাপ করুন":"Tap to cancel"; cls="btn action-btn av-queue"; }
+      else { main=bn?"পরের বেট":"Bet Next Round"; sub=avAmt(amt); cls="btn action-btn av-next"; }
     } else {
-      p.btn.textContent="FLEW AWAY — NEXT ROUND SOON"; p.btn.className="btn btn-red action-btn"; p.btn.disabled=true;
+      main=bn?"উড়ে গেছে":"Flew Away"; sub=bn?"পরের রাউন্ড আসছে":"Next round soon"; cls="btn action-btn av-flew"; dis=true;
     }
+    var key=main+"|"+sub+"|"+cls;
+    if(p._btnKey!==key){ p._btnKey=key; p.btn.innerHTML='<span class="ab-main">'+main+'</span><span class="ab-amt">'+sub+'</span>'; p.btn.className=cls; }
+    p.btn.disabled=dis;
   });
 }
 panels.forEach(function(p){
@@ -901,6 +908,78 @@ panels.forEach(function(p,idx){
   if(abSpan){abSpan.setAttribute("data-en","Auto-bet");abSpan.setAttribute("data-bn","অটো বেট");abSpan.textContent=bn?"অটো বেট":"Auto-bet";}
   sync();
 });
+
+/* ===== Aviator easy bet panels (reference layout, original) ===== */
+(function(){
+  var bn=avBn();
+  var stage=document.querySelector("#view-crash .stage");
+  if(stage&&!stage.querySelector(".av-lobby")){
+    var lb=document.createElement("button"); lb.type="button"; lb.className="av-lobby";
+    lb.innerHTML='<span class="av-lobby-ic">&#8962;</span><span data-en="Lobby" data-bn="লবি">'+(bn?"লবি":"Lobby")+'</span>';
+    lb.addEventListener("click",function(){var b=document.querySelector("#view-crash .back-btn"); if(b)b.click();});
+    stage.appendChild(lb);
+    var pc=document.createElement("div"); pc.className="av-players"; pc.id="avPlayers"; pc.textContent="0";
+    stage.appendChild(pc);
+  }
+  panels.forEach(function(p,idx){
+    var panel=p.btn.closest(".betpanel"); if(!panel||panel.classList.contains("av-panel"))return;
+    panel.classList.add("av-panel");
+    var h3=panel.querySelector("h3"); if(h3)h3.remove();
+    var tabs=document.createElement("div"); tabs.className="av-tabs";
+    tabs.innerHTML='<button type="button" class="av-tab on" data-tab="bet"><span data-en="Bet" data-bn="বেট">'+(bn?"বেট":"Bet")+'</span></button><button type="button" class="av-tab" data-tab="auto"><span data-en="Auto" data-bn="অটো">'+(bn?"অটো":"Auto")+'</span></button>';
+    var body=document.createElement("div"); body.className="av-body";
+    var left=document.createElement("div"); left.className="av-left";
+    var betPane=document.createElement("div"); betPane.className="av-pane av-pane-bet";
+    var autoPane=document.createElement("div"); autoPane.className="av-pane av-pane-auto"; autoPane.style.display="none";
+    var stepper=document.createElement("div"); stepper.className="av-stepper";
+    var minus=document.createElement("button"); minus.type="button"; minus.className="av-step"; minus.textContent="−";
+    var plus=document.createElement("button"); plus.type="button"; plus.className="av-step"; plus.textContent="+";
+    var inputWrap=p.input.closest(".input-row")||p.input;
+    stepper.appendChild(minus); stepper.appendChild(p.input); stepper.appendChild(plus);
+    if(inputWrap!==p.input&&inputWrap.parentNode)inputWrap.remove();
+    betPane.appendChild(stepper);
+    var chips=document.createElement("div"); chips.className="av-chips";
+    [100,200,500,1000,5000].forEach(function(v){
+      var c=document.createElement("button"); c.type="button"; c.className="av-chip";
+      c.textContent=v.toLocaleString("en-US");
+      c.addEventListener("click",function(){p.input.value=v; p.input.dispatchEvent(new Event("input",{bubbles:true})); updatePanelBtns();});
+      chips.appendChild(c);
+    });
+    betPane.appendChild(chips);
+    var oldChips=panel.querySelector(".chip-row"); if(oldChips)oldChips.remove();
+    var quick=panel.querySelector(".px-betquick"); if(quick)quick.remove();
+    /* auto controls: existing switch rows, odds presets, auto input */
+    panel.querySelectorAll(".switch-row").forEach(function(r){autoPane.appendChild(r);});
+    var presets=panel.querySelector(".odds-presets"); if(presets)autoPane.appendChild(presets);
+    autoPane.appendChild(p.auto);
+    panel.querySelectorAll("label").forEach(function(l){l.remove();});
+    left.appendChild(betPane); left.appendChild(autoPane);
+    body.appendChild(left); body.appendChild(p.btn);
+    panel.appendChild(tabs); panel.appendChild(body);
+    tabs.querySelectorAll(".av-tab").forEach(function(t){
+      t.addEventListener("click",function(){
+        tabs.querySelectorAll(".av-tab").forEach(function(x){x.classList.toggle("on",x===t);});
+        var auto=t.getAttribute("data-tab")==="auto";
+        betPane.style.display=auto?"none":""; autoPane.style.display=auto?"":"none";
+      });
+    });
+    function step(dir){
+      var v=parseFloat(p.input.value)||0, st=v<100?5:(v<1000?50:500);
+      v=Math.max(1,Math.round((v+dir*st)*100)/100); p.input.value=v;
+      p.input.dispatchEvent(new Event("input",{bubbles:true})); updatePanelBtns();
+    }
+    minus.addEventListener("click",function(){step(-1);});
+    plus.addEventListener("click",function(){step(1);});
+    p.input.addEventListener("input",updatePanelBtns);
+  });
+  updatePanelBtns();
+  var _avLang=bn;
+  setInterval(function(){
+    var nowBn=avBn(); if(nowBn===_avLang)return; _avLang=nowBn;
+    document.querySelectorAll("#view-crash .av-tab span,#view-crash .av-lobby span[data-bn]").forEach(function(e){e.textContent=nowBn?e.getAttribute("data-bn"):e.getAttribute("data-en");});
+    panels.forEach(function(p){p._btnKey=null;}); updatePanelBtns();
+  },700);
+})();
 function renderHistory(){
   var expanded=historyEl.classList.contains("expanded");
   var html='<div class="hist-odds">';
@@ -949,7 +1028,7 @@ function crashLoop(now){
     var left=Math.max(0,waitEnds-now);
     if(currentView==="crash"&&now-_lastDom>100){
       _lastDom=now;
-      countdownEl.textContent="Starting in "+(left/1000).toFixed(1)+"s — place your bet";
+      countdownEl.textContent=avBn()?((left/1000).toFixed(1)+" সেকেন্ডে শুরু — বেট করুন"):("Starting in "+(left/1000).toFixed(1)+"s — place your bet");
       waitBar.style.transform="scaleX("+(1-left/WAIT_MS).toFixed(3)+")";
     }
     if(left<=0){ waitBar.style.transform="scaleX(0)"; startFlying(); }

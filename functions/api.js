@@ -371,6 +371,19 @@ async function handle({request,env}){
      await DB.batch([DB.prepare(`DELETE FROM requests WHERE user_id=? OR agent_id=?`).bind(uid,uid),DB.prepare(`DELETE FROM ledger WHERE user_id=?`).bind(uid),
        DB.prepare(`UPDATE users SET parent_id=NULL WHERE parent_id=?`).bind(uid),DB.prepare(`UPDATE users SET promo_agent_id=NULL WHERE promo_agent_id=?`).bind(uid),DB.prepare(`DELETE FROM users WHERE id=? AND role<>'admin'`).bind(uid)]);
      return J({ok:true,deleted:true});}
+   case 'admin_user_balances':{await need('admin');const q=String(url.searchParams.get('q')||inp.q||'').trim();
+     const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.balance,u.commission_balance,u.is_blocked,u.created_at,p.username AS parent,
+       (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='deposit' AND r.status='approved') AS total_deposit,
+       (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='withdraw' AND r.status='approved') AS total_withdraw,
+       (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id) AS total_bet,
+       (SELECT COALESCE(SUM(payout),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS total_win,
+       (SELECT MAX(CAST(strftime('%s',created_at) AS INTEGER)*1000) FROM sessions ss WHERE ss.user_id=u.id) AS last_session,
+       (SELECT MAX(created_at) FROM bets b WHERE b.user_id=u.id) AS last_bet
+       FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role<>'admin' ORDER BY u.balance DESC,u.id DESC LIMIT 1000`).all();
+     const rows=results.map(u=>({id:u.id,uid:fmtUid(u.uid),username:u.username,role:u.role,parent:u.parent,balance:+u.balance,commission_balance:+u.commission_balance,total_deposit:+u.total_deposit,total_withdraw:+u.total_withdraw,total_bet:+u.total_bet,total_win:+u.total_win,status:u.is_blocked?'blocked':'active',last_active:Math.max(u.last_session||0,u.last_bet||0)||null,created_at:u.created_at}));
+     const filtered=q?rows.filter(u=>u.username.toLowerCase().includes(q.toLowerCase())||(u.uid||'').includes(q.replace(/^0+/,''))||u.uid===q.padStart(5,'0')):rows;
+     const sum=(a,k)=>Math.round(a.reduce((t,u)=>t+u[k],0)*100)/100;
+     return J({ok:true,users:filtered,summary:{count:filtered.length,total_balance:sum(filtered,'balance'),total_commission:sum(filtered,'commission_balance'),user_balance:sum(filtered.filter(u=>u.role==='user'),'balance'),agent_balance:sum(filtered.filter(u=>u.role!=='user'),'balance')},server_time:Date.now()});}
    case 'admin_live_activity':{await need('admin');const now=Date.now();
      const{results}=await DB.prepare(`SELECT b.id,b.game,b.stake,b.payout,b.status,b.house_edge,b.created_at,b.settled_at,u.uid,u.username,u.balance FROM bets b JOIN users u ON u.id=b.user_id ORDER BY b.created_at DESC LIMIT 60`).all();
      const active=results.filter(b=>b.status==='open'&&b.created_at>now-1800000);

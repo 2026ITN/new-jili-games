@@ -29,7 +29,9 @@ function api(action,data,retried){
     if(action==='logout')clearSess();
     return j;
   }).catch(function(e){
-    if(e&&/Failed to fetch|NetworkError|Load failed/i.test(e.message||''))throw new Error('network_error');
+    if(e&&/Failed to fetch|NetworkError|Load failed|network_error/i.test(e.message||'')){
+      if(!retried&&(action==='register'||action==='login'||action==='csrf')){clearSess();return new Promise(function(r){setTimeout(r,800)}).then(function(){return fetchCsrf()}).then(function(){return api(action,data,true)});}
+      throw new Error('network_error');}
     throw e;});
 }
 window.jiliApi = api; window.NG = {api:api, role:ROLE, user:null};

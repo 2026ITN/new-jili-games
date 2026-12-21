@@ -3,7 +3,7 @@
    lazy images, idle/hover prefetch. No code injection, no payout logic. */
 (function(){
 "use strict";
-var VER="20261221cy";
+var VER="20261221cz";
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var prefs=lsGet("ng_prefs",{})||{};

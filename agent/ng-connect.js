@@ -4,22 +4,36 @@
 "use strict";
 var ROLE = window.NG_ROLE || 'user';
 var BASE = (location.hostname==='appassets.androidplatform.net'||location.protocol==='file:')?'https://new-jili-games.pages.dev':'';
-var csrf='';
-function api(action,data){
-  var p = csrf ? Promise.resolve() :
-    fetch(BASE+'/api?action=csrf',{credentials:'include'}).then(function(r){return r.json()}).then(function(j){csrf=j.csrf||''});
+var csrf='',sessToken='';
+try{csrf=localStorage.getItem('ng_csrf_'+ROLE)||'';sessToken=localStorage.getItem('ng_sess_'+ROLE)||''}catch(e){}
+function saveSess(j){if(j.csrf)csrf=j.csrf;if(j.session_token)sessToken=j.session_token;
+  try{if(csrf)localStorage.setItem('ng_csrf_'+ROLE,csrf);if(sessToken)localStorage.setItem('ng_sess_'+ROLE,sessToken)}catch(e){}}
+function clearSess(){csrf='';sessToken='';try{localStorage.removeItem('ng_csrf_'+ROLE);localStorage.removeItem('ng_sess_'+ROLE)}catch(e){}}
+function fetchCsrf(){return fetch(BASE+'/api?action=csrf',{credentials:'include',headers:sessToken?{'X-Session-Token':sessToken}:{}})
+  .then(function(r){return r.json()}).then(function(j){saveSess(j);return j});}
+function api(action,data,retried){
+  var p = csrf ? Promise.resolve() : fetchCsrf();
   return p.then(function(){
     var isPost = data!==undefined;
+    var hd={'Content-Type':'application/json','X-CSRF-Token':csrf};
+    if(sessToken)hd['X-Session-Token']=sessToken;
     return fetch(BASE+'/api?action='+action,{
-      method:isPost?'POST':'GET', credentials:'include',
-      headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+      method:isPost?'POST':'GET', credentials:'include', headers:hd,
       body:isPost?JSON.stringify(Object.assign({csrf:csrf},data||{})):undefined
     });
   }).then(function(r){return r.json()}).then(function(j){
-    if(j.csrf) csrf=j.csrf;
-    if(!j.ok) throw new Error(j.error||'request_failed');
+    saveSess(j);
+    if(!j.ok){
+      if(!retried&&(j.error==='bad_csrf'||j.error==='login_required')&&action!=='login'&&action!=='register'){
+        clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
+      if(!retried&&j.error==='bad_csrf'&&(action==='login'||action==='register')){
+        clearSess();return fetchCsrf().then(function(){return api(action,data,true)});}
+      throw new Error(j.error||'request_failed');}
+    if(action==='logout')clearSess();
     return j;
-  });
+  }).catch(function(e){
+    if(e&&/Failed to fetch|NetworkError|Load failed/i.test(e.message||''))throw new Error('network_error');
+    throw e;});
 }
 window.jiliApi = api; window.NG = {api:api, role:ROLE, user:null};
 window.NGID=function(uid){return uid?String(uid).padStart(5,'0'):'—'};
@@ -33,7 +47,7 @@ function errText(e){return {'bad_house_edge':'Profit percentage must be 0–90 /
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
+ 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','server_error':'Server সমস্যা — কিছুক্ষণ পর আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function payoutSummary(x){var d=null;try{d=x.payout_details?JSON.parse(x.payout_details):null}catch(e){}
  if(x.type==='deposit')return 'Bangla QR'+(x.trxid?' · TrxID '+x.trxid:'')+(x.sender?' · Sender '+x.sender:'');
@@ -506,7 +520,7 @@ window.__ngForceBalance=function(serverBal){
   function applyEdge(){
     window.jiliApi('public_settings').then(function(j){
       var e=document.getElementById('edgeRange');
-      if(e&&j.house_edge!=null){e.max=90;var nv=Math.min(90,Math.max(0,parseFloat(j.house_edge)));if(isFinite(nv)){window.__ngHouseEdge=nv/100;e.value=nv;}}
+      var nv=j.house_edge!=null?Math.min(90,Math.max(0,parseFloat(j.house_edge))):NaN;if(isFinite(nv)){window.__ngHouseEdge=nv/100;if(e){e.max=90;e.value=nv;}}
     }).catch(function(){});
   }
   applyEdge(); setInterval(applyEdge,2000);

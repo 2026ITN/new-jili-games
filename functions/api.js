@@ -59,6 +59,8 @@ async function ensure(DB){
  if(noUid.length){let next=((await DB.prepare(`SELECT COALESCE(MAX(uid),0) m FROM users`).first()).m)||0;
   for(const r of noUid)await DB.prepare(`UPDATE users SET uid=? WHERE id=? AND uid IS NULL`).bind(++next,r.id).run();}
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ledger_topup_idem ON ledger(user_id,kind,ref) WHERE kind IN('topup_to_user','admin_topup') AND ref LIKE 'topup:%'`).run();
+ const bcols=(await DB.prepare(`PRAGMA table_info(bets)`).all()).results.map(c=>c.name);
+ if(!bcols.includes('house_edge'))await DB.prepare(`ALTER TABLE bets ADD COLUMN house_edge REAL`).run();
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_bets_client_ref ON bets(user_id,client_ref) WHERE client_ref IS NOT NULL`).run();
  await DB.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_promo ON users(promo_code) WHERE promo_code IS NOT NULL`).run();
  const noPromo=(await DB.prepare(`SELECT id,username,promo_code FROM users WHERE role IN('agent','master') AND (promo_code IS NULL OR promo_code='' OR promo_code<>username)`).all()).results;
@@ -184,13 +186,13 @@ async function handle({request,env}){
      if(cref&&!/^[A-Za-z0-9_-]{8,80}$/.test(cref))return err('bad_client_ref');
      if(cref){const ex=await DB.prepare(`SELECT * FROM bets WHERE user_id=? AND client_ref=?`).bind(u.id,cref).first();
        if(ex)return J({ok:true,duplicate:true,bet_id:ex.id,game:ex.game,stake:+ex.stake,status:ex.status,expires_at:ex.expires_at,user:pub(u)});}
-     const betId='bet_'+rand(16),now=Date.now(),exp=now+30*60*1000;
+     const betId='bet_'+rand(16),now=Date.now(),exp=now+30*60*1000,edgeSnap=+await setting(DB,'house_edge','30');
      const res=await DB.batch([
        DB.prepare(`UPDATE users SET balance=ROUND(balance-?,2) WHERE id=? AND balance-?>=-0.001`).bind(stake,u.id,stake),
-       DB.prepare(`INSERT INTO bets(id,user_id,game,stake,status,client_ref,created_at,expires_at) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT changes())>0`).bind(betId,u.id,game,stake,'open',cref||null,now,exp),
+       DB.prepare(`INSERT INTO bets(id,user_id,game,stake,status,client_ref,created_at,expires_at,house_edge) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT changes())>0`).bind(betId,u.id,game,stake,'open',cref||null,now,exp,edgeSnap),
        DB.prepare(`INSERT INTO ledger(user_id,delta,balance_after,kind,ref,wallet) SELECT ?,?,(SELECT balance FROM users WHERE id=?),'bet_stake',?,'balance' WHERE (SELECT changes())>0`).bind(u.id,-stake,u.id,'bet:'+betId+':'+game)]);
      if(!res[0].meta.changes)return err('insufficient_balance');
-     return J({ok:true,bet_id:betId,game,stake,status:'open',expires_at:exp,cap_multiplier:betCap(game),user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
+     return J({ok:true,bet_id:betId,game,stake,status:'open',house_edge:edgeSnap,expires_at:exp,cap_multiplier:betCap(game),user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
    case 'bet_settle':{csrf();const u=await need('user');
      const bet=await DB.prepare(`SELECT * FROM bets WHERE id=? AND user_id=?`).bind(clean(inp.bet_id,60),u.id).first();
      if(!bet)return err('bet_not_found',404);
@@ -221,6 +223,8 @@ async function handle({request,env}){
        if(await DB.prepare(`SELECT id FROM ledger WHERE user_id=? AND kind='game_stake' AND ref=?`).bind(u.id,'legacy:'+cref).first())
          return J({ok:true,duplicate:true,user:pub(u)});}
      if(u.balance<stake)return err('insufficient_balance');
+     const edgeSnap=+await setting(DB,'house_edge','30');
+     await DB.prepare(`INSERT INTO bets(id,user_id,game,stake,payout,status,client_ref,created_at,expires_at,settled_at,house_edge) VALUES(?,?,?,?,?,'settled',?,?,?,?,?)`).bind('bet_'+rand(16),u.id,clean(inp.game,40)||'game',stake,payout,cref||null,Date.now(),Date.now()+1800000,Date.now(),edgeSnap).run();
      if(!await adjust(DB,u.id,-stake,'game_stake',cref?'legacy:'+cref:String(inp.game||'')))return err('insufficient_balance');if(payout>0)await adjust(DB,u.id,payout,'game_payout',String(inp.game||''));
      const profit=Math.round((stake-payout)*100)/100;let promoCommission=0;
      if(profit>0&&u.promo_agent_id){const pa=await DB.prepare(`SELECT * FROM users WHERE id=? AND role IN('agent','master') AND is_blocked=0`).bind(u.promo_agent_id).first();
@@ -367,6 +371,13 @@ async function handle({request,env}){
      await DB.batch([DB.prepare(`DELETE FROM requests WHERE user_id=? OR agent_id=?`).bind(uid,uid),DB.prepare(`DELETE FROM ledger WHERE user_id=?`).bind(uid),
        DB.prepare(`UPDATE users SET parent_id=NULL WHERE parent_id=?`).bind(uid),DB.prepare(`UPDATE users SET promo_agent_id=NULL WHERE promo_agent_id=?`).bind(uid),DB.prepare(`DELETE FROM users WHERE id=? AND role<>'admin'`).bind(uid)]);
      return J({ok:true,deleted:true});}
+   case 'admin_live_activity':{await need('admin');const now=Date.now();
+     const{results}=await DB.prepare(`SELECT b.id,b.game,b.stake,b.payout,b.status,b.house_edge,b.created_at,b.settled_at,u.uid,u.username,u.balance FROM bets b JOIN users u ON u.id=b.user_id ORDER BY b.created_at DESC LIMIT 60`).all();
+     const active=results.filter(b=>b.status==='open'&&b.created_at>now-1800000);
+     const sess=await DB.prepare(`SELECT COUNT(DISTINCT user_id) v FROM sessions WHERE user_id IS NOT NULL`).first();
+     const mask=n=>{n=String(n||'');return n.length<=2?n+'***':n.slice(0,2)+'***'+n.slice(-1)};
+     const map=b=>({id:b.id,uid:fmtUid(b.uid),username:mask(b.username),game:b.game,stake:+b.stake,payout:b.payout==null?null:+b.payout,multiplier:b.payout==null||!b.stake?null:Math.round(b.payout/b.stake*100)/100,net:b.payout==null?null:Math.round((b.payout-b.stake)*100)/100,result:b.status!=='settled'?b.status:(b.payout>b.stake?'win':b.payout>0?'partial':'loss'),status:b.status,house_edge:b.house_edge,balance:+b.balance,time:b.settled_at||b.created_at});
+     return J({ok:true,house_edge:+await setting(DB,'house_edge','30'),active_count:active.length,active_players:new Set(active.map(b=>b.uid)).size,online_sessions:sess.v,active:active.map(map),recent:results.map(map),server_time:now});}
    case 'admin_ledger':{await need('admin');const{results}=await DB.prepare(`SELECT l.*,u.username,c.username AS counterparty FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id ORDER BY l.id DESC LIMIT 500`).all();return J({ok:true,ledger:results});}
    case 'admin_stats':{await need('admin');const q=async s=>(await DB.prepare(s).first()).v;
      return J({ok:true,stats:{masters:await q(`SELECT COUNT(*) v FROM users WHERE role='master'`),agents:await q(`SELECT COUNT(*) v FROM users WHERE role='agent'`),users:await q(`SELECT COUNT(*) v FROM users WHERE role='user'`),

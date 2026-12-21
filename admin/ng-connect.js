@@ -341,7 +341,7 @@ if(ROLE==='admin'){
     btn.disabled=true;btn.textContent=bn?'সেভ হচ্ছে…':'Saving…';
     api('admin_settings',{house_edge:v}).then(function(j){
       var saved=j&&j.settings?Number(j.settings.house_edge):NaN;
-      if(!isFinite(saved)||saved!==v)throw new Error('save_not_confirmed');
+      if(!isFinite(saved)||saved!==v||j.settings.house_edge_verified!==true)throw new Error('save_not_confirmed');
       db.edge=saved;window.__edgeDirty=false;render();
       pop(true,bn?'সার্ভারে সেভ হয়েছে — লাভ '+saved+'% · পরের রাউন্ড থেকে লাইভ':'Saved on server — profit '+saved+'% · live from next round');loadLive();
       return refresh();
@@ -551,16 +551,43 @@ window.__ngForceBalance=function(serverBal){
   },300);
 })();
 
-/* Admin house-edge % -> game page (edgeRange drives all payout math). */
+/* Admin house-edge % -> game page. Server is the only source:
+   __ngHouseEdge is ALWAYS set from public_settings (edgeRange element is
+   an optional display mirror — its absence must never block the edge).
+   Poll 2s, exponential backoff on failure (2/4/8/16/30s), immediate
+   refresh on tab-visible/online, stale dot if no success for >10s
+   (no % shown to the user). Applies from the next bet/round: in-flight
+   rounds keep their bet-time snapshot (asset4 __edgeStack / pf.edge). */
 ;(function(){
   if(window.NG_ROLE&&window.NG_ROLE!=='user')return;
+  var delay=2000,timer=null,busy=false,lastOk=0;
+  var dot=document.createElement('div');dot.id='ngEdgeStale';dot.textContent='●';
+  dot.setAttribute('aria-label','Connection stale');
+  dot.style.cssText='position:fixed;left:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:10002;color:#f59e0b;font-size:12px;display:none;pointer-events:none;text-shadow:0 1px 3px #000';
+  function mount(){if(document.body&&!dot.parentNode)document.body.appendChild(dot);}
+  function markStale(){var stale=!lastOk||Date.now()-lastOk>10000;window.__ngEdgeStale=stale;
+    if(document.body)document.body.classList.toggle('ng-edge-stale',stale);mount();dot.style.display=stale?'block':'none';}
+  function schedule(){clearTimeout(timer);timer=setTimeout(applyEdge,delay);}
   function applyEdge(){
+    if(busy)return;busy=true;
     window.jiliApi('public_settings').then(function(j){
+      var hv=j&&j.house_edge!=null?parseFloat(j.house_edge):NaN;
+      if(!isFinite(hv))throw new Error('bad_house_edge');
+      var nv=Math.min(90,Math.max(0,hv)),changed=window.__ngHouseEdge!==nv/100;
+      window.__ngHouseEdge=nv/100;window.__ngEdgeUpdatedAt=Date.now();
+      if(j.house_edge_updated_at)window.__ngEdgeServerUpdatedAt=j.house_edge_updated_at;
       var e=document.getElementById('edgeRange');
-      var nv=j.house_edge!=null?Math.min(90,Math.max(0,parseFloat(j.house_edge))):NaN;if(isFinite(nv)){window.__ngHouseEdge=nv/100;if(e){e.max=90;e.value=nv;}}
-    }).catch(function(){});
+      if(e){e.max=90;if(parseFloat(e.value)!==nv){e.value=nv;e.dispatchEvent(new Event('input',{bubbles:true}));}}
+      if(changed)try{document.dispatchEvent(new CustomEvent('ng-house-edge',{detail:{house_edge:nv}}));}catch(_){}
+      lastOk=Date.now();delay=2000;
+    }).catch(function(){delay=Math.min(30000,delay*2);})
+    .then(function(){busy=false;markStale();schedule();});
   }
-  applyEdge(); setInterval(applyEdge,2000);
+  window.__ngRefreshEdge=function(){delay=2000;applyEdge();};
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)window.__ngRefreshEdge();});
+  window.addEventListener('online',function(){window.__ngRefreshEdge();});
+  setInterval(markStale,5000);
+  applyEdge();
 })();
 
 /* In-game Back button -> lobby (never exits the app). */

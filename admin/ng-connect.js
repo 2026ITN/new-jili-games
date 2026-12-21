@@ -238,7 +238,7 @@ if(ROLE==='admin'){
       db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.is_blocked?'blocked':'active'}});
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:x.created_at||''}});
       db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),time:l.created_at||''}});
-      db.edge=r[4].settings.house_edge; if($('turnoverRatio')&&document.activeElement!==$('turnoverRatio'))$('turnoverRatio').value=r[4].settings.turnover_ratio!=null?r[4].settings.turnover_ratio:1; save(); render();
+      db.edge=r[4].settings.house_edge; if($('turnoverRatio')&&document.activeElement!==$('turnoverRatio'))$('turnoverRatio').value=r[4].settings.turnover_ratio!=null?r[4].settings.turnover_ratio:1; if($('minBet')&&document.activeElement!==$('minBet'))$('minBet').value=r[4].settings.min_bet!=null?r[4].settings.min_bet:10; save(); render();
       var ms=r[4].settings||{};
       var setPh=function(id,set,label){var e=$(id);if(e){e.value='';e.placeholder=set?(label+' set আছে — বদলাতে নতুনটা লিখুন'):(label+' set নেই');}};
       setPh('mjApiKey',ms.mailjet_api_key_set,'Mailjet API key');
@@ -356,6 +356,17 @@ if(ROLE==='admin'){
     api('admin_settings',{turnover_ratio:v}).then(function(j){
       if(!j.settings||Number(j.settings.turnover_ratio)!==v||j.settings.turnover_ratio_verified!==true)throw new Error('save_not_confirmed');
       toast(bn?'✅ সার্ভারে সেভ হয়েছে — টার্নওভার '+v+'×':'✅ Saved on server — turnover '+v+'×');loadBalances();return refresh();
+    }).catch(function(e){toast((bn?'সেভ হয়নি: ':'Save failed: ')+errText(e))})
+    .then(function(){btn.disabled=false});
+  });
+  capture($('minBetSave'),'click',function(){
+    var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
+    var raw=$('minBet').value,v=Number(raw),btn=$('minBetSave');
+    if(raw===''||!isFinite(v)||v<0.5||v>20000){toast(bn?'সর্বনিম্ন বাজি ০.৫–২০,০০০ এর মধ্যে দিন':'Enter minimum bet between 0.5 and 20000');return}
+    btn.disabled=true;
+    api('admin_settings',{min_bet:v}).then(function(j){
+      if(!j.settings||Number(j.settings.min_bet)!==Math.round(v*100)/100||j.settings.min_bet_verified!==true)throw new Error('save_not_confirmed');
+      toast(bn?'✅ সার্ভারে সেভ হয়েছে — সর্বনিম্ন বাজি ৳'+j.settings.min_bet+' · সব গেমে লাইভ':'✅ Saved on server — minimum bet ৳'+j.settings.min_bet+' · live in all games');return refresh();
     }).catch(function(e){toast((bn?'সেভ হয়নি: ':'Save failed: ')+errText(e))})
     .then(function(){btn.disabled=false});
   });

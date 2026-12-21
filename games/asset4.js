@@ -394,7 +394,7 @@ var balance=1000;
 var stats={wagered:0,paid:0,settledAmt:0,bets:0};   // house view, all games
 var myStats={wagered:0,returned:0,settledBet:0};     // your bets only, all games
 var edgeRange=$("edgeRange"),capRange=$("capRange");
-function houseEdge(){return parseFloat(edgeRange.value)/100}
+function houseEdge(){return window.__ngHouseEdge!=null?window.__ngHouseEdge:parseFloat(edgeRange.value)/100}
 function capMult(){return parseFloat(capRange.value)}
 function myPl(){return myStats.returned-myStats.settledBet}
 
@@ -711,12 +711,17 @@ function draw(){
   if(W<10) return;
   ctx.clearRect(0,0,W,H);
   if(points.length<2){
-    planeSvg.style.opacity="1"; planeSvg.style.transform="translate(10px,"+Math.max(6,H-planeH-8)+"px) rotate(-4deg)";
+    var _lp=document.getElementById("planeSvg"); if(_lp)planeSvg=_lp;
+    planeSvg.style.opacity="1"; planeSvg.style.transform="translate(8px,"+Math.max(6,H-planeH-6)+"px) rotate(-4deg)";
     return;
   }
   var maxT=points[points.length-1].t, maxM=Math.max(2,points[points.length-1].m);
-  var sx=(W-120)/Math.max(maxT,4), sy=(H-84)/(maxM-1);
-  function px(t){return 40+t*sx}
+  /* Separate zones (SI Dec21): odds text fixed center-left (CSS, ~19%-56%),
+     plane + curve tip live in the right flight zone only, so the plane
+     bbox can never cross the odds bbox at any multiplier or on crash. */
+  var fx0=Math.round(W*0.64), oddsRight=Math.round(W*0.60);
+  var sx=(W-fx0-26)/Math.max(maxT,4), sy=(H-84)/(maxM-1);
+  function px(t){return fx0+t*sx}
   function py(m){return H-34-(m-1)*sy}
   var key=cState==="crashed"?"c":"f";
   if(!gradCache[key]){
@@ -727,7 +732,7 @@ function draw(){
     lg.addColorStop(0,"#e4053c"); lg.addColorStop(1,key==="c"?"#ff3b5c":"#ff8a3d");
     gradCache[key]={f:fg,l:lg};
   }
-  ctx.beginPath(); ctx.moveTo(0,H);
+  ctx.beginPath(); ctx.moveTo(fx0,H); ctx.lineTo(fx0,py(1));
   for(var i=0;i<points.length;i++) ctx.lineTo(px(points[i].t),py(points[i].m));
   ctx.lineTo(px(maxT),H); ctx.closePath();
   ctx.fillStyle=gradCache[key].f; ctx.fill();
@@ -740,7 +745,7 @@ function draw(){
   var ang=Math.atan2(py(last.m)-py(prev.m),px(last.t)-px(prev.t))*180/Math.PI;
   if(cState==="crashed") ang=38;
   var bob=Math.sin(performance.now()/240)*4;
-  var tx=Math.max(8,Math.min(W-planeW-8,LX-planeW*0.35)), ty=Math.max(8,Math.min(H-planeH-4,LY-planeH*0.62+bob));
+  var tx=Math.max(oddsRight+30,Math.min(W-planeW-6,LX-planeW*0.35)), ty=Math.max(6,Math.min(H-planeH-4,LY-planeH*0.62+bob));
   planeSvg.style.opacity="1";
   planeSvg.style.transform="translate("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px) rotate("+Math.max(-32,Math.min(38,ang)).toFixed(1)+"deg)";
 }
@@ -779,7 +784,7 @@ function doCrash(){
     }
   });
   sfx("crash","flyaway",{lost:lostMine>0});
-  stageSub.textContent="✈ PLANE FLEW AWAY AT "+crashPoint.toFixed(2)+"×"+(lostMine>0?" — YOU LOST "+fmt(lostMine):"");
+  stageSub.textContent=avBn()?("✈ উড়ে গেছে "+crashPoint.toFixed(2)+"×"+(lostMine>0?" — হারলেন "+fmt(lostMine):"")):("✈ PLANE FLEW AWAY AT "+crashPoint.toFixed(2)+"×"+(lostMine>0?" — YOU LOST "+fmt(lostMine):""));
   stageSub.className="stage-sub lose";
   if(lostMine>0) toast("Plane flew away at "+crashPoint.toFixed(2)+"× — "+fmt(lostMine)+" lost");
   var rIn=stats.wagered-roundSnap.wagered, rOut=stats.paid-roundSnap.paid;
@@ -800,7 +805,7 @@ function cashOutPanel(p,isAuto){
   var win=p.bet.amount*p.bet.cashMult;
   var profit=win-p.bet.amount;
   settleBet(p.bet.amount,win,true,"crash");
-  stageSub.textContent="✅ CASHED OUT AT "+p.bet.cashMult.toFixed(2)+"× — RETURNED "+fmt(win)+" = "+fmt(p.bet.amount)+" STAKE BACK + "+fmt(profit)+" PROFIT";
+  stageSub.textContent=avBn()?("✅ ক্যাশ আউট "+p.bet.cashMult.toFixed(2)+"× — ফেরত "+fmt(win)):("✅ CASHED OUT AT "+p.bet.cashMult.toFixed(2)+"× — RETURNED "+fmt(win));
   stageSub.className="stage-sub win";
   sfx("crash","cashout");
   toast((isAuto?"Auto cash out! ":"Cashed out! ")+fmt(win)+" back — profit "+signed(profit));
@@ -1029,7 +1034,7 @@ function crashLoop(now){
     if(currentView==="crash"&&now-_lastDom>100){
       _lastDom=now;
       countdownEl.textContent=avBn()?((left/1000).toFixed(1)+" সেকেন্ডে শুরু — বেট করুন"):("Starting in "+(left/1000).toFixed(1)+"s — place your bet");
-      waitBar.style.transform="scaleX("+(1-left/WAIT_MS).toFixed(3)+")";
+      waitBar.style.transform="scaleX("+(1-left/WAIT_MS).toFixed(3)+")"; draw();
     }
     if(left<=0){ waitBar.style.transform="scaleX(0)"; startFlying(); }
   } else if(cState==="flying"){

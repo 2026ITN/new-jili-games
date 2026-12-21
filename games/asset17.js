@@ -52,7 +52,7 @@ window.save=function save(){
     var er=$("edgeRange"),cr=$("capRange");
     lastSavedRaw=JSON.stringify({
       accounts:S.accounts,requests:S.requests,ledger:S.ledger,session:S.session,seq:seq,
-      settings:{edge:er?er.value:null,cap:cr?cr.value:null,gameConfig:window.__gameConfig||null}
+      settings:{cap:cr?cr.value:null,gameConfig:window.__gameConfig||null}
     });
     localStorage.setItem(LS_KEY,lastSavedRaw);
     var m=me(); lastSavedBal=m?m.balance:null;
@@ -665,7 +665,7 @@ setInterval(function(){
 /* restore admin settings (house edge / cap / per-game config) */
 if(S.settings){
   var er2=$("edgeRange"),cr2=$("capRange");
-  if(er2&&S.settings.edge!=null){er2.value=S.settings.edge;er2.dispatchEvent(new Event("input",{bubbles:true}))}
+  /* house edge server-only */
   if(cr2&&S.settings.cap!=null){cr2.value=S.settings.cap;cr2.dispatchEvent(new Event("input",{bubbles:true}))}
   if(S.settings.gameConfig&&window.__gameConfig){
     Object.keys(S.settings.gameConfig).forEach(function(k){

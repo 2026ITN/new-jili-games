@@ -44,7 +44,7 @@ function topupByUid(uid,amt){var u=String(uid||'').trim();if(!/^\d{1,15}$/.test(
   var idem='tp'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   return api('topup_by_uid',{uid:j.uid,amount:amt,idem:idem});});}
 function $(id){return document.getElementById(id)}
-function errText(e){return {'invalid_login':'Username বা password মেলেনি','wrong_panel':'এই পেজে এই অ্যাকাউন্ট চলবে না',
+function errText(e){return {'bad_house_edge':'Profit percentage must be 0–90 / লাভের পার্সেন্টেজ ০–৯০ হতে হবে','invalid_login':'Username বা password মেলেনি','wrong_panel':'এই পেজে এই অ্যাকাউন্ট চলবে না',
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
@@ -365,9 +365,21 @@ if(ROLE==='admin'){
     .catch(function(e){toast(errText(e))});
   });
   capture($('edgeSave'),'click',function(){
-    var v=Math.min(30,Math.max(0,parseFloat($('edgeInput').value)||0));
-    api('admin_settings',{house_edge:v}).then(function(){toast('House edge set to '+v+'%');return refresh()})
-    .catch(function(e){toast(errText(e))});
+    var btn=$('edgeSave'),raw=$('edgeInput').value,v=Number(raw),bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
+    function pop(ok,msg){var old=$('ngEdgePopup');if(old)old.remove();var d=document.createElement('div');d.id='ngEdgePopup';
+      d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:20px';
+      d.innerHTML='<div style="background:#071633;color:#fff;border:1px solid '+(ok?'#22c55e':'#ef4444')+';border-radius:18px;padding:24px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)"><div style="font-size:42px">'+(ok?'✓':'✕')+'</div><h3 style="margin:8px 0">'+msg+'</h3><button id="ngEdgeOk" style="margin-top:12px;background:#f5c542;border:0;border-radius:10px;padding:11px 28px;font-weight:800;cursor:pointer">OK</button></div>';
+      document.body.appendChild(d);d.querySelector('#ngEdgeOk').onclick=function(){d.remove()};d.onclick=function(e){if(e.target===d)d.remove()};}
+    if(raw===''||!isFinite(v)||v<0||v>90){pop(false,bn?'লাভের পার্সেন্টেজ ০–৯০ এর মধ্যে দিন':'Enter profit percentage between 0 and 90');return}
+    btn.disabled=true;btn.textContent=bn?'সেভ হচ্ছে…':'Saving…';
+    api('admin_settings',{house_edge:v}).then(function(j){
+      var saved=j&&j.settings?Number(j.settings.house_edge):NaN;
+      if(!isFinite(saved)||saved!==v)throw new Error('save_not_confirmed');
+      db.edge=saved;window.__edgeDirty=false;render();
+      pop(true,bn?'সার্ভারে সেভ হয়েছে — লাভ '+saved+'%':'Saved on server — profit '+saved+'%');
+      return refresh();
+    }).catch(function(e){pop(false,(bn?'সেভ হয়নি: ':'Save failed: ')+errText(e))})
+    .then(function(){btn.disabled=false;btn.textContent=bn?'সেভ':'Save'});
   });
   var lastSyncA='',syncBusyA=false;
   setInterval(function(){if(!NG.user||document.hidden||syncBusyA)return;syncBusyA=true;
@@ -578,11 +590,11 @@ window.__ngForceBalance=function(serverBal){
     window.jiliApi('public_settings').then(function(j){
       var e=document.getElementById('edgeRange');
       var hv=j.house_edge!=null?parseFloat(j.house_edge):NaN;
-      if(e&&isFinite(hv)){e.max=30;var nv=Math.min(30,Math.max(0,hv)),before=e.value;
+      if(e&&isFinite(hv)){e.max=90;var nv=Math.min(90,Math.max(0,hv)),before=e.value;window.__ngHouseEdge=nv/100;
         if(parseFloat(before)!==nv){e.value=nv;if(e.value!==before)e.dispatchEvent(new Event('input',{bubbles:true}));}}
     }).catch(function(){});
   }
-  applyEdge(); setInterval(applyEdge,5000);
+  applyEdge(); setInterval(applyEdge,2000);
 })();
 
 /* In-game Back button -> lobby (never exits the app). */

@@ -1308,3 +1308,33 @@ body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) 
   #view-crash .betpanels{max-width:760px}
   #view-crash .av-panel .action-btn{min-height:110px!important}
 }
+
+/* ===== Aviator odds/plane separate zones + Bet/Auto sections (SI Dec21) =====
+   Odds fixed center-left zone (19%-56% width), plane flight zone right
+   (draw() clamps plane x >= 56% + 8px). Crash/flew-away text stays in
+   the left zone under the odds, never under the plane. */
+#view-crash .stage-center{align-items:flex-start!important;justify-content:center!important;
+  text-align:left!important;padding:10px 0 10px 17%!important;z-index:6!important}
+#view-crash .big-mult{max-width:40vw;text-align:left;line-height:1;white-space:nowrap}
+#view-crash .stage-sub{max-width:34vw;text-align:left!important}
+#view-crash .av-lobby{left:8px;top:10px;width:50px;height:50px;font-size:10px}
+#view-crash .av-lobby-ic{font-size:17px}
+#view-crash #planeSvg{z-index:5!important}
+@media(max-width:860px){
+  #view-crash .big-mult{font-size:clamp(34px,10vw,46px)!important}
+  #view-crash .stage-sub{font-size:10.5px!important;letter-spacing:.04em}
+}
+@media(min-width:861px){
+  #view-crash .stage-center{padding-left:17%!important}
+  #view-crash .big-mult{font-size:72px!important;max-width:300px}
+  #view-crash .stage-sub{max-width:300px}
+}
+/* Bet / Auto fully separate sections, equal height so switching never jumps;
+   big BET/CASH OUT button stays visible in both sections. */
+#view-crash .av-pane{min-height:104px;display:flex;flex-direction:column;justify-content:flex-start}
+#view-crash .av-pane-auto{gap:2px}
+#view-crash .av-pane-auto .switch-row{width:100%}
+#view-crash .av-pane-auto input[type=number]{width:100%}
+@media(max-height:760px) and (max-width:860px){
+  #view-crash .av-pane{min-height:82px}
+}

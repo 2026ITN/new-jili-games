@@ -43,11 +43,23 @@ function topupByUid(uid,amt){var u=String(uid||'').trim();if(!/^\d{1,15}$/.test(
   var idem='tp'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   return api('topup_by_uid',{uid:j.uid,amount:amt,idem:idem});});}
 function $(id){return document.getElementById(id)}
-function errText(e){return {'bad_house_edge':'Profit percentage must be 0–90 / লাভের পার্সেন্টেজ ০–৯০ হতে হবে','invalid_login':'Username বা password মেলেনি','wrong_panel':'এই পেজে এই অ্যাকাউন্ট চলবে না',
+function errText(e){if(e&&(e.message==='account_suspended'||e.message==='account_blocked')){var d=e.detail||{},bn=isBn();var t=d.account_status==='suspended'||e.message==='account_suspended'?(bn?'⛔ অ্যাকাউন্ট সাময়িকভাবে স্থগিত':'⛔ Account suspended'):(bn?'⛔ অ্যাকাউন্ট ব্লক করা হয়েছে':'⛔ Account blocked');if(d.status_reason)t+='\n'+(bn?'কারণ: ':'Reason: ')+d.status_reason;if(d.status_until)t+='\n'+(bn?'চালু হবে: ':'Until: ')+new Date(d.status_until).toLocaleString();return t}return {'bad_house_edge':'Profit percentage must be 0–90 / লাভের পার্সেন্টেজ ০–৯০ হতে হবে','invalid_login':'Username বা password মেলেনি','wrong_panel':'এই পেজে এই অ্যাকাউন্ট চলবে না',
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
  'login_required':'আবার login করুন','wrong_password':'Account password মেলেনি','bad_amount':'সঠিক amount দিন','network_error':'Server-এ connect হয়নি — internet দেখে আবার চেষ্টা করুন','request_failed':'Server থেকে উত্তর আসেনি — আবার চেষ্টা করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন','turnover_incomplete':'টার্নওভার এখনো পুরো হয়নি — আরো গেম খেলুন','below_min_bet':'বাজি সর্বনিম্ন পরিমাণের কম — সর্বনিম্ন বাজি দিন','bad_min_bet':'সর্বনিম্ন বাজি ০.৫–২০,০০০ এর মধ্যে দিন'}[e.message]||(isBn()?'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন':'Something went wrong — please try again')}
+function statusPrompt(name,cur){
+  var bn=isBn();
+  if(cur&&cur!=='active'){return confirm((bn?'চালু করবেন ':'Reactivate ')+name+'?')?{status:'active'}:null}
+  var t=prompt((bn?'S = সাময়িক স্থগিত, B = ব্লক\n':'S = Suspend temporarily, B = Block\n')+name,'S');if(t===null)return null;
+  var st=/^b/i.test(t.trim())?'blocked':'suspended';
+  var reason=prompt(bn?'কারণ লিখুন (কেন বন্ধ হচ্ছে):':'Write the reason (why it is being closed):','');
+  if(reason===null)return null;reason=reason.trim();
+  if(!reason){alert(bn?'কারণ লিখতে হবে':'Reason is required');return null}
+  var out={status:st,reason:reason};
+  if(st==='suspended'){var h=prompt(bn?'কত ঘণ্টা স্থগিত? (খালি = অনির্দিষ্ট)':'Suspend for how many hours? (empty = indefinite)','24');
+    if(h===null)return null;h=parseFloat(h);if(h>0)out.duration_hours=h;}
+  return out;}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function isBn(){return (document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn'}
 function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -302,8 +314,8 @@ if(ROLE==='admin'){
   function refresh(){
     return Promise.all([api('admin_agents'),api('admin_users'),api('admin_requests'),api('admin_ledger'),api('admin_settings')])
     .then(function(r){
-      db.agents=r[0].agents.map(function(a){return{id:String(a.id),ngId:a.id,uid:a.uid?window.NGID(a.uid):'—',name:a.username,username:a.username,role:a.role,parent:a.parent||'',parentId:a.parent_id,promo:a.promo_code||'',subAgents:a.sub_agents||0,directUsers:a.direct_users||0,commission:a.role==='master'?'8/6':'5/5',balance:parseFloat(a.balance),commissionBalance:parseFloat(a.commission_balance||0),status:a.is_blocked?'blocked':'active'}});
-      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.is_blocked?'blocked':'active'}});
+      db.agents=r[0].agents.map(function(a){return{id:String(a.id),ngId:a.id,uid:a.uid?window.NGID(a.uid):'—',name:a.username,username:a.username,role:a.role,parent:a.parent||'',parentId:a.parent_id,promo:a.promo_code||'',subAgents:a.sub_agents||0,directUsers:a.direct_users||0,commission:a.role==='master'?'8/6':'5/5',balance:parseFloat(a.balance),commissionBalance:parseFloat(a.commission_balance||0),status:a.account_status||(a.is_blocked?'blocked':'active'),statusReason:a.status_reason||'',statusUntil:a.status_until||null}});
+      db.users=r[1].users.filter(function(u){return u.role==='user'}).map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',name:u.username,username:u.username,balance:parseFloat(u.balance),agent:u.agent||'',promoAgent:u.promo_agent||'',status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null}});
       db.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,agent:x.username,uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:x.created_at||''}});
       db.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,who:l.username,amount:parseFloat(l.delta),note:(l.counterparty?'↔ '+l.counterparty+' • ':'')+(l.ref||'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),time:l.created_at||''}});
       db.edge=r[4].settings.house_edge; save(); render();
@@ -332,8 +344,8 @@ if(ROLE==='admin'){
       if(!confirm('Remove '+un+' permanently? Balance, requests and ledger will be deleted.'))return;
       api('admin_delete_user',{user_id:acc.ngId}).then(function(){toast(un+' removed.');return refresh()}).catch(function(err){toast(errText(err))});
     }else{
-      var blocked=acc.status==='active';
-      api('admin_block',{user_id:acc.ngId,blocked:blocked}).then(function(){toast(un+' is now '+(blocked?'blocked':'active')+'.');return refresh()}).catch(function(err){toast(errText(err))});
+      var sp=statusPrompt(un,acc.status);if(!sp)return;
+      api('admin_block',Object.assign({user_id:acc.ngId},sp)).then(function(j){toast(un+' is now '+j.account_status+'.');return refresh()}).catch(function(err){toast(errText(err))});
     }
   },true);
 
@@ -417,7 +429,7 @@ if(ROLE==='agent'){
     return Promise.all([api('me'),api('agent_users'),api('agent_requests'),api('my_ledger'),api('agent_hierarchy')]).then(function(r){
       var st=window.NGAgent.state();
       st.agentBalance=r[0].user.balance; st.commissionWallet=r[0].user.commission_balance; st.commissionTotal=r[0].user.commission_balance;
-      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',uidNum:u.uid||null,name:u.username,username:u.username,agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),status:u.is_blocked?'blocked':'active',joined:Date.parse(u.created_at)||Date.now()}});
+      st.users=r[1].users.map(function(u){return{id:String(u.id),ngId:u.id,uid:u.uid?window.NGID(u.uid):'—',uidNum:u.uid||null,name:u.username,username:u.username,agent:u.agent||'',passwordSet:true,balance:parseFloat(u.balance),status:u.account_status||(u.is_blocked?'blocked':'active'),statusReason:u.status_reason||'',statusUntil:u.status_until||null,joined:Date.parse(u.created_at)||Date.now()}});
       NG.user=r[0].user; st.team=r[4].team||[];
       st.requests=r[2].requests.map(function(x){return{id:String(x.id),ngId:x.id,userId:String(x.user_id),username:x.username||'',uid:x.user_uid?window.NGID(x.user_uid):'—',type:x.type,amount:parseFloat(x.amount),method:payoutSummary(x),status:x.status,time:Date.parse(x.created_at)||Date.now()}});
       st.ledger=r[3].ledger.map(function(l){return{id:String(l.id),type:l.kind,title:l.kind+(l.counterparty?' ↔ '+l.counterparty:'')+(l.ref?' — '+l.ref:'')+' • Bal ৳'+parseFloat(l.balance_after).toFixed(2)+(l.wallet==='commission'?' (commission)':''),amount:parseFloat(l.delta),time:Date.parse(l.created_at)||Date.now()}});
@@ -460,8 +472,8 @@ if(ROLE==='agent'){
       if(!confirm('Remove '+u.username+' permanently? Balance, requests and ledger will be deleted.'))return;
       api('agent_delete_user',{user_id:u.ngId}).then(function(){toast(u.username+' removed.');return refresh()}).catch(function(err){toast(errText(err),true)});
     }else{
-      var blocked=u.status==='active';
-      api('agent_block',{user_id:u.ngId,blocked:blocked}).then(function(){toast(u.username+' is now '+(blocked?'blocked':'active')+'.');return refresh()}).catch(function(err){toast(errText(err),true)});
+      var sp=statusPrompt(u.username,u.status);if(!sp)return;
+      api('agent_block',Object.assign({user_id:u.ngId},sp)).then(function(j){toast(u.username+' is now '+j.account_status+'.');return refresh()}).catch(function(err){toast(errText(err),true)});
     }
   },true);
   capture($('loginForm'),'submit',function(){

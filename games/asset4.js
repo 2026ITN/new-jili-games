@@ -702,6 +702,7 @@ function sizeCanvas(){
 }
 window.addEventListener("resize",function(){ if(currentView==="crash"){ sizeCanvas(); draw(); } });
 function draw(){
+  var livePlane=document.getElementById("planeSvg"); if(livePlane) planeSvg=livePlane; /* symbols.js swaps SVG->sprite div; never transform detached node */
   var r=canvas.getBoundingClientRect(),W=r.width,H=r.height||216;
   if(W<10) return;
   ctx.clearRect(0,0,W,H);
@@ -722,7 +723,7 @@ function draw(){
     ctx.beginPath(); ctx.ellipse(cx+cw*0.45,cy+4,cw*0.7,cw*0.26,0,0,6.29); ctx.fill();
   }
   if(points.length<2){
-    planeSvg.style.transform="translate(8px,"+(H-64)+"px) rotate(-4deg)";
+    planeSvg.style.opacity="1"; planeSvg.style.transform="translate(10px,"+Math.max(6,H-92)+"px) rotate(-4deg)";
     return;
   }
   var maxT=points[points.length-1].t, maxM=Math.max(2,points[points.length-1].m);
@@ -746,7 +747,11 @@ function draw(){
   var ang=Math.atan2(py(last.m)-py(prev.m),px(last.t)-px(prev.t))*180/Math.PI;
   if(cState==="crashed") ang=38;
   var pw=planeSvg.getBoundingClientRect().width||90;
-  planeSvg.style.transform="translate("+(LX-pw*0.18)+"px,"+(LY-30)+"px) rotate("+ang.toFixed(1)+"deg)";
+  var ph=planeSvg.getBoundingClientRect().height||pw*0.7;
+  var bob=Math.sin(performance.now()/240)*5;
+  var tx=Math.max(16,Math.min(W-pw-16,LX-pw*0.35)), ty=Math.max(20,Math.min(H-ph-6,LY-ph*0.62+bob));
+  planeSvg.style.opacity="1";
+  planeSvg.style.transform="translate("+tx+"px,"+ty+"px) rotate("+Math.max(-32,Math.min(38,ang)).toFixed(1)+"deg)";
 }
 function startWaiting(){
   cState="waiting"; roundNo++; roundEl.textContent="Round #"+roundNo;

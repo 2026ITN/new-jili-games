@@ -18,7 +18,7 @@ function winText(pay,amt){return fmt(pay)+" returned"}
 (function vibe2Load(){
   if(document.getElementById("vibe2Css")) return;
   var l=document.createElement("link");
-  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221ce";
+  l.id="vibe2Css"; l.rel="stylesheet"; l.href="vibe2.css?v=20261221cf";
   document.head.appendChild(l);
   document.body.classList.add("vibe2");
 })();
@@ -98,7 +98,7 @@ sheet.innerHTML='<div class="sheet-card" style="position:relative"><button class
 document.body.appendChild(sheet);
 var load=document.createElement("div"); load.className="load-wrap"; load.id="gameLoad";
 load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true"></div><div class="load-card">'+
- '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221ce" alt="" decoding="async">'+
+ '<img class="load-hero" id="loadHero" src="art/loading-hero.webp?v=20261221cf" alt="" decoding="async">'+
  '<div class="load-logo nj-brand nj-brand-lg" id="loadLogo"><span class="nj-wordmark no-i18n" aria-label="New JILI"><svg class="nj-crown" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="njCrownGS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#c47f02"/></linearGradient></defs><path d="M6 34 3 10l17 12L32 4l12 18 17-12-3 24Z" fill="url(#njCrownGS)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="3" cy="8" r="4" fill="#ffe94d"/><circle cx="32" cy="4" r="4.5" fill="#fff3a3"/><circle cx="61" cy="8" r="4" fill="#ffe94d"/><rect x="6" y="34" width="52" height="5" rx="2.5" fill="#f5b83d"/></svg><span class="nj-new">NEW</span><span class="nj-jili">JILI</span></span><small>ORIGINAL GAMES</small></div>'+
  '<div class="load-title bn" id="loadTitle">Game</div>'+
  '<div class="load-featline"><span id="loadFeatIc">🃏</span><span id="loadFeatTx"></span></div>'+
@@ -108,7 +108,7 @@ load.innerHTML='<div class="load-particles" id="loadParticles" aria-hidden="true
  '<div class="load-hint" data-en="Tap anywhere to skip" data-bn="স্কিপ করতে যেকোনো জায়গায় ট্যাপ করুন">Tap anywhere to skip</div></div>';
 (function(){var c=load.querySelector("#loadParticles");for(var i=0;i<12;i++){var s=document.createElement("i");s.className=i%3===0?"chip":"coin";s.style.left=(4+((i*83)%92))+"%";s.style.animationDuration=(2.4+(i%5)*0.55)+"s";s.style.animationDelay=(-(i*0.37)%3)+"s";c.appendChild(s);}})();
 var PROMOS=["🔥 LIVE BETTING — Bet ৳10 to ৳20,000","💸 Instant cash-out, anytime","⚡ Fast deposit & withdraw via agent","🏆 159+ games — slots, crash, cards & more","🎯 Big multipliers on every game"];
-(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221ce";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
+(function(){var im=new Image();im.src="art/loading-hero.webp?v=20261221cf";var h=load.querySelector("#loadHero");h.addEventListener("error",function(){h.style.display="none"});})();
 document.body.appendChild(load);
 var skipLoading=false, pendingGame=null, loadRaf=null, loadHardTimer=null, loadFadeTimer=null, loadDone=false;
 function openGame(engine,title,trial){
@@ -731,19 +731,24 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
 })();
 
 /* ================================================================
-   NEW ROCKETX — countdown, flight graph, history, live bets
+   NEW JET — AUTO round loop: waiting(countdown) -> flying -> crashed
+   -> waiting... Runs continuously with or without a bet, no start
+   button. Bet in countdown joins round; bet in flight queues next;
+   cancel before takeoff refunds; cash out in flight; auto-bet +
+   auto-cash-out supported. Stake debited via PX.takeBet (server
+   bet_start), settled once via settleGame (server bet_settle).
 ================================================================ */
 (function buildJetx(){
-  if(!window.__ngSym3){window.__ngSym3=new Image();window.__ngSym3.src="art/sym3.webp?v=20261221ce";}
+  if(!window.__ngSym3){window.__ngSym3=new Image();window.__ngSym3.src="art/sym3.webp?v=20261221cf";}
   var sec=stageSection("view-jetx"); if(!sec) return;
   sec.innerHTML='<div class="ostage jetx2-stage">'+
-   '<div class="jetx-hist" id="jetxHist"><span class="hl" style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0"></span></div>'+
-   '<div style="position:relative"><canvas id="jetxCanvas" width="720" height="250"></canvas>'+
-   '<div class="stage-center"><div class="big-mult white mono" id="jetxMult">1.00×</div><div class="stage-sub" id="jetxSub">Bet দিয়ে LAUNCH চাপুন</div></div></div>'+
+   '<div class="jetx-hist" id="jetxHist"></div>'+
+   '<div style="position:relative"><canvas id="jetxCanvas" width="720" height="250" style="width:100%;height:auto;display:block"></canvas>'+
+   '<div class="stage-center"><div class="big-mult white mono" id="jetxMult">1.00×</div><div class="stage-sub" id="jetxSub">Next round starting…</div></div></div>'+
    '<div style="padding:0 14px"><div class="result-banner" id="jetxBanner"></div></div>'+
    '<div class="jetx-live"><div style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#93a1c0;margin-bottom:4px">LIVE BETS <span style="color:#ffd97a">(PLAYERS)</span></div><div id="jetxLive"></div></div>'+
    '</div>';
-  var hist=[1.24,3.81,1.02,7.45,2.10,1.67,12.30,1.45].concat(Array.from({length:22},function(){var r=Math.random();return Math.max(1,Math.floor((0.97/(1-r))*100)/100)}));
+  var hist=Array.from({length:40},function(){var r=Math.random();return Math.max(1,Math.floor((0.97/(1-r))*100)/100)});
   function renderHist(){
     var el=$("jetxHist"); if(!el) return;
     var expanded=el.classList.contains("expanded");
@@ -756,17 +761,27 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     if(btn)btn.onclick=function(ev){ev.stopPropagation();el.classList.toggle("expanded");renderHist();};
   }
   renderHist();
-  var names=["Rahim***","Karim***","Sakib***","Nusrat***","Tanvir***","Mim***","Arif***","Sumon***"];
-  function renderLive(flying,mult){
-    var rows=names.slice(0,5).map(function(n,i){
-      var bet=(function(){var r=Math.random();var pool=r<.25?[10,20,50,100]:r<.55?[100,200,500,1000]:r<.85?[1000,2000,5000,10000]:[10000,15000,20000];return pool[Math.floor(Math.random()*pool.length)]})(), target=[1.5,2,2.5,3,1.8][i];
-      var status=!flying?"waiting":(mult>=target?("cashed "+fmt(bet*target)):"flying…");
-      return '<div class="lr"><span>'+n+'</span><span>'+fmt(bet)+' @ '+target.toFixed(2)+'×</span><b>'+status+'</b></div>';
-    }).join("");
-    $("jetxLive").innerHTML=rows;
+  var names=["Rahim***","Karim***","Sakib***","Nusrat***","Tanvir***","Mim***","Arif***","Sumon***","Hasan***","Priya***"];
+  var jetx={phase:"waiting",bet:0,betActive:false,cashed:false,queued:false,mult:1,crash:1,start:0,waitEnds:0,timer:null,autoBet:false,live:[]};
+  try{jetx.autoBet=localStorage.getItem("ng_jet_autobet")==="1"}catch(e){}
+  function makeLive(){
+    jetx.live=names.slice(0,6).map(function(n){
+      var pool=[10,20,50,100,200,500,1000,2000,5000,10000,15000,20000];
+      return {name:n,bet:pool[Math.floor(Math.random()*pool.length)],target:Math.floor((1.2+Math.random()*Math.random()*6)*100)/100,cashed:false,dead:false};
+    });
   }
-  renderLive(false,1);
-  var jetx={phase:"idle",bet:0,mult:1,crash:1,start:0,timer:null,countTimer:null,cooldownUntil:0};
+  function renderLive(){
+    var rows="";
+    if(jetx.betActive){
+      var st=jetx.cashed?"cashed "+fmt(jetx.bet*jetx.cashMult):(jetx.phase==="flying"?"flying…":(jetx.phase==="crashed"?"lost":"waiting"));
+      rows+='<div class="lr"><span style="color:#ffd97a;font-weight:800">★ YOU</span><span>'+fmt(jetx.bet)+'</span><b>'+st+'</b></div>';
+    }
+    rows+=jetx.live.map(function(b){
+      var status=b.cashed?("cashed "+fmt(b.bet*b.target)):(b.dead?"lost":(jetx.phase==="flying"?"flying…":"waiting"));
+      return '<div class="lr"><span>'+b.name+'</span><span>'+fmt(b.bet)+' @ '+b.target.toFixed(2)+'×</span><b>'+status+'</b></div>';
+    }).join("");
+    var el=$("jetxLive"); if(el)el.innerHTML=rows;
+  }
   function crashPoint(){
     var e=PX.houseEdge(),r=Math.random();
     if(r<e) return 1;
@@ -781,125 +796,143 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
     grad.addColorStop(0,"#0c4a6e"); grad.addColorStop(1,"#020617");
     ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
     ctx.fillStyle="rgba(255,255,255,.75)";
-    for(var i=0;i<46;i++){
-      var sx=(i*173)%W, sy=(i*97)%(H-40);
-      ctx.globalAlpha=0.25+((i*37)%60)/100;
-      ctx.fillRect(sx,sy,2,2);
-    }
+    for(var i=0;i<46;i++){var sx=(i*173)%W,sy=(i*97)%(H-40);ctx.globalAlpha=0.25+((i*37)%60)/100;ctx.fillRect(sx,sy,2,2);}
     ctx.globalAlpha=1;
     ctx.strokeStyle="rgba(147,161,192,.22)"; ctx.lineWidth=1;
-    for(var g=1;g<5;g++){
-      ctx.beginPath(); ctx.moveTo(44,H*g/5); ctx.lineTo(W-14,H*g/5); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(44+(W-58)*g/5,12); ctx.lineTo(44+(W-58)*g/5,H-26); ctx.stroke();
-    }
+    for(var g=1;g<5;g++){ctx.beginPath();ctx.moveTo(44,H*g/5);ctx.lineTo(W-14,H*g/5);ctx.stroke();ctx.beginPath();ctx.moveTo(44+(W-58)*g/5,12);ctx.lineTo(44+(W-58)*g/5,H-26);ctx.stroke();}
     var t=Math.log(Math.max(1,mult))/0.22;
-    var maxT=Math.max(6,t*1.18), maxM=Math.max(2.4,mult*1.25);
-    function X(tt){return 44+(W-110)*(tt/maxT)}
-    function Y(mm){return (H-26)-(H-64)*((mm-1)/(maxM-1))}
-    ctx.beginPath();
-    var steps=64;
-    for(var s=0;s<=steps;s++){
-      var tt=t*s/steps, mm=Math.exp(0.22*tt);
-      if(s===0) ctx.moveTo(X(0),Y(1)); else ctx.lineTo(X(tt),Y(mm));
-    }
-    ctx.strokeStyle=crashed?"#ff3b5c":"#2bf598"; ctx.lineWidth=4; ctx.lineJoin="round";
-    ctx.shadowColor=crashed?"rgba(255,59,92,.8)":"rgba(43,245,152,.8)"; ctx.shadowBlur=14;
-    ctx.stroke(); ctx.shadowBlur=0;
-    ctx.lineTo(X(t),H-26); ctx.lineTo(X(0),H-26); ctx.closePath();
-    ctx.fillStyle=crashed?"rgba(255,59,92,.13)":"rgba(43,245,152,.13)"; ctx.fill();
-    var hx=X(t),hy=Y(mult);
-    ctx.save(); ctx.translate(hx+16,hy-14); ctx.rotate(crashed?0.9:-0.55);
+    var maxT=Math.max(6,t*1.18),maxM=Math.max(2.4,mult*1.25);
+    function X(tt){return 44+(W-130)*(tt/maxT)}
+    function Y(mm){return (H-26)-(H-70)*((mm-1)/(maxM-1))}
+    /* trail */
+    ctx.beginPath(); var steps=64;
+    for(var s=0;s<=steps;s++){var tt=t*s/steps,mm=Math.exp(0.22*tt);if(s===0)ctx.moveTo(X(0),Y(1));else ctx.lineTo(X(tt),Y(mm));}
+    ctx.strokeStyle=crashed?"#ff3b5c":"#2bf598";ctx.lineWidth=5;ctx.lineJoin="round";ctx.lineCap="round";
+    ctx.shadowColor=crashed?"rgba(255,59,92,.85)":"rgba(43,245,152,.85)";ctx.shadowBlur=16;ctx.stroke();ctx.shadowBlur=0;
+    ctx.lineTo(X(t),H-26);ctx.lineTo(X(0),H-26);ctx.closePath();
+    ctx.fillStyle=crashed?"rgba(255,59,92,.14)":"rgba(43,245,152,.14)";ctx.fill();
+    /* rocket: large, clamped fully inside stage, launch-pad when waiting */
+    var hx,hy;
+    if(jetx.phase==="waiting"){hx=92;hy=H-58+Math.sin(Date.now()/280)*4;}
+    else{hx=Math.max(72,Math.min(W-72,X(t)+18));hy=Math.max(72,Math.min(H-72,Y(mult)-10));}
+    ctx.save();ctx.translate(hx,hy);ctx.rotate(crashed?0.9:(jetx.phase==="waiting"?-0.35:-0.55));
+    ctx.shadowColor="rgba(255,157,46,.9)";ctx.shadowBlur=22;
     if(window.__ngSym3&&window.__ngSym3.complete&&window.__ngSym3.naturalWidth){
-      var cell=crashed?11:10, cw=window.__ngSym3.naturalWidth/6, ch=window.__ngSym3.naturalHeight/4;
-      ctx.drawImage(window.__ngSym3,(cell%6)*cw,Math.floor(cell/6)*ch,cw,ch,-34,-34,68,68);
-    }else{
-      ctx.font="42px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText(crashed?"💥":"🚀",0,0);
-    }
+      var cell=crashed?11:10,cw=window.__ngSym3.naturalWidth/6,ch=window.__ngSym3.naturalHeight/4;
+      ctx.drawImage(window.__ngSym3,(cell%6)*cw,Math.floor(cell/6)*ch,cw,ch,-70,-70,140,140);
+    }else{ctx.font="64px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(crashed?"💥":"🚀",0,0);}
     ctx.restore();
-    ctx.fillStyle="#93a1c0"; ctx.font="700 12px Barlow, sans-serif"; ctx.textAlign="left";
-    ctx.fillText("1.00×",6,H-30);
-    ctx.fillText(maxM.toFixed(1)+"×",6,20);
+    ctx.fillStyle="#93a1c0";ctx.font="700 12px Barlow, sans-serif";ctx.textAlign="left";
+    ctx.fillText("1.00×",6,H-30);ctx.fillText(maxM.toFixed(1)+"×",6,20);
   }
-  drawGraph(1,false);
   function setBtn(){
-    var b=$("jetxBtn");
-    if(jetx.phase==="flying"){ b.textContent="CASH OUT "+fmt(jetx.bet*jetx.mult); b.className="btn btn-amber action-btn"; b.disabled=false; }
-    else if(jetx.phase==="count"){ b.textContent="🚀 LAUNCHING…"; b.className="btn btn-green action-btn"; b.disabled=true; }
-    else { b.textContent="🚀 LAUNCH / BET"; b.className="btn btn-green action-btn"; b.disabled=Date.now()<jetx.cooldownUntil; }
+    var b=$("jetxBtn"); if(!b)return;
+    if(jetx.phase==="waiting"){
+      if(jetx.betActive){b.textContent="✕ CANCEL BET — REFUND "+fmt(jetx.bet);b.className="btn btn-amber action-btn";}
+      else{b.textContent="BET";b.className="btn btn-green action-btn";}
+      b.disabled=false;
+    }else if(jetx.phase==="flying"){
+      if(jetx.betActive&&!jetx.cashed){b.textContent="CASH OUT "+fmt(jetx.bet*jetx.mult);b.className="btn btn-amber action-btn";b.disabled=false;}
+      else if(jetx.betActive){b.textContent="✓ CASHED OUT "+jetx.cashMult.toFixed(2)+"×";b.className="btn btn-green action-btn";b.disabled=true;}
+      else{b.textContent=jetx.queued?"✓ QUEUED FOR NEXT ROUND — TAP TO CANCEL":"BET NEXT ROUND";b.className="btn btn-ghost action-btn";b.disabled=false;}
+    }else{b.textContent="CRASHED — NEXT ROUND SOON";b.className="btn btn-red action-btn";b.disabled=true;}
   }
-  function startCooldown(){
-    jetx.cooldownUntil=Date.now()+600;
-    setBtn();
-    setTimeout(function(){ if(jetx.phase==="idle") setBtn(); },610);
+  function placeBet(){
+    if(jetx.betActive)return false;
+    var amt=PX.takeBet($("jetxBet")); if(!amt)return false;
+    jetx.bet=amt;jetx.betActive=true;jetx.cashed=false;jetx.cashMult=0;
+    PX.hideBanner($("jetxBanner"));setBtn();renderLive();
+    return true;
+  }
+  function startWaiting(){
+    jetx.phase="waiting";jetx.mult=1;jetx.bet=0;jetx.betActive=false;jetx.cashed=false;
+    jetx.waitEnds=Date.now()+5000;
+    makeLive();renderLive();
+    $("jetxMult").textContent="1.00×";$("jetxMult").className="big-mult white mono";
+    if(jetx.queued){jetx.queued=false;placeBet();}
+    else if(jetx.autoBet){placeBet();}
+    setBtn();drawGraph(1,false);
+  }
+  function startFlying(){
+    jetx.phase="flying";jetx.crash=crashPoint();jetx.start=Date.now();jetx.mult=1;
+    $("jetxSub").textContent="Rocket উড়ছে… cash out করুন!";
+    PX.sfx("jetx","launch");setBtn();renderLive();
   }
   function finishCrash(){
-    clearInterval(jetx.timer);
-    jetx.phase="idle"; jetx.mult=jetx.crash;
+    jetx.phase="crashed";jetx.mult=jetx.crash;
     $("jetxMult").textContent=jetx.crash.toFixed(2)+"× 💥";
     $("jetxMult").className="big-mult red mono";
-    $("jetxSub").textContent="Crash! আবার চেষ্টা করুন";
+    $("jetxSub").textContent="Crash! Next round starting…";
     drawGraph(jetx.crash,true);
-    hist.unshift(jetx.crash); if(hist.length>60)hist.pop(); renderHist(); renderLive(false,1);
-    settleGame(jetx.bet,0,"jetx");
-    PX.banner($("jetxBanner"),false,"💥 Rocket crashed at "+jetx.crash.toFixed(2)+"× — lost "+fmt(jetx.bet)+".");
-    PX.sfx("jetx","crash");
-    startCooldown();
+    hist.unshift(jetx.crash);if(hist.length>60)hist.pop();renderHist();
+    jetx.live.forEach(function(b){if(!b.cashed)b.dead=true});
+    if(jetx.betActive&&!jetx.cashed){
+      settleGame(jetx.bet,0,"jetx");
+      PX.banner($("jetxBanner"),false,"💥 Rocket crashed at "+jetx.crash.toFixed(2)+"× — lost "+fmt(jetx.bet)+".");
+    }
+    PX.sfx("jetx","crash");setBtn();renderLive();
+    setTimeout(startWaiting,2800);
   }
   function cashOut(){
-    if(jetx.phase!=="flying"||jetx.mult>jetx.crash) return;
-    clearInterval(jetx.timer);
-    jetx.phase="idle";
-    var pay=Math.floor(jetx.bet*jetx.mult*100)/100;
-    hist.unshift(jetx.crash); if(hist.length>60)hist.pop(); renderHist(); renderLive(false,1);
+    if(jetx.phase!=="flying"||!jetx.betActive||jetx.cashed||jetx.mult>jetx.crash)return;
+    jetx.cashed=true;jetx.cashMult=Math.floor(jetx.mult*100)/100;
+    var pay=Math.floor(jetx.bet*jetx.cashMult*100)/100;
     settleGame(jetx.bet,pay,"jetx");
-    PX.banner($("jetxBanner"),true,"✅ Cashed out at "+jetx.mult.toFixed(2)+"× — "+winText(pay,jetx.bet)+".");
-    $("jetxSub").textContent="Cashed out! আবার launch করুন";
+    PX.banner($("jetxBanner"),true,"✅ Cashed out at "+jetx.cashMult.toFixed(2)+"× — "+winText(pay,jetx.bet)+".");
     PX.sfx("jetx","cashout");
     PX.toast("New Jet: "+fmt(pay)+" back — profit "+PX.signed(pay-jetx.bet));
-    startCooldown();
+    setBtn();renderLive();
   }
+  /* auto-bet toggle injected beside auto cash-out input */
+  (function(){
+    var auto=$("jetxAuto"); if(!auto||$("jetxAutoBetToggle"))return;
+    var row=document.createElement("div");row.className="switch-row";
+    row.innerHTML='<span>Auto-bet</span><button type="button" class="toggle'+(jetx.autoBet?" on":"")+'" id="jetxAutoBetToggle" aria-label="Toggle auto-bet"><span class="toggle-knob"></span></button>';
+    auto.parentNode.insertBefore(row,auto.nextSibling);
+    row.querySelector(".toggle").addEventListener("click",function(){
+      jetx.autoBet=!jetx.autoBet;this.classList.toggle("on",jetx.autoBet);
+      try{localStorage.setItem("ng_jet_autobet",jetx.autoBet?"1":"0")}catch(e){}
+      PX.toast(jetx.autoBet?"Auto-bet ON":"Auto-bet OFF");
+      if(jetx.autoBet&&jetx.phase==="waiting")placeBet();
+    });
+  })();
   $("jetxBtn").onclick=function(){
-    if(jetx.phase==="flying"){ cashOut(); return; }
-    if(jetx.phase!=="idle") return;
-    if(Date.now()<jetx.cooldownUntil) return;
-    var amt=PX.takeBet($("jetxBet")); if(!amt) return;
-    jetx.bet=amt; jetx.mult=1; jetx.crash=crashPoint(); jetx.phase="count";
-    PX.hideBanner($("jetxBanner"));
-    $("jetxMult").className="big-mult white mono";
-    setBtn(); renderLive(false,1); drawGraph(1,false);
-    var count=3;
-    $("jetxMult").textContent=count+"…";
-    $("jetxSub").textContent="Bet locked — rocket launching";
-    PX.sfx("jetx","count");
-    jetx.countTimer=setInterval(function(){
-      count--;
-      if(count>0){
-        $("jetxMult").textContent=count+"…";
-        PX.sfx("jetx","count");
-        return;
-      }
-      clearInterval(jetx.countTimer);
-      jetx.phase="flying"; jetx.start=Date.now(); PX.sfx("jetx","launch");
-      $("jetxSub").textContent="Rocket উড়ছে… cash out করুন!";
-      setBtn();
-      jetx.timer=setInterval(function(){
-        var t=(Date.now()-jetx.start)/1000;
-        jetx.mult=Math.exp(0.22*t);
-        var auto=parseFloat($("jetxAuto").value);
-        if(!isNaN(auto)&&auto>=1.01&&auto<=jetx.crash&&jetx.mult>=auto){
-          jetx.mult=auto; cashOut(); return;
-        }
-        if(jetx.mult>=jetx.crash){ finishCrash(); return; }
-        $("jetxMult").textContent=jetx.mult.toFixed(2)+"×";
-        $("jetxMult").className="big-mult green mono";
-        if($("jetxCash")) $("jetxCash").textContent=fmt(jetx.bet*jetx.mult);
-        drawGraph(jetx.mult,false);
-        renderLive(true,jetx.mult);
-        setBtn();
-      },60);
-    },window.__pxTurbo?320:800);
+    if(jetx.phase==="waiting"){
+      if(jetx.betActive){ /* cancel before takeoff: full refund */
+        var amt=jetx.bet;jetx.betActive=false;jetx.bet=0;
+        if(PX.rawAdjust)PX.rawAdjust(amt);
+        if(window.__ngCancelBet)window.__ngCancelBet(amt,"jetx");
+        PX.toast("Bet cancelled — "+fmt(amt)+" refunded");setBtn();renderLive();
+      }else placeBet();
+    }else if(jetx.phase==="flying"){
+      if(jetx.betActive&&!jetx.cashed)cashOut();
+      else if(!jetx.betActive){jetx.queued=!jetx.queued;PX.toast(jetx.queued?"Queued for next round":"Queue cancelled");setBtn();}
+    }
   };
+  /* continuous auto loop */
+  startWaiting();
+  jetx.timer=setInterval(function(){
+    if(jetx.phase==="waiting"){
+      var left=Math.max(0,jetx.waitEnds-Date.now());
+      $("jetxSub").textContent="Starting in "+(left/1000).toFixed(1)+"s — place your bet";
+      drawGraph(1,false);
+      if(left<=0)startFlying();
+    }else if(jetx.phase==="flying"){
+      var t=(Date.now()-jetx.start)/1000;
+      jetx.mult=Math.exp(0.22*t);
+      var auto=parseFloat($("jetxAuto").value);
+      if(jetx.betActive&&!jetx.cashed&&!isNaN(auto)&&auto>=1.01&&auto<=jetx.crash&&jetx.mult>=auto){
+        jetx.mult=auto;cashOut();jetx.mult=Math.exp(0.22*t);
+      }
+      jetx.live.forEach(function(b){if(!b.cashed&&jetx.mult>=b.target&&b.target<jetx.crash)b.cashed=true});
+      if(jetx.mult>=jetx.crash){finishCrash();return;}
+      $("jetxMult").textContent=jetx.mult.toFixed(2)+"×";
+      $("jetxMult").className="big-mult green mono";
+      if($("jetxCash"))$("jetxCash").textContent=jetx.betActive?fmt(jetx.bet*jetx.mult):fmt(0);
+      drawGraph(jetx.mult,false);renderLive();setBtn();
+    }
+  },60);
+  window.__jetxState=function(){return {phase:jetx.phase,mult:jetx.mult,betActive:jetx.betActive,queued:jetx.queued}};
 })();
 
 /* ================================================================

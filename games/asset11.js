@@ -538,12 +538,12 @@ function syncMode(){
   var id=active?active.id.replace("view-",""):"lobby";
   document.body.classList.toggle("px-in-game",["lobby","deposit","withdraw","profile","agent","admin"].indexOf(id)<0);
   var bal=$("balanceEl")?$("balanceEl").textContent:"";
-  document.querySelectorAll(".px-bal-val").forEach(function(el){ el.textContent=bal; });
+  document.querySelectorAll(".px-bal-val").forEach(function(el){ if(el.textContent!==bal)el.textContent=bal; });
 }
 document.querySelectorAll(".view").forEach(function(v){
   new MutationObserver(syncMode).observe(v,{attributes:true,attributeFilter:["class"]});
 });
-setInterval(syncMode,600);
+setInterval(syncMode,2000);
 syncMode();
 
 /* ---------- owner panel: long-term RTP explanation ---------- */
@@ -616,4 +616,4 @@ renderRail();
   else if(/^AUTO CASH OUT/i.test(t))l.textContent='Auto cash-out';
 });document.querySelectorAll('.betpanel .switch-row span,.controls .switch-row span').forEach(function(sp){
   if(/^Auto-bet every round$/i.test(sp.textContent.trim()))sp.textContent='Auto-bet';
-});}shortLabels();setInterval(shortLabels,1500);})();
+});}shortLabels();var _slN=0,_sl=setInterval(function(){shortLabels();if(++_slN>=6)clearInterval(_sl);},1500);})();

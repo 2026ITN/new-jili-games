@@ -263,7 +263,7 @@ function syncBalLvl(id){
   var w=PX.getStats?PX.getStats().wagered:0;
   if(l) l.textContent="Lv "+(1+Math.floor(w/500));
 }
-setInterval(function(){["ace","oly","fish"].forEach(syncBalLvl)},700);
+setInterval(function(){var a=document.querySelector(".view.active");var id=a?a.id:"";if(id==="view-slots")syncBalLvl("ace");else if(id==="view-olympus")syncBalLvl("oly");else if(id==="view-fishing")syncBalLvl("fish");},1500);
 function stageSection(viewId){
   var view=$(viewId); if(!view) return null;
   return view.querySelector(".layout section.card");
@@ -1279,20 +1279,20 @@ var OLY_PAY={crown:[4,10,20],chalice:[1,4,10],ring:[0.8,2,6],gemR:[0.6,0.9,5],ge
   var prevPicked=window.__onBetPicked;
   window.__onBetPicked=function(input,v){ if(prevPicked)prevPicked(input,v); if(input.id==="fishBet") syncFishBet(); };
   $("fishBetChip").addEventListener("click",function(){ openBetPop($("fishBet")); });
-  var lastT=performance.now();
+  var lastT=performance.now(),pondW=0,pondH=0;
   function swim(now){
     requestAnimationFrame(swim);
     var dt=Math.min(50,now-lastT); lastT=now;
     var view=$("view-fishing");
-    if(!view||!view.classList.contains("active")) return;
+    if(!view||!view.classList.contains("active")||document.hidden) return;
+    if(!pondW||now%1000<17){pondW=pond.clientWidth;pondH=pond.clientHeight;}
     fishes.forEach(function(f){
       f.x+=f.vx*dt*0.06;
       if(f.x<2){f.x=2;f.vx=Math.abs(f.vx)}
       if(f.x>80){f.x=80;f.vx=-Math.abs(f.vx)}
       var bobY=f.y+Math.sin(now/650+f.phase)*2.2;
-      f.el.style.left=f.x+"%";
-      f.el.style.top=bobY+"%";
-      f.el.classList.toggle("flip",f.vx<0);
+      /* transform-only swim: no layout thrash (was left/top % every frame) */
+      f.el.style.transform="translate3d("+(f.x/100*pondW).toFixed(1)+"px,"+(bobY/100*pondH).toFixed(1)+"px,0)"+(f.vx<0?" scaleX(-1)":"");
     });
   }
   requestAnimationFrame(swim);

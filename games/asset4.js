@@ -364,7 +364,7 @@ function bgmStop(){
 }
 function bgmTick(){
   try{
-    var can=sfxUnlocked&&!window.__bgmOff&&!document.hidden; /* music independent of SFX toggle */
+    var can=sfxUnlocked&&!window.__bgmOff&&!document.hidden&&Date.now()<(window.__ngRoundActiveUntil||0); /* music ONLY while a bet round is active: no lobby/entry/idle music */
     if(!can){bgmStop();return}
     if(!sfxInit())return;
     if(sfxCtx.state==="suspended")sfxCtx.resume();
@@ -385,7 +385,7 @@ function bgmTick(){
     while(bgmNextT<sfxCtx.currentTime+0.3){bgmScheduleStep(bgmStep,bgmNextT);bgmStep++;bgmNextT+=stepDur}
   }catch(e){}
 }
-setInterval(bgmTick,120);
+setInterval(bgmTick,250);
 window.__bgmRefresh=bgmTick;
 window.__sfxStopLoops=function(){Object.keys(sfxLoops).forEach(sfxLoopStop)};
 
@@ -479,7 +479,7 @@ function trackGameSettle(game,amt,payout){
    IMPORTANT: payout is stake + profit, never profit alone — e.g. a ৳10
    bet cashed at 1.80× returns ৳18 = ৳10 stake back + ৳8 profit, so the
    balance rises by only ৳8 net. That is correct, not a deduction. */
-function settleBet(amt,payout,isMine,game){
+function settleBet(amt,payout,isMine,game){window.__ngRoundActiveUntil=Math.min(window.__ngRoundActiveUntil||0,Date.now()+2500);
   var g=game||gameCode();
   if(isMine)for(var __ei=0;__ei<__edgeStack.length;__ei++)
     if(__edgeStack[__ei].game===g&&Math.abs(__edgeStack[__ei].amt-amt)<0.001){__edgeStack.splice(__ei,1);break;}
@@ -516,7 +516,7 @@ function takeBet(inputEl){
     var isBuyCost=!!(inputEl.dataset&&String(inputEl.dataset.buyCost)==="1");
     if((isFinite(cfgMin)&&amt<cfgMin)||(!isBuyCost&&isFinite(cfgMax)&&amt>cfgMax)){ toast("Bet must be between ৳"+cfg.min+" and ৳"+cfg.max+" for this game (admin config)"); return 0; }
   }
-  __edgeStack.push({game:gameCode(),amt:amt,edge:__liveEdge(),at:Date.now()});
+  __edgeStack.push({game:gameCode(),amt:amt,edge:__liveEdge(),at:Date.now()});window.__ngRoundActiveUntil=Date.now()+120000;
   if(window.__ngBetStart)window.__ngBetStart(amt,gameCode());
   balance-=amt; $("balanceEl").textContent=fmt(balance);
   stats.wagered+=amt; myStats.wagered+=amt;
@@ -703,7 +703,14 @@ function makeBots(){
   }
   renderBots();
 }
+var _rbLast=0,_rbTimer=null;
 function renderBots(){
+  /* coalesce live-bets DOM rebuilds during flight (32 rows innerHTML) */
+  if(cState==="flying"&&currentView==="crash"){
+    var _now=performance.now();
+    if(_now-_rbLast<280){if(!_rbTimer)_rbTimer=setTimeout(function(){_rbTimer=null;_rbLast=0;renderBots();},290);return;}
+    _rbLast=_now;
+  }
   var html="";
   panels.forEach(function(p,idx){
     if(!p.bet) return;
@@ -727,7 +734,7 @@ function renderBots(){
 }
 var cvW=0,cvH=0,planeW=124,planeH=82,gradCache={};
 function sizeCanvas(){
-  var r=canvas.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2);
+  var r=canvas.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,1.5);
   if(r.width<10) return;
   cvW=r.width; cvH=r.height||216; gradCache={};
   canvas.width=cvW*d; canvas.height=cvH*d; ctx.setTransform(d,0,0,d,0,0);
@@ -863,7 +870,7 @@ function placePanelBet(p,silent){
     if(ccfg.enabled===false){ if(!silent) toast("Crash is disabled by the admin (Owner Panel → Game Config)"); return false; }
     if(amt<ccfg.min||amt>ccfg.max){ if(!silent) toast("Crash bet must be between ৳"+ccfg.min+" and ৳"+ccfg.max+" (admin config)"); return false; }
   }
-  if(window.__ngBetStart)window.__ngBetStart(amt,"crash"); /* server debits + edge snapshot */
+  window.__ngRoundActiveUntil=Date.now()+120000;if(window.__ngBetStart)window.__ngBetStart(amt,"crash"); /* server debits + edge snapshot */
   balance-=amt; $("balanceEl").textContent=fmt(balance);
   p.bet={amount:amt,cashedOut:false,cashMult:0,debitUuid:null,edge:(pf.edge!=null?pf.edge:__liveEdge())};
   stats.wagered+=amt; myStats.wagered+=amt;
@@ -961,7 +968,7 @@ panels.forEach(function(p,idx){
   var stage=document.querySelector("#view-crash .stage");
   function killLobby(){document.querySelectorAll(".av-lobby,.lobby-btn,.float-lobby,#floatLobby,[data-lobby-btn]").forEach(function(el){el.remove();});
     document.querySelectorAll("#view-crash .stage button").forEach(function(b){var t=(b.textContent||"").trim(); if(/^(⌂\s*)?(Lobby|লবি)$/.test(t))b.remove();});}
-  killLobby(); setInterval(killLobby,800);
+  killLobby(); setInterval(killLobby,3000);
   if(stage&&!stage.querySelector(".av-players")){
     var pc=document.createElement("div"); pc.className="av-players"; pc.id="avPlayers"; pc.textContent="0";
     stage.appendChild(pc);

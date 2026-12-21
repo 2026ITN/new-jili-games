@@ -1,0 +1,45 @@
+/* New JILI Smooth Engine (Dec 21 2026): same look/animations, cheaper paint.
+   Loaded LAST. No payout/rule/settings effect. */
+/* Ads fully removed: no strip, no reserved space, reclaim bottom area */
+#ngAdBox,#ngAdSlot,#ngAdFrame,#ngAdFallback{display:none!important}
+body.ng-ad-on{padding-bottom:calc(var(--ng-nav-h,56px) + 14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+body.ng-ad-on .view.active{padding-bottom:12px!important;scroll-padding-bottom:12px}
+body.px-in-game .wrap{padding-bottom:calc(var(--ng-nav-h,56px) + 12px)!important}
+/* Fish swim is transform-driven now */
+.ofish{left:0!important;top:0!important;will-change:transform;contain:layout paint}
+/* Pause animations that are not on screen (hidden views, lobby while in game) */
+.view:not(.active) *,body.px-in-game .marquee-track,body.px-in-game .ticker-in,
+body.px-in-game .game-card .thumb::before{animation-play-state:paused!important}
+/* In-game: fixed bars keep glass look via solid gradient, no backdrop blur
+   repaint over the moving game underneath (biggest single paint cost) */
+body.px-in-game .topbar,body.px-in-game .bottom-nav,body.px-in-game .pill,
+body.px-in-game .ng-refresh-btn{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.px-in-game .topbar{background:linear-gradient(180deg,rgba(8,26,68,.97),rgba(4,16,46,.97))!important}
+body.px-in-game .bottom-nav{background:linear-gradient(180deg,rgba(6,20,56,.98),rgba(3,10,32,.98))!important}
+/* Animated elements: single cheap shadow instead of stacked drop-shadows.
+   Plane keeps its red glow (one shadow), fish keep depth shadow. */
+#view-crash #planeSvg{filter:drop-shadow(-10px 6px 8px rgba(255,92,57,.5))!important;will-change:transform}
+#view-fishing .ofish{filter:none!important}
+#view-fishing .cannon{filter:none!important}
+#view-wheel #moneyWheelSvg,#view-plinko #plinkoCanvas{filter:none!important}
+.view[id^="view-"] .game-head h1,.view[id^="view-"] .stage-title{filter:none!important}
+/* Button shine on every button = dozens of infinite layers. Keep shine on
+   primary actions only; other buttons keep gradient/hover look. */
+body.px-in-game .btn::after,body.px-in-game .btn-amber::after{animation:none!important;opacity:0}
+body.px-in-game .action-btn::after,body.px-in-game .spin-gold::after{animation:njShine 3.2s ease-in-out infinite!important;opacity:1}
+/* Contain game stages so internal animation never repaints whole page */
+.stage,.ostage,.fish2-pond,.ace-stage,.oly-stage{contain:layout paint}
+.live-bets,.bet-row{contain:layout paint}
+.game-card{content-visibility:auto;contain-intrinsic-size:150px 200px}
+/* ---- Adaptive lite mode (auto when FPS low, or Admin perf_mode=lite) ----
+   Animations stay, decorative infinite ones pause, shadows flatten. */
+body.ng-lite .rich-cloud,body.ng-lite .rich-star,body.ng-lite .logo::before,
+body.ng-lite .btn::after,body.ng-lite .btn-amber::after,
+body.ng-lite .game-card .thumb::before,body.ng-lite .tile-emoji{
+  animation-play-state:paused!important}
+body.ng-lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.ng-lite #view-crash #planeSvg{filter:none!important}
+body.ng-lite .spin-gold,body.ng-lite .action-btn{box-shadow:0 4px 0 rgba(0,0,0,.45)!important}
+@media(prefers-reduced-motion:reduce){
+  .rich-cloud,.rich-star,.logo::before{animation-play-state:paused!important}}

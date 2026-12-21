@@ -67,6 +67,7 @@ async function ensureOnce(DB){
   DB.prepare(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT NOT NULL)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER,csrf TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS bets(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,game TEXT NOT NULL,stake REAL NOT NULL,payout REAL,status TEXT NOT NULL DEFAULT 'open',client_ref TEXT,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,settled_at INTEGER)`),
+  DB.prepare(`CREATE TABLE IF NOT EXISTS topup_reversals(id INTEGER PRIMARY KEY AUTOINCREMENT,original_ledger_id INTEGER NOT NULL,actor_id INTEGER NOT NULL,sender_id INTEGER,recipient_id INTEGER NOT NULL,amount REAL NOT NULL,reason TEXT NOT NULL,idem TEXT UNIQUE NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS sms_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_hash TEXT UNIQUE,trxid TEXT,method TEXT,amount REAL,sender TEXT,request_id INTEGER,result TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`INSERT OR IGNORE INTO settings(k,v) VALUES('house_edge','30'),('agent_commission','5'),('agent_deposit_commission','5'),('agent_withdraw_commission','5'),('master_deposit_commission','8'),('master_withdraw_commission','6'),('promo_profit_share','5'),('remote_banner_en',''),('remote_banner_bn',''),('remote_notice_en',''),('remote_notice_bn',''),('maintenance','0'),('maintenance_msg_en',''),('maintenance_msg_bn',''),('feat_ads','1'),('feat_deposit','1'),('feat_withdraw','1'),('feat_registration','1'),('min_app_version',''),('force_update_url',''),('upd_games_min',''),('upd_games_latest',''),('upd_games_changelog_en',''),('upd_games_changelog_bn',''),('upd_games_force','0'),('upd_games_url',''),('upd_agent_min',''),('upd_agent_latest',''),('upd_agent_changelog_en',''),('upd_agent_changelog_bn',''),('upd_agent_force','0'),('upd_agent_url',''),('upd_admin_min',''),('upd_admin_latest',''),('upd_admin_changelog_en',''),('upd_admin_changelog_bn',''),('upd_admin_force','0'),('upd_admin_url',''),('upd_pay_min',''),('upd_pay_latest',''),('upd_pay_changelog_en',''),('upd_pay_changelog_bn',''),('upd_pay_force','0'),('upd_pay_url',''),('legacy_game_result','1'),('turnover_ratio','1'),('min_bet','10'),('perf_mode','auto')`)
  ]);
@@ -74,6 +75,7 @@ async function ensureOnce(DB){
  if(!lcols.includes('counterparty_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN counterparty_id INTEGER`).run();
  if(!lcols.includes('request_id'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN request_id INTEGER`).run();
  if(!lcols.includes('wallet'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN wallet TEXT DEFAULT 'balance'`).run();
+ if(!lcols.includes('reversed_amount'))await DB.prepare(`ALTER TABLE ledger ADD COLUMN reversed_amount REAL NOT NULL DEFAULT 0`).run();
  const rcols=(await DB.prepare(`PRAGMA table_info(requests)`).all()).results.map(c=>c.name);
  if(!rcols.includes('payout_details'))await DB.prepare(`ALTER TABLE requests ADD COLUMN payout_details TEXT`).run();
  const cols=(await DB.prepare(`PRAGMA table_info(users)`).all()).results.map(c=>c.name);
@@ -135,7 +137,7 @@ async function transfer(DB,from,to,amount,kindFrom,kindTo,ref='',req=null){
 async function claim(DB,id,status){const r=await DB.prepare(`UPDATE requests SET status=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'`).bind(status,id).run();return r.meta.changes>0}
 async function turnoverFor(DB,uid){
  const ratio=Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0));
- const dep=await DB.prepare(`SELECT (SELECT COALESCE(SUM(amount),0) FROM requests WHERE user_id=? AND type='deposit' AND status='approved')+(SELECT COALESCE(SUM(delta),0) FROM ledger WHERE user_id=? AND delta>0 AND (kind='topup' OR (kind='deposit' AND request_id IS NULL))) v`).bind(uid,uid).first();
+ const dep=await DB.prepare(`SELECT (SELECT COALESCE(SUM(amount),0) FROM requests WHERE user_id=? AND type='deposit' AND status='approved')+(SELECT COALESCE(SUM(CASE WHEN kind='topup_reverse' THEN delta WHEN delta>0 AND (kind='topup' OR (kind='deposit' AND request_id IS NULL)) THEN delta ELSE 0 END),0) FROM ledger WHERE user_id=?) v`).bind(uid,uid).first();
  const bet=await DB.prepare(`SELECT COALESCE(SUM(stake),0) v FROM bets WHERE user_id=? AND status='settled'`).bind(uid).first();
  const deposit_total=r2(+dep.v||0),completed=r2(+bet.v||0),required=r2(deposit_total*ratio),remaining=r2(Math.max(0,required-completed));
  return{ratio,deposit_total,required,completed,remaining,percent:required>0?Math.min(100,Math.round(completed/required*10000)/100):100,can_withdraw:remaining<=0.001};
@@ -219,7 +221,13 @@ async function handle({request,env}){
      const reqRow=await DB.prepare(`SELECT id,type,amount,method,status,created_at FROM requests WHERE id=?`).bind(rid).first();
      return J({ok:true,request_id:rid,status:'pending',method,request:reqRow,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first())});}
    case 'my_requests':{const u=await need();const{results}=await DB.prepare(`SELECT r.*,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.user_id=? ORDER BY r.id DESC LIMIT 100`).bind(u.id).all();return J({ok:true,requests:results});}
-   case 'my_ledger':{const u=await need();const{results}=await DB.prepare(`SELECT l.*,c.username AS counterparty FROM ledger l LEFT JOIN users c ON c.id=l.counterparty_id WHERE l.user_id=? ORDER BY l.id DESC LIMIT 300`).bind(u.id).all();return J({ok:true,ledger:results});}
+   case 'my_ledger':{const u=await need();const{results}=await DB.prepare(`SELECT l.*,c.username AS counterparty,
+     CASE WHEN l.kind IN('topup_to_user','deposit_to_agent') AND l.delta<0 THEN (SELECT c2.id FROM ledger c2 WHERE c2.user_id=l.counterparty_id AND c2.delta=-l.delta AND c2.ref=l.ref AND c2.kind IN('topup','master_deposit','admin_deposit') AND c2.id>l.id ORDER BY c2.id LIMIT 1) END AS reverse_target_id,
+     (SELECT COALESCE(reversed_amount,0) FROM ledger t WHERE t.id=CASE WHEN l.kind IN('topup_to_user','deposit_to_agent') AND l.delta<0 THEN (SELECT c2.id FROM ledger c2 WHERE c2.user_id=l.counterparty_id AND c2.delta=-l.delta AND c2.ref=l.ref AND c2.kind IN('topup','master_deposit','admin_deposit') AND c2.id>l.id ORDER BY c2.id LIMIT 1) END) AS target_reversed
+     FROM ledger l LEFT JOIN users c ON c.id=l.counterparty_id WHERE l.user_id=? ORDER BY l.id DESC LIMIT 300`).bind(u.id).all();
+     for(const l of results){const rem=l.reverse_target_id?r2(Math.abs(l.delta)-(+l.target_reversed||0)):0;
+       l.reverse_remaining=rem;l.can_reverse=!!(l.reverse_target_id&&rem>0.001&&(u.role==='agent'||u.role==='master'));}
+     return J({ok:true,ledger:results});}
    case 'sync':{const u=await need();
      const reqWhere=u.role==='admin'?`1=1`:u.role==='user'?`r.user_id=${u.id}`:`r.agent_id=${u.id} OR r.user_id=${u.id}`;
      const ledWhere=u.role==='admin'?`1=1`:`l.user_id=${u.id}`;
@@ -298,12 +306,12 @@ async function handle({request,env}){
    case 'agent_deposit_agent':{csrf();const a=await need('master');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
      const target=await DB.prepare(`SELECT id,username FROM users WHERE id=? AND role='agent' AND parent_id=?`).bind(+inp.agent_id,a.id).first();if(!target)return err('agent_not_found',404);
      if(a.balance<aAmt)return err('insufficient_balance');
-     if(!await transfer(DB,a.id,target.id,aAmt,'deposit_to_agent','master_deposit'))return err('insufficient_balance');
+     if(!await transfer(DB,a.id,target.id,aAmt,'deposit_to_agent','master_deposit','master_topup:'+rand(8)))return err('insufficient_balance');
      return J({ok:true,username:target.username});}
    case 'agent_users':{const a=await need('agent','master');
      const{results}=await DB.prepare(`WITH RECURSIVE tree(id) AS(SELECT id FROM users WHERE parent_id=? UNION ALL SELECT u.id FROM users u JOIN tree t ON u.parent_id=t.id)
        SELECT u.id,u.uid,u.username,u.role,u.balance,u.is_blocked,u.account_status,u.status_reason,u.status_until,u.created_at,u.parent_id,p.username AS agent,
-       (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='deposit' AND r.status='approved')+(SELECT COALESCE(SUM(delta),0) FROM ledger l WHERE l.user_id=u.id AND l.delta>0 AND (l.kind='topup' OR (l.kind='deposit' AND l.request_id IS NULL))) AS deposit_total,
+       (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='deposit' AND r.status='approved')+(SELECT COALESCE(SUM(CASE WHEN l.kind='topup_reverse' THEN l.delta WHEN l.delta>0 AND (l.kind='topup' OR (l.kind='deposit' AND l.request_id IS NULL)) THEN l.delta ELSE 0 END),0) FROM ledger l WHERE l.user_id=u.id) AS deposit_total,
        (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS settled_bet
        FROM users u LEFT JOIN users p ON p.id=u.parent_id WHERE u.role='user' AND u.id IN(SELECT id FROM tree) ORDER BY u.id DESC`).bind(a.id).all();
      const ratio=Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0));
@@ -334,7 +342,7 @@ async function handle({request,env}){
      const idem=clean(inp.idem,80);if(idem&&!/^[A-Za-z0-9_-]{8,80}$/.test(idem))return err('bad_idem');
      const t=await DB.prepare(`SELECT * FROM users WHERE uid=? AND role='user'`).bind(n).first();
      if(!t)return err('user_not_found',404);await clearExpired(DB,t);if(effStatus(t)!=='active')return restrictedResp(t);if(t.id===a.id)return err('bad_uid');
-     const ref=idem?'topup:'+idem:'uid:'+fmtUid(t.uid);
+     const ref=idem?'topup:'+idem:'topup:'+rand(8);
      if(idem&&await DB.prepare(`SELECT id FROM ledger WHERE user_id=? AND kind IN('topup_to_user','admin_topup') AND ref=?`).bind(a.id,ref).first())
        return J({ok:true,duplicate:true,uid:fmtUid(t.uid),username:t.username,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});
      if(a.role==='admin'){await adjust(DB,t.id,aAmt,'topup',ref,a.id);
@@ -348,7 +356,7 @@ async function handle({request,env}){
      else if(+inp.user_id)t=await DB.prepare(`SELECT id,uid,username FROM users WHERE id=? AND role='user'`).bind(+inp.user_id).first();
      if(!t)return err(n||inp.user_id?'user_not_found':'bad_uid',n||inp.user_id?404:422);
      if(a.balance<aAmt)return err('insufficient_balance');
-     if(!await transfer(DB,a.id,t.id,aAmt,'topup_to_user','topup','uid:'+fmtUid(t.uid)))return err('insufficient_balance');
+     if(!await transfer(DB,a.id,t.id,aAmt,'topup_to_user','topup','topup:'+rand(8)))return err('insufficient_balance');
      return J({ok:true,uid:fmtUid(t.uid),username:t.username,user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(a.id).first())});}
    case 'agent_block':{csrf();const a=await need('agent','master');if(+inp.user_id===a.id)return err('cannot_block_self',403);
      if(!(await descendants(DB,a.id)).includes(+inp.user_id))return err('forbidden',403);
@@ -376,15 +384,15 @@ async function handle({request,env}){
      const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.parent_id,p.username AS parent,u.balance,u.commission_balance,u.promo_code,u.promo_agent_id,pa.username AS promo_agent,u.is_blocked,u.account_status,u.status_reason,u.status_until,u.created_at FROM users u LEFT JOIN users p ON p.id=u.parent_id LEFT JOIN users pa ON pa.id=u.promo_agent_id WHERE u.role<>'admin' ORDER BY COALESCE(u.parent_id,0),u.role DESC,u.username`).all();results.forEach(r=>r.role_label=roleLabel(r.role));
      return J({ok:true,team:results});}
    case 'admin_users':{await need('admin');const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.parent_id,u.balance,u.commission_balance,u.promo_code,u.promo_agent_id,u.is_blocked,u.account_status,u.status_reason,u.status_until,u.created_at,p.username AS agent,pa.username AS promo_agent FROM users u LEFT JOIN users p ON p.id=u.parent_id LEFT JOIN users pa ON pa.id=u.promo_agent_id ORDER BY u.id DESC LIMIT 500`).all();return J({ok:true,users:results.map(u=>({...u,role_label:roleLabel(u.role)}))});}
-   case 'admin_deposit_agent':{csrf();await need('admin');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
+   case 'admin_deposit_agent':{csrf();const ad=await need('admin');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
      if(!await DB.prepare(`SELECT id FROM users WHERE id=? AND role IN('agent','master')`).bind(+inp.agent_id).first())return err('agent_not_found',404);
-     await adjust(DB,+inp.agent_id,aAmt,'admin_deposit','admin',null);return J({ok:true});}
+     await adjust(DB,+inp.agent_id,aAmt,'admin_deposit','admin_topup:'+rand(8),ad.id);return J({ok:true});}
    case 'admin_deposit_user':{csrf();const ad=await need('admin');const aAmt=amt(inp.amount);if(!aAmt)return err('bad_amount');
      const n=parseUid(inp.uid??inp.unique_id);
      const row=n?await DB.prepare(`SELECT id,uid,username FROM users WHERE uid=? AND role='user'`).bind(n).first()
        :(+inp.user_id?await DB.prepare(`SELECT id,uid,username FROM users WHERE id=? AND role='user'`).bind(+inp.user_id).first():null);
      if(!row)return err('user_not_found',404);
-     await adjust(DB,row.id,aAmt,'topup','uid:'+fmtUid(row.uid),ad.id);
+     await adjust(DB,row.id,aAmt,'topup','topup:'+rand(8),ad.id);
      return J({ok:true,uid:fmtUid(row.uid),username:row.username});}
    case 'admin_requests':{await need('admin');const{results}=await DB.prepare(`SELECT r.*,u.username,u.uid AS user_uid FROM requests r JOIN users u ON u.id=r.user_id WHERE r.agent_id IS NULL ORDER BY r.id DESC LIMIT 200`).all();return J({ok:true,requests:results});}
    case 'admin_decide':{csrf();await need('admin');const r=await DB.prepare(`SELECT * FROM requests WHERE id=? AND agent_id IS NULL AND status='pending'`).bind(+inp.request_id).first();
@@ -448,7 +456,7 @@ async function handle({request,env}){
      const{results}=await DB.prepare(`SELECT u.id,u.uid,u.username,u.role,u.balance,u.commission_balance,u.is_blocked,u.account_status,u.status_reason,u.status_until,u.created_at,p.username AS parent,
        (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='deposit' AND r.status='approved') AS total_deposit,
        (SELECT COALESCE(SUM(amount),0) FROM requests r WHERE r.user_id=u.id AND r.type='withdraw' AND r.status='approved') AS total_withdraw,
-       (SELECT COALESCE(SUM(delta),0) FROM ledger l WHERE l.user_id=u.id AND l.delta>0 AND (l.kind='topup' OR (l.kind='deposit' AND l.request_id IS NULL))) AS topup_total,
+       (SELECT COALESCE(SUM(CASE WHEN l.kind='topup_reverse' THEN l.delta WHEN l.delta>0 AND (l.kind='topup' OR (l.kind='deposit' AND l.request_id IS NULL)) THEN l.delta ELSE 0 END),0) FROM ledger l WHERE l.user_id=u.id) AS topup_total,
        (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id) AS total_bet,
        (SELECT COALESCE(SUM(stake),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS settled_bet,
        (SELECT COALESCE(SUM(payout),0) FROM bets b WHERE b.user_id=u.id AND b.status='settled') AS total_win,
@@ -467,11 +475,74 @@ async function handle({request,env}){
      const mask=n=>{n=String(n||'');return n.length<=2?n+'***':n.slice(0,2)+'***'+n.slice(-1)};
      const map=b=>({id:b.id,uid:fmtUid(b.uid),username:mask(b.username),role:b.role,role_label:roleLabel(b.role),game:b.game,stake:+b.stake,payout:b.payout==null?null:+b.payout,multiplier:b.payout==null||!b.stake?null:Math.round(b.payout/b.stake*100)/100,net:b.payout==null?null:Math.round((b.payout-b.stake)*100)/100,result:b.status!=='settled'?b.status:(b.payout>b.stake?'win':b.payout>0?'partial':'loss'),status:b.status,house_edge:b.house_edge,balance:+b.balance,time:b.settled_at||b.created_at});
      return J({ok:true,house_edge:+await setting(DB,'house_edge','30'),active_count:active.length,active_players:new Set(active.map(b=>b.uid)).size,online_sessions:sess.v,active:active.map(map),recent:results.map(map),server_time:now});}
-   case 'admin_ledger':{await need('admin');const{results}=await DB.prepare(`SELECT l.*,u.username,c.username AS counterparty FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id ORDER BY l.id DESC LIMIT 500`).all();return J({ok:true,ledger:results});}
+   case 'admin_ledger':{await need('admin');const{results}=await DB.prepare(`SELECT l.*,u.username,u.role AS user_role,c.username AS counterparty,
+     CASE WHEN l.kind IN('topup','admin_deposit','master_deposit') AND l.delta>0 THEN l.id
+          WHEN l.kind='admin_topup' THEN (SELECT c2.id FROM ledger c2 WHERE c2.user_id=l.counterparty_id AND c2.kind='topup' AND c2.ref=l.ref AND c2.id<l.id ORDER BY c2.id DESC LIMIT 1)
+          WHEN l.kind IN('topup_to_user','deposit_to_agent') AND l.delta<0 THEN (SELECT c2.id FROM ledger c2 WHERE c2.user_id=l.counterparty_id AND c2.delta=-l.delta AND c2.ref=l.ref AND c2.kind IN('topup','master_deposit','admin_deposit') AND c2.id>l.id ORDER BY c2.id LIMIT 1) END AS reverse_target_id
+     FROM ledger l JOIN users u ON u.id=l.user_id LEFT JOIN users c ON c.id=l.counterparty_id ORDER BY l.id DESC LIMIT 500`).all();
+     const seen=new Set();
+     for(const l of results){let rem=0;
+       if(l.reverse_target_id){const t=results.find(x=>x.id===l.reverse_target_id);
+         rem=r2((t?+t.delta:Math.abs(l.delta))-(t?(+t.reversed_amount||0):0));}
+       /* One Reverse button per original topup, on its credit row when present. */
+       l.reverse_remaining=rem;l.can_reverse=!!(l.reverse_target_id&&rem>0.001&&!seen.has(l.reverse_target_id));
+       if(l.can_reverse)seen.add(l.reverse_target_id);}
+     return J({ok:true,ledger:results});}
    case 'admin_stats':{await need('admin');const q=async s=>(await DB.prepare(s).first()).v;
      return J({ok:true,stats:{masters:await q(`SELECT COUNT(*) v FROM users WHERE role='master'`),agents:await q(`SELECT COUNT(*) v FROM users WHERE role='agent'`),users:await q(`SELECT COUNT(*) v FROM users WHERE role='user'`),
        user_balance:await q(`SELECT COALESCE(SUM(balance),0) v FROM users WHERE role='user'`),agent_balance:await q(`SELECT COALESCE(SUM(balance),0) v FROM users WHERE role IN('agent','master')`),
        pending_requests:await q(`SELECT COUNT(*) v FROM requests WHERE status='pending'`)}});}
+   case 'reverse_topup':{csrf();const actor=await need('agent','master','admin');
+     const reason=clean(inp.reason,300);if(!reason)return err('reason_required');
+     const lid=+inp.ledger_id;if(!lid)return err('bad_ledger');
+     const idem=clean(inp.idem,80)||('rev'+rand(8));
+     if(!/^[A-Za-z0-9_-]{8,80}$/.test(idem))return err('bad_idem');
+     const dup=await DB.prepare(`SELECT * FROM topup_reversals WHERE idem=?`).bind(idem).first();
+     if(dup)return J({ok:true,duplicate:true,amount:+dup.amount,original_ledger_id:dup.original_ledger_id});
+     /* Resolve the canonical credit row from any paired ledger row. */
+     let orig=await DB.prepare(`SELECT * FROM ledger WHERE id=?`).bind(lid).first();
+     if(!orig)return err('ledger_not_found',404);
+     if(orig.kind==='admin_topup')
+       orig=await DB.prepare(`SELECT * FROM ledger WHERE user_id=? AND kind='topup' AND ref=? AND id<? ORDER BY id DESC LIMIT 1`).bind(orig.counterparty_id,orig.ref,orig.id).first();
+     else if(['topup_to_user','deposit_to_agent'].includes(orig.kind)&&orig.delta<0)
+       orig=await DB.prepare(`SELECT * FROM ledger WHERE user_id=? AND delta=? AND ref=? AND kind IN('topup','master_deposit','admin_deposit') AND id>? ORDER BY id LIMIT 1`).bind(orig.counterparty_id,-orig.delta,orig.ref,orig.id).first();
+     if(!orig||!['topup','admin_deposit','master_deposit'].includes(orig.kind)||!(orig.delta>0))return err('not_reversible');
+     const recipient=await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(orig.user_id).first();
+     if(!recipient)return err('user_not_found',404);
+     let senderId=orig.counterparty_id||null;
+     if(!senderId){const ad=await DB.prepare(`SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1`).first();senderId=ad?ad.id:null;}
+     const sender=senderId?await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(senderId).first():null;
+     if(actor.role!=='admin'&&actor.id!==senderId)return err('forbidden',403);
+     const remaining=r2(orig.delta-(+orig.reversed_amount||0));
+     if(remaining<=0.001)return err('already_reversed',409);
+     let aAmt=inp.amount===undefined||inp.amount===null||inp.amount===''?remaining:amt(inp.amount);
+     if(!aAmt)return err('bad_amount');
+     if(aAmt>remaining+0.001)return J({ok:false,error:'amount_exceeds_remaining',remaining},422);
+     if(inp.partial)aAmt=r2(Math.min(aAmt,+recipient.balance));
+     if(aAmt<=0.001)return J({ok:false,error:'insufficient_for_reverse',available:r2(+recipient.balance),remaining,partial_available:r2(Math.min(remaining,+recipient.balance))},409);
+     if(+recipient.balance<aAmt-0.001)
+       return J({ok:false,error:'insufficient_for_reverse',available:r2(+recipient.balance),remaining,partial_available:r2(Math.min(remaining,+recipient.balance))},409);
+     /* Audit row first (unique idem blocks double-click), then atomic claim
+        on the original row, then conditional deduct. Any failure rolls the
+        claim/audit back so nothing half-applies. */
+     try{await DB.prepare(`INSERT INTO topup_reversals(original_ledger_id,actor_id,sender_id,recipient_id,amount,reason,idem) VALUES(?,?,?,?,?,?,?)`)
+       .bind(orig.id,actor.id,senderId,recipient.id,aAmt,reason,idem).run();}
+     catch(e){const d2=await DB.prepare(`SELECT * FROM topup_reversals WHERE idem=?`).bind(idem).first();
+       if(d2)return J({ok:true,duplicate:true,amount:+d2.amount,original_ledger_id:d2.original_ledger_id});throw e;}
+     const claimR=await DB.prepare(`UPDATE ledger SET reversed_amount=ROUND(COALESCE(reversed_amount,0)+?,2) WHERE id=? AND COALESCE(reversed_amount,0)+?<=delta+0.001`).bind(aAmt,orig.id,aAmt).run();
+     if(!claimR.meta.changes){await DB.prepare(`DELETE FROM topup_reversals WHERE idem=?`).bind(idem).run();return err('already_reversed',409);}
+     const ref='reverse:'+orig.id+':'+idem;
+     if(!await adjust(DB,recipient.id,-aAmt,'topup_reverse',ref,actor.id)){
+       await DB.batch([DB.prepare(`UPDATE ledger SET reversed_amount=ROUND(reversed_amount-?,2) WHERE id=?`).bind(aAmt,orig.id),
+         DB.prepare(`DELETE FROM topup_reversals WHERE idem=?`).bind(idem)]);
+       const fresh=await DB.prepare(`SELECT balance FROM users WHERE id=?`).bind(recipient.id).first();
+       return J({ok:false,error:'insufficient_for_reverse',available:r2(+fresh.balance),remaining,partial_available:r2(Math.min(remaining,+fresh.balance))},409);}
+     if(sender&&sender.role!=='admin')await adjust(DB,sender.id,aAmt,'topup_reverse_refund',ref,recipient.id);
+     else if(sender)await adjust(DB,sender.id,0,'admin_topup_reverse',ref,recipient.id);
+     const left=r2(remaining-aAmt);
+     return J({ok:true,reversed:aAmt,remaining:left,partial:left>0.001,recipient:recipient.username,recipient_balance:r2(+recipient.balance-aAmt),
+       refunded_to:sender&&sender.role!=='admin'?sender.username:null,reason,original_ledger_id:orig.id,
+       user:pub(await DB.prepare(`SELECT * FROM users WHERE id=?`).bind(actor.id).first())});}
    case 'sms_webhook':{const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'')||inp.token||'';
      const stored=await setting(DB,'sms_token');if(!stored||await sha(String(token))!==stored)return err('bad_token',401);
      const rawMethod=String(inp.method||'Bangla QR');const method=/bangla\s*qr|bangqr|tally\s*pay/i.test(rawMethod)?'Bangla QR':rawMethod;const aAmt=Math.round(+inp.amount*100)/100,trxid=String(inp.trxid||'').trim().toUpperCase(),sender=normSender(inp.sender)||null;

@@ -695,63 +695,54 @@ function renderBots(){
   var mine=panels.filter(function(p){return p.bet}).length;
   liveCount.textContent="("+(bots.length+mine)+" bets)";
 }
+var cvW=0,cvH=0,planeW=124,planeH=82,gradCache={};
 function sizeCanvas(){
-  var r=canvas.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  var r=canvas.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2);
   if(r.width<10) return;
-  canvas.width=r.width*d; canvas.height=r.height*d; ctx.setTransform(d,0,0,d,0,0);
+  cvW=r.width; cvH=r.height||216; gradCache={};
+  canvas.width=cvW*d; canvas.height=cvH*d; ctx.setTransform(d,0,0,d,0,0);
+  var lp=document.getElementById("planeSvg");
+  if(lp&&lp.offsetWidth>10){planeW=lp.offsetWidth;planeH=lp.offsetHeight||planeW*0.66;}
 }
 window.addEventListener("resize",function(){ if(currentView==="crash"){ sizeCanvas(); draw(); } });
 function draw(){
-  var livePlane=document.getElementById("planeSvg"); if(livePlane) planeSvg=livePlane; /* symbols.js swaps SVG->sprite div; never transform detached node */
-  var r=canvas.getBoundingClientRect(),W=r.width,H=r.height||216;
+  if(!cvW) sizeCanvas();
+  var W=cvW,H=cvH;
   if(W<10) return;
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle="rgba(190,205,255,.13)";
-  for(var x=26;x<W;x+=52)for(var y=22;y<H;y+=52){ctx.beginPath();ctx.arc(x,y,1.3,0,6.29);ctx.fill()}
-  // runway dots
-  ctx.fillStyle="rgba(255,255,255,.20)";
-  for(var dx=16;dx<W;dx+=34){ ctx.fillRect(dx,H-9,14,3); }
-  // drifting clouds
-  var ct=points.length?points[points.length-1].t:0;
-  for(var ci=0;ci<5;ci++){
-    var cx=((ci*173+40-ct*36)%(W+160)+(W+160))%(W+160)-80;
-    var cy=30+((ci*67)%130), cw=34+(ci%3)*16;
-    var cg=ctx.createRadialGradient(cx,cy,2,cx,cy,cw);
-    cg.addColorStop(0,"rgba(255,225,235,.20)"); cg.addColorStop(1,"rgba(255,225,235,0)");
-    ctx.fillStyle=cg;
-    ctx.beginPath(); ctx.ellipse(cx,cy,cw,cw*0.34,0,0,6.29); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx+cw*0.45,cy+4,cw*0.7,cw*0.26,0,0,6.29); ctx.fill();
-  }
   if(points.length<2){
-    planeSvg.style.opacity="1"; planeSvg.style.transform="translate(10px,"+Math.max(6,H-92)+"px) rotate(-4deg)";
+    planeSvg.style.opacity="1"; planeSvg.style.transform="translate(10px,"+Math.max(6,H-planeH-8)+"px) rotate(-4deg)";
     return;
   }
   var maxT=points[points.length-1].t, maxM=Math.max(2,points[points.length-1].m);
-  function px(t){return 40+(t/Math.max(maxT,4))*(W-120)}
-  function py(m){return H-34-((m-1)/(maxM-1))*(H-84)}
+  var sx=(W-120)/Math.max(maxT,4), sy=(H-84)/(maxM-1);
+  function px(t){return 40+t*sx}
+  function py(m){return H-34-(m-1)*sy}
+  var key=cState==="crashed"?"c":"f";
+  if(!gradCache[key]){
+    var fg=ctx.createLinearGradient(0,0,0,H);
+    fg.addColorStop(0,key==="c"?"rgba(255,59,92,.30)":"rgba(255,92,57,.30)");
+    fg.addColorStop(1,"rgba(228,5,60,.02)");
+    var lg=ctx.createLinearGradient(0,H,W,0);
+    lg.addColorStop(0,"#e4053c"); lg.addColorStop(1,key==="c"?"#ff3b5c":"#ff8a3d");
+    gradCache[key]={f:fg,l:lg};
+  }
   ctx.beginPath(); ctx.moveTo(px(points[0].t),py(1));
-  points.forEach(function(p){ctx.lineTo(px(p.t),py(p.m))});
+  for(var i=0;i<points.length;i++) ctx.lineTo(px(points[i].t),py(points[i].m));
   ctx.lineTo(px(maxT),py(1)); ctx.closePath();
-  var fillG=ctx.createLinearGradient(0,0,0,H);
-  fillG.addColorStop(0,cState==="crashed"?"rgba(255,59,92,.30)":"rgba(255,92,57,.30)");
-  fillG.addColorStop(1,"rgba(228,5,60,.02)");
-  ctx.fillStyle=fillG; ctx.fill();
+  ctx.fillStyle=gradCache[key].f; ctx.fill();
   ctx.beginPath();
-  points.forEach(function(p,i){var X=px(p.t),Y=py(p.m); if(i===0)ctx.moveTo(X,Y); else ctx.lineTo(X,Y)});
-  var lineG=ctx.createLinearGradient(0,H,W,0);
-  lineG.addColorStop(0,"#e4053c"); lineG.addColorStop(1,cState==="crashed"?"#ff3b5c":"#ff8a3d");
-  ctx.strokeStyle=lineG; ctx.lineWidth=3.5; ctx.lineJoin="round"; ctx.lineCap="round";
-  ctx.shadowColor="rgba(255,59,92,.75)"; ctx.shadowBlur=12; ctx.stroke(); ctx.shadowBlur=0;
+  for(var j=0;j<points.length;j++){var X=px(points[j].t),Y=py(points[j].m); if(j===0)ctx.moveTo(X,Y); else ctx.lineTo(X,Y);}
+  ctx.strokeStyle="rgba(255,59,92,.28)"; ctx.lineWidth=8; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.stroke();
+  ctx.strokeStyle=gradCache[key].l; ctx.lineWidth=3.5; ctx.stroke();
   var last=points[points.length-1],LX=px(last.t),LY=py(last.m);
   var prev=points[Math.max(0,points.length-3)];
   var ang=Math.atan2(py(last.m)-py(prev.m),px(last.t)-px(prev.t))*180/Math.PI;
   if(cState==="crashed") ang=38;
-  var pw=planeSvg.getBoundingClientRect().width||90;
-  var ph=planeSvg.getBoundingClientRect().height||pw*0.7;
-  var bob=Math.sin(performance.now()/240)*5;
-  var tx=Math.max(16,Math.min(W-pw-16,LX-pw*0.35)), ty=Math.max(20,Math.min(H-ph-6,LY-ph*0.62+bob));
+  var bob=Math.sin(performance.now()/240)*4;
+  var tx=Math.max(8,Math.min(W-planeW-8,LX-planeW*0.35)), ty=Math.max(8,Math.min(H-planeH-4,LY-planeH*0.62+bob));
   planeSvg.style.opacity="1";
-  planeSvg.style.transform="translate("+tx+"px,"+ty+"px) rotate("+Math.max(-32,Math.min(38,ang)).toFixed(1)+"deg)";
+  planeSvg.style.transform="translate("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px) rotate("+Math.max(-32,Math.min(38,ang)).toFixed(1)+"deg)";
 }
 function startWaiting(){
   cState="waiting"; roundNo++; roundEl.textContent="Round #"+roundNo;
@@ -762,10 +753,11 @@ function startWaiting(){
   stageSub.textContent="NEXT ROUND STARTING…"; stageSub.className="stage-sub";
   countdownEl.style.display="inline-block";
   waitEnds=performance.now()+WAIT_MS;
-  pfPrepare(); makeBots(); updatePanelBtns(); updateStatsUI(); draw();
+  pfPrepare(); makeBots(); renderHistory(); updatePanelBtns(); updateStatsUI(); draw();
   panels.forEach(function(p){ if(p.autoBet||p.queued){p.queued=false;placePanelBet(p,true);} });
 }
 function startFlying(){
+  var lp=document.getElementById("planeSvg"); if(lp)planeSvg=lp; sizeCanvas();
   cState="flying"; crashPoint=(pf.ready&&pf.crash)?pf.crash:genCrash(); flyStart=performance.now(); points=[{t:0,m:1}];
   countdownEl.style.display="none";
   stageSub.textContent="✈ PLANE IN THE AIR — CASH OUT BEFORE IT FLIES AWAY!"; stageSub.className="stage-sub";
@@ -840,6 +832,7 @@ function placePanelBet(p,silent){
 }
 function updatePanelBtns(){
   panels.forEach(function(p){
+    var _t,_c,_d;
     if(cState==="waiting"){
       if(p.bet){ p.btn.textContent="✕ CANCEL BET — REFUND "+fmt(p.bet.amount); p.btn.className="btn btn-amber action-btn"; p.btn.disabled=false; }
       else { p.btn.textContent="BET"; p.btn.className="btn btn-green action-btn"; p.btn.disabled=false; }
@@ -949,20 +942,22 @@ function renderLedger(){
   var tp=$("ledTotProfit"); tp.textContent=signed(tIn-tOut); tp.style.color=(tIn-tOut)>=0?"var(--green)":"var(--red)";
 }
 function crashLedgerReset(){ ledgerRows=[]; history=[]; renderHistory(); }
+var _lastDom=0,_lastBtn=0,_lastMult="";
 function crashLoop(now){
   if(currentView!=="crash")sfxLoopStop("crash");
   if(cState==="waiting"){
     var left=Math.max(0,waitEnds-now);
-    if(currentView==="crash"){
+    if(currentView==="crash"&&now-_lastDom>100){
+      _lastDom=now;
       countdownEl.textContent="Starting in "+(left/1000).toFixed(1)+"s — place your bet";
-      waitBar.style.width=((1-left/WAIT_MS)*100)+"%";
+      waitBar.style.transform="scaleX("+(1-left/WAIT_MS).toFixed(3)+")";
     }
-    if(left<=0){ waitBar.style.width="0%"; startFlying(); }
+    if(left<=0){ waitBar.style.transform="scaleX(0)"; startFlying(); }
   } else if(cState==="flying"){
     var t=(now-flyStart)/1000;
     currentMult=Math.exp(GROWTH*t);
-    points.push({t:t,m:currentMult});
-    if(points.length>400) points.shift();
+    if(!points.length||t-points[points.length-1].t>=0.045) points.push({t:t,m:currentMult});
+    if(points.length>260) points.shift();
     var pot=0,anyOpen=false;
     panels.forEach(function(p){
       if(!p.bet) return;
@@ -979,11 +974,12 @@ function crashLoop(now){
       }
     });
     if(currentView==="crash"){
-      multEl.textContent=currentMult.toFixed(2)+"×";
+      var mt=currentMult.toFixed(2)+"×";
+      if(mt!==_lastMult){_lastMult=mt;multEl.textContent=mt;}
       if(changed){ renderBots(); updateStatsUI(); }
-      if(anyOpen){
+      if(anyOpen&&now-_lastBtn>150){
+        _lastBtn=now;
         payoutEl.textContent=fmt(pot); updatePanelBtns();
-        var stakeOpen=0; panels.forEach(function(p){ if(p.bet&&!p.bet.cashedOut) stakeOpen+=p.bet.amount; });
         var pb=$("payoutBreakEl"); if(pb) pb.textContent="Total winning: "+fmt(pot);
       }
       draw();

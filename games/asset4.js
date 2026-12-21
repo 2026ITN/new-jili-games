@@ -716,13 +716,14 @@ function draw(){
     return;
   }
   var maxT=points[points.length-1].t, maxM=Math.max(2,points[points.length-1].m);
-  /* Separate zones (SI Dec21): odds text fixed center-left (CSS, ~19%-56%),
-     plane + curve tip live in the right flight zone only, so the plane
-     bbox can never cross the odds bbox at any multiplier or on crash. */
-  var fx0=Math.round(W*0.64), oddsRight=Math.round(W*0.60);
-  var sx=(W-fx0-26)/Math.max(maxT,4), sy=(H-84)/(maxM-1);
+  /* Flight path (SI Dec21): plane starts bottom-LEFT and flies RIGHT and
+     up along the curve across the full stage. Odds sit in a fixed
+     top-center zone (CSS); the plane top is clamped below that zone
+     (ty>=76) so plane/odds bboxes never overlap. */
+  var fx0=16, topY=Math.max(128,H*0.46), baseY=H-30;
+  var sx=(W-fx0-30)/Math.max(maxT,6), sy=(baseY-topY)/(maxM-1);
   function px(t){return fx0+t*sx}
-  function py(m){return H-34-(m-1)*sy}
+  function py(m){return baseY-(m-1)*sy}
   var key=cState==="crashed"?"c":"f";
   if(!gradCache[key]){
     var fg=ctx.createLinearGradient(0,0,0,H);
@@ -743,10 +744,16 @@ function draw(){
   var last=points[points.length-1],LX=px(last.t),LY=py(last.m);
   var prev=points[Math.max(0,points.length-3)];
   var ang=Math.atan2(py(last.m)-py(prev.m),px(last.t)-px(prev.t))*180/Math.PI;
-  if(cState==="crashed") ang=38;
-  var bob=Math.sin(performance.now()/240)*4;
-  var tx=Math.max(oddsRight+30,Math.min(W-planeW-6,LX-planeW*0.35)), ty=Math.max(6,Math.min(H-planeH-4,LY-planeH*0.62+bob));
-  planeSvg.style.opacity="1";
+  if(cState==="crashed") ang=-24;
+  var bob=Math.sin(performance.now()/240)*3;
+  var tx=Math.max(14,Math.min(W-planeW-14,LX-planeW*0.82));
+  var ty=Math.max(98,Math.min(H-planeH-4,LY-planeH*0.55+bob)); /* 98: rotated bbox top stays below odds zone */
+  var op=1;
+  if(cState==="crashed"&&window.__avCrashAt){ /* fly away to the right */
+    var e=Math.min(1,(performance.now()-window.__avCrashAt)/900);
+    tx+=e*e*(W*0.55); ty=Math.max(98,ty-e*26); op=1-e*0.85;
+  }
+  planeSvg.style.opacity=String(op);
   planeSvg.style.transform="translate("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px) rotate("+Math.max(-32,Math.min(38,ang)).toFixed(1)+"deg)";
 }
 function startWaiting(){
@@ -793,6 +800,8 @@ function doCrash(){
   pfReveal();
   history.unshift(crashPoint); if(history.length>60) history.pop();
   renderHistory(); renderBots(); updatePanelBtns(); updateStatsUI();
+  window.__avCrashAt=performance.now();
+  (function fly(){ if(cState==="crashed"&&performance.now()-window.__avCrashAt<950){draw();requestAnimationFrame(fly);} })();
   payoutEl.textContent="৳0.00";
   var pb2=$("payoutBreakEl"); if(pb2) pb2.textContent="";
   draw();

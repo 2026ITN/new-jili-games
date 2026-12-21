@@ -1339,3 +1339,12 @@ body.ng-ad-on:not(.px-in-game) .view.active{padding-bottom:calc(var(--ng-nav-h) 
 #view-crash .bets{max-height:320px!important;overflow-y:auto!important;scrollbar-width:thin}
 #view-crash .bet-row{padding:5px 10px!important;font-size:13px!important}
 @media(max-width:860px){#view-crash .bets{max-height:300px!important}}
+
+/* ===== Aviator left->right flight (SI Dec21): odds fixed top-center zone,
+   plane flies bottom-left to right below it, bboxes never overlap ===== */
+#view-crash .stage-center{align-items:center!important;justify-content:flex-start!important;
+  text-align:center!important;padding:8px 0 0 0!important}
+#view-crash .big-mult{max-width:60vw;text-align:center!important;line-height:1}
+#view-crash .stage-sub{max-width:78vw;text-align:center!important}
+@media(max-width:860px){#view-crash .big-mult{font-size:clamp(36px,11vw,50px)!important}}
+@media(min-width:861px){#view-crash .big-mult{font-size:64px!important;max-width:340px}#view-crash .stage-sub{max-width:420px}}

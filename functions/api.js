@@ -33,7 +33,8 @@ function parsePayout(inp){
  return{method:`${category} · ${provider}`,account,details:{category,provider,name,account}};
 }
 
-async function ensure(DB){
+let _ensureP=null;function ensure(DB){if(!_ensureP)_ensureP=ensureOnce(DB).catch(e=>{_ensureP=null;throw e});return _ensureP}
+async function ensureOnce(DB){
  await DB.batch([
   DB.prepare(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'user',parent_id INTEGER,balance REAL NOT NULL DEFAULT 0,commission_balance REAL NOT NULL DEFAULT 0,is_blocked INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`),
   DB.prepare(`CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,agent_id INTEGER,type TEXT NOT NULL,amount REAL NOT NULL,method TEXT DEFAULT 'Bangla QR',trxid TEXT,sender TEXT,status TEXT DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP,decided_at TEXT)`),
@@ -68,7 +69,9 @@ async function ensure(DB){
  const admin=await DB.prepare(`SELECT id FROM users WHERE role='admin'`).first();
  if(!admin)await DB.prepare(`INSERT INTO users(username,password_hash,role) VALUES('admin',?,'admin')`).bind(await hashPw('admin123')).run();
 }
-async function setting(DB,k,d=''){const r=await DB.prepare(`SELECT v FROM settings WHERE k=?`).bind(k).first();return r?r.v:d}
+let _setCache=null,_setAt=0;
+async function allSettings(DB){if(_setCache&&Date.now()-_setAt<2000)return _setCache;const{results}=await DB.prepare(`SELECT k,v FROM settings`).all();_setCache=Object.fromEntries(results.map(r=>[r.k,r.v]));_setAt=Date.now();return _setCache}
+async function setting(DB,k,d=''){const m=await allSettings(DB);return k in m?m[k]:d}
 /* Global minimum bet: Admin-set, default 10 (matches Admin panel). Seed is INSERT OR IGNORE, so an existing value is never overwritten. */
 async function minBet(DB){const v=+await setting(DB,'min_bet','10');return Number.isFinite(v)&&v>0?Math.min(20000,Math.max(0.5,Math.round(v*100)/100)):10}
 const APP_KEYS=['games','agent','admin','pay'];
@@ -369,15 +372,15 @@ async function handle({request,env}){
            DB.prepare(`INSERT INTO settings(k,v) VALUES('house_edge_updated_at',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(Date.now()))]);
          /* D1 readback verify: never report saved unless the stored value
             reads back exactly as set. */
-         const back=+await setting(DB,'house_edge','30');
+         _setCache=null;const back=+await setting(DB,'house_edge','30');
          if(back!==v)return err('save_not_confirmed',500);}
        if(inp.min_bet!==undefined){const v=Number(inp.min_bet);if(!Number.isFinite(v)||v<0.5||v>20000)return err('bad_min_bet');
          const rv=Math.round(v*100)/100;
          await DB.prepare(`INSERT INTO settings(k,v) VALUES('min_bet',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(rv)).run();
-         if(await minBet(DB)!==rv)return err('save_not_confirmed',500);}
+         _setCache=null;if(await minBet(DB)!==rv)return err('save_not_confirmed',500);}
        if(inp.turnover_ratio!==undefined){const v=Number(inp.turnover_ratio);if(!Number.isFinite(v)||v<0||v>10)return err('bad_turnover_ratio');
          await DB.prepare(`INSERT INTO settings(k,v) VALUES('turnover_ratio',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(String(v)).run();
-         if(+await setting(DB,'turnover_ratio','1')!==v)return err('save_not_confirmed',500);}
+         _setCache=null;if(+await setting(DB,'turnover_ratio','1')!==v)return err('save_not_confirmed',500);}
        for(const k of['agent_commission','agent_deposit_commission','agent_withdraw_commission','master_deposit_commission','master_withdraw_commission','promo_profit_share'])if(inp[k]!==undefined)
          await DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,String(Math.max(0,Math.min(100,+inp[k])))).run();
        const put=async(k,v)=>DB.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,v).run();
@@ -404,7 +407,7 @@ async function handle({request,env}){
         }
         for(const[k,v]of staged)await put(k,v);
       }}
-     return J({ok:true,settings:{min_bet:await minBet(DB),min_bet_verified:request.method==='POST'&&inp.min_bet!==undefined?true:undefined,turnover_ratio:Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0)),turnover_ratio_verified:request.method==='POST'&&inp.turnover_ratio!==undefined?true:undefined,house_edge:+await setting(DB,'house_edge','30'),house_edge_updated_at:+await setting(DB,'house_edge_updated_at','0')||null,house_edge_verified:request.method==='POST'&&inp.house_edge!==undefined?true:undefined,agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!=='',remote:await remoteConfig(DB)}});}
+     _setCache=null;return J({ok:true,settings:{min_bet:await minBet(DB),min_bet_verified:request.method==='POST'&&inp.min_bet!==undefined?true:undefined,turnover_ratio:Math.max(0,Math.min(10,+await setting(DB,'turnover_ratio','1')||0)),turnover_ratio_verified:request.method==='POST'&&inp.turnover_ratio!==undefined?true:undefined,house_edge:+await setting(DB,'house_edge','30'),house_edge_updated_at:+await setting(DB,'house_edge_updated_at','0')||null,house_edge_verified:request.method==='POST'&&inp.house_edge!==undefined?true:undefined,agent_commission:+await setting(DB,'agent_commission','5'),rates:RATES,promo_profit_share:+await setting(DB,'promo_profit_share','5'),sms_token_set:await setting(DB,'sms_token')!=='',remote:await remoteConfig(DB)}});}
    case 'admin_block':{csrf();const ad=await need('admin');if(+inp.user_id===ad.id)return err('cannot_block_self');
      await DB.prepare(`UPDATE users SET is_blocked=? WHERE id=? AND role<>'admin'`).bind(inp.blocked?1:0,+inp.user_id).run();return J({ok:true,blocked:!!inp.blocked});}
    case 'admin_delete_user':{csrf();const ad=await need('admin');const uid=+inp.user_id;if(uid===ad.id)return err('cannot_delete_self');

@@ -394,7 +394,34 @@ var balance=1000;
 var stats={wagered:0,paid:0,settledAmt:0,bets:0};   // house view, all games
 var myStats={wagered:0,returned:0,settledBet:0};     // your bets only, all games
 var edgeRange=$("edgeRange"),capRange=$("capRange");
-function houseEdge(){return window.__ngHouseEdge!=null?window.__ngHouseEdge:parseFloat(edgeRange.value)/100}
+/* House-edge snapshot stack: takeBet() freezes the server edge for that
+   game+stake until settleBet(), so an Admin change mid-round applies from
+   the NEXT bet/round only — never to a round already in flight. Engines
+   that compute payout at settle time (wheel/baccarat/andar/olympus/
+   scratch/plinko/hilo) therefore use the bet-time edge via houseEdge()/
+   __pxScale. Live edge itself only ever comes from the server poll
+   (window.__ngHouseEdge); edgeRange is a display mirror, never a source
+   once the server value has arrived. */
+var __edgeStack=[];
+function __liveEdge(){return window.__ngHouseEdge!=null?window.__ngHouseEdge:(edgeRange?parseFloat(edgeRange.value)/100:0.30)}
+function houseEdge(){
+  var now=Date.now();
+  for(var i=__edgeStack.length-1;i>=0;i--)if(now-__edgeStack[i].at>1800000)__edgeStack.splice(i,1);
+  var g=(typeof currentView!=="undefined"&&currentView)?currentView:null;
+  for(var j=__edgeStack.length-1;j>=0;j--)if(__edgeStack[j].game===g)return __edgeStack[j].edge;
+  return __liveEdge();
+}
+window.__ngEdgeSnapshotFor=function(game,amt){
+  for(var i=__edgeStack.length-1;i>=0;i--)if(__edgeStack[i].game===game&&Math.abs(__edgeStack[i].amt-amt)<0.001)return __edgeStack[i].edge;
+  return null;
+};
+/* bet_start response carries the server-authoritative snapshot; align the
+   local frozen copy to it for delayed-settle engines. */
+window.__ngUpdateEdgeSnapshot=function(game,amt,edgePct){
+  var e=parseFloat(edgePct); if(!isFinite(e))return;
+  for(var i=__edgeStack.length-1;i>=0;i--)
+    if(__edgeStack[i].game===game&&Math.abs(__edgeStack[i].amt-amt)<0.001){__edgeStack[i].edge=Math.min(90,Math.max(0,e))/100;return;}
+};
 function capMult(){return parseFloat(capRange.value)}
 function myPl(){return myStats.returned-myStats.settledBet}
 
@@ -454,6 +481,8 @@ function trackGameSettle(game,amt,payout){
    balance rises by only ৳8 net. That is correct, not a deduction. */
 function settleBet(amt,payout,isMine,game){
   var g=game||gameCode();
+  if(isMine)for(var __ei=0;__ei<__edgeStack.length;__ei++)
+    if(__edgeStack[__ei].game===g&&Math.abs(__edgeStack[__ei].amt-amt)<0.001){__edgeStack.splice(__ei,1);break;}
   if(isMine&&window.__ngSettle)window.__ngSettle(amt,payout,g);
   stats.paid+=payout; stats.settledAmt+=amt; stats.bets++;
   if(isMine){ myStats.returned+=payout; myStats.settledBet+=amt; }
@@ -487,6 +516,7 @@ function takeBet(inputEl){
     var isBuyCost=!!(inputEl.dataset&&String(inputEl.dataset.buyCost)==="1");
     if((isFinite(cfgMin)&&amt<cfgMin)||(!isBuyCost&&isFinite(cfgMax)&&amt>cfgMax)){ toast("Bet must be between ৳"+cfg.min+" and ৳"+cfg.max+" for this game (admin config)"); return 0; }
   }
+  __edgeStack.push({game:gameCode(),amt:amt,edge:__liveEdge(),at:Date.now()});
   if(window.__ngBetStart)window.__ngBetStart(amt,gameCode());
   balance-=amt; $("balanceEl").textContent=fmt(balance);
   stats.wagered+=amt; myStats.wagered+=amt;
@@ -642,7 +672,7 @@ function pfPrepare(){
   pf.ready=false; pf.crash=null; pf.hash=null;
   var sd=$("pfSeed"); if(sd) sd.textContent="— (revealed after the crash)";
   pfRender();
-  var edge=houseEdge();
+  var edge=__liveEdge(); pf.edge=edge; /* round snapshot: Admin change applies next round */
   Promise.all([pfDigest("SHA-256",pf.seed),pfDigest("SHA-512",pf.seed+pf.clients.join(""))]).then(function(r){
     pf.hash=r[0];
     if(r[1]){ pf.crash=pfCrashFromHash(r[1],edge); pf.ready=true; }
@@ -832,8 +862,9 @@ function placePanelBet(p,silent){
     if(ccfg.enabled===false){ if(!silent) toast("Crash is disabled by the admin (Owner Panel → Game Config)"); return false; }
     if(amt<ccfg.min||amt>ccfg.max){ if(!silent) toast("Crash bet must be between ৳"+ccfg.min+" and ৳"+ccfg.max+" (admin config)"); return false; }
   }
+  if(window.__ngBetStart)window.__ngBetStart(amt,"crash"); /* server debits + edge snapshot */
   balance-=amt; $("balanceEl").textContent=fmt(balance);
-  p.bet={amount:amt,cashedOut:false,cashMult:0,debitUuid:null};
+  p.bet={amount:amt,cashedOut:false,cashMult:0,debitUuid:null,edge:(pf.edge!=null?pf.edge:__liveEdge())};
   stats.wagered+=amt; myStats.wagered+=amt;
   trackGameWager("crash",amt);
   var __cd=recordWallet("DEBIT",-amt,"crash",null,"Crash bet "+(panels.indexOf(p)+1));

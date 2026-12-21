@@ -5,7 +5,7 @@
 "use strict";
 var PX=window.PX; if(!PX) return;
 try{window.__pxMuted=localStorage.getItem("ng_sound")==="off";window.__bgmOff=localStorage.getItem("ng_music")==="off";}catch(e){}
-window.__pxScale=function(base){var e=document.getElementById("edgeRange");var edge=(window.__ngHouseEdge!=null?window.__ngHouseEdge:(e?parseFloat(e.value)/100:0.30));return (1-edge)/base;};
+window.__pxScale=function(base){return (1-PX.houseEdge())/base;}; /* bet-time snapshot via PX.houseEdge */
 function $(id){return document.getElementById(id)}
 function fmt(n){return PX.fmt(n)}
 var ENG={

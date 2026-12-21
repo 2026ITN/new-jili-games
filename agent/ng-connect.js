@@ -617,8 +617,9 @@ function applyFlags(f){
   if(ROLE==="admin")return;
   /* Ads flag: only the ad box (broad [id*=ad] selector used to clear the
      fallback's display:none, covering real ads every remote sync). */
-  document.body.classList.toggle("ng-ads-off",!f.ads);
-  if(!f.ads)document.body.classList.remove("ng-ad-on");
+  document.body.classList.add("ng-ads-off"); /* ads removed */
+  document.body.classList.remove("ng-ad-on");
+  var _ad=document.getElementById("ngAdBox");if(_ad)_ad.remove();
   var targets={deposit:["uDepBtn"],withdraw:["uWdBtn"],registration:["pfTabCreate"]};
   Object.keys(targets).forEach(function(k){targets[k].forEach(function(id){var e=document.getElementById(id);if(!e)return;var on=f[k];
     if(k==="registration")e.style.display=on?"":"none";
@@ -765,7 +766,7 @@ function render(){
   if(showM)m.querySelector("p").textContent=pick(RC.maintenance_msg_en,RC.maintenance_msg_bn)||(bn()?"কিছুক্ষণ পর আবার চেষ্টা করুন।":"Please try again shortly.");
   m.style.display=showM?"flex":"none";
   renderUpdate();
-  applyFlags(RC.features||{ads:true,deposit:true,withdraw:true,registration:true});
+  applyFlags(RC.features||{ads:false,deposit:true,withdraw:true,registration:true});
 }
 function load(){if(!api)return Promise.resolve();
   return api("public_settings").then(function(j){RC=j.remote||null;window.NG_REMOTE=RC;render();}).catch(function(){})}
@@ -781,7 +782,7 @@ if(ROLE==="admin"){
     var chk=function(id,v){var e=document.getElementById(id);if(e)e.checked=!!v};
     set("rcBannerEn",r.banner_en);set("rcBannerBn",r.banner_bn);set("rcNoticeEn",r.notice_en);set("rcNoticeBn",r.notice_bn);
     chk("rcMaintenance",r.maintenance);set("rcMaintEn",r.maintenance_msg_en);set("rcMaintBn",r.maintenance_msg_bn);
-    chk("rcFeatAds",r.features.ads);chk("rcFeatDeposit",r.features.deposit);chk("rcFeatWithdraw",r.features.withdraw);chk("rcFeatReg",r.features.registration);
+    set("rcPerfMode",r.perf_mode||"auto");chk("rcFeatDeposit",r.features.deposit);chk("rcFeatWithdraw",r.features.withdraw);chk("rcFeatReg",r.features.registration);
     set("rcMinVer",r.min_app_version);set("rcForceUrl",r.force_update_url);
     APPS.forEach(function(a){var c=(r.apps&&r.apps[a])||{};
       set("upd-"+a+"-min",c.min_version);set("upd-"+a+"-latest",c.latest_version);
@@ -797,7 +798,7 @@ if(ROLE==="admin"){
       changelog_en:v("upd-"+a+"-logEn"),changelog_bn:v("upd-"+a+"-logBn")}});
     api("admin_settings",{remote_banner_en:v("rcBannerEn"),remote_banner_bn:v("rcBannerBn"),remote_notice_en:v("rcNoticeEn"),remote_notice_bn:v("rcNoticeBn"),
       maintenance:c("rcMaintenance"),maintenance_msg_en:v("rcMaintEn"),maintenance_msg_bn:v("rcMaintBn"),
-      feat_ads:c("rcFeatAds"),feat_deposit:c("rcFeatDeposit"),feat_withdraw:c("rcFeatWithdraw"),feat_registration:c("rcFeatReg"),
+      perf_mode:v("rcPerfMode")||"auto",feat_deposit:c("rcFeatDeposit"),feat_withdraw:c("rcFeatWithdraw"),feat_registration:c("rcFeatReg"),
       min_app_version:v("rcMinVer"),force_update_url:v("rcForceUrl"),apps:apps})
     .then(function(){toast("Remote config saved.");filled=false;return load()})
     .catch(function(err){toast({"bad_version":"সঠিক version দিন (যেমন 2.4)","bad_url":"সঠিক https download URL দিন","latest_below_min":"Latest version, minimum-এর চেয়ে ছোট হতে পারবে না"}[err&&err.message]||(err&&err.message||"Save failed"))});}});

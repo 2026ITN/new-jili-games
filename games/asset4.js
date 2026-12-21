@@ -621,8 +621,20 @@ var panels=[
   {bet:null,autoBet:false,autoCash:false,input:$("betInput1"),auto:$("autoInput1"),btn:$("actionBtn1"),toggle:$("autoBetToggle1")},
   {bet:null,autoBet:false,autoCash:false,input:$("betInput2"),auto:$("autoInput2"),btn:$("actionBtn2"),toggle:$("autoBetToggle2")}
 ];
+/* Smooth distribution: stratified deck of 20 uniform strata, shuffled.
+   Same long-term distribution/RTP as pure random, but low (instant-crash)
+   and high rounds are spread out instead of clustering into long
+   all-loss / all-win streaks in auto mode. Global round sequence only —
+   never per-player. */
+var __smoothDeck=[];
+function __smoothR(){
+  if(!__smoothDeck.length){__smoothDeck=[];for(var i=0;i<20;i++)__smoothDeck.push(i);
+    for(var j=19;j>0;j--){var k=Math.floor(Math.random()*(j+1)),t=__smoothDeck[j];__smoothDeck[j]=__smoothDeck[k];__smoothDeck[k]=t;}}
+  return (__smoothDeck.pop()+Math.random())/20;
+}
+window.__ngSmoothR=__smoothR;
 function genCrash(){
-  var edge=houseEdge(), r=Math.random();
+  var edge=houseEdge(), r=__smoothR();
   if(r<edge) return 1.00;
   var c=(1-edge)/(1-r);
   c=Math.floor(c*100)/100;
@@ -655,6 +667,8 @@ function pfCrashFromHash(hx,edge){
   var h=parseInt(hx.slice(0,13),16);
   var x=h/Math.pow(2,52);
   if(x>=1) x=1-Math.pow(2,-52);
+  /* smooth: deck chooses the stratum, hash chooses position inside it */
+  if(typeof __smoothR==="function"){var __sr=__smoothR();x=(Math.floor(__sr*20)+(x*20%1))/20;}
   var c=(1-edge)/(1-x);
   c=Math.floor(c*100)/100;
   if(c<1) c=1;
@@ -1364,7 +1378,10 @@ var slotSymbols=[
 ];
 var slotBag=[];
 slotSymbols.forEach(function(s){ for(var i=0;i<s.w;i++) slotBag.push(s); });
-function slotPick(){ return slotBag[Math.floor(Math.random()*slotBag.length)]; }
+var __slotDeck=[];
+function slotPick(){ if(!__slotDeck.length){__slotDeck=slotBag.slice();
+  for(var j=__slotDeck.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),t=__slotDeck[j];__slotDeck[j]=__slotDeck[k];__slotDeck[k]=t;}}
+  return __slotDeck.pop(); }
 function setReel(i,s){ var r=$("reel"+i); if(!r)return; r.innerHTML=NGSYM(s.sym[0],s.sym[1]); r.style.color=s.color; }
 setReel(0,slotSymbols[0]); setReel(1,slotSymbols[1]); setReel(2,slotSymbols[2]);
 var slotsSpinning=false;

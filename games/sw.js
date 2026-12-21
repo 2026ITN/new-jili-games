@@ -1,6 +1,6 @@
 /* New JILI Games local cache: cache-first versioned assets, SWR art,
    network-first navigation with cached fallback. API never cached. */
-var VER="20261221cx", CORE="ng-core-"+VER, ART="ng-art-"+VER;
+var VER="20261221cy", CORE="ng-core-"+VER, ART="ng-art-"+VER;
 var PRECACHE=["./","index.html?v="+VER,
 "markup0.js","markup1.js","markup2.js","markup3.js","asset4.js","asset5.js","asset6.js","asset7.js","asset8.js","asset9.js","asset11.js","asset12.js","asset14.js","asset15.js","asset17.js","asset18.js","asset26.js","asset20.js","asset23.js","ng-connect.js","ng-local.js","vibe3.js","rich.js","ng-perf.js","ng-engine.js","symbols.js",
 "asset0.css","asset1.css","asset2.css","asset3.css","asset10.css","asset13.css","asset16.css","asset19.css","asset21.css","asset22.css","asset24.css","asset25.css","vibe1.css","vibe2.css","vibe3.css","rich.css","perf.css","ng-engine.css","symbols.css"

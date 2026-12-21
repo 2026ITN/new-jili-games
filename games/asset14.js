@@ -132,6 +132,9 @@ function openGame(engine,title,trial){
   if(window.__onGameOpen) window.__onGameOpen(engine,title);
 }
 function startLoading(engine,title,trial){
+  if((engine==="crash"||engine==="slots")&&window.NewJILIApp&&NewJILIApp.openNative){
+    try{NewJILIApp.openNative(engine,localStorage.getItem('ng_sess_user')||'',localStorage.getItem('ng_csrf_user')||'');return;}catch(e){}
+  }
   if(skipLoading){ openGame(engine,title,trial); return; }
   pendingGame={engine:engine,title:title,trial:trial};
   $("loadTitle").textContent=title;

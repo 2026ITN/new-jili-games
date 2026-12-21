@@ -45,7 +45,7 @@ function errText(e){return {'bad_house_edge':'Profit percentage must be 0–90 /
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','wrong_password':'Account password মেলেনি','bad_amount':'সঠিক amount দিন','network_error':'Server-এ connect হয়নি — internet দেখে আবার চেষ্টা করুন','request_failed':'Server থেকে উত্তর আসেনি — আবার চেষ্টা করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন','turnover_incomplete':'টার্নওভার এখনো পুরো হয়নি — আরো গেম খেলুন'}[e.message]||(isBn()?'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন':'Something went wrong — please try again')}
+ 'login_required':'আবার login করুন','wrong_password':'Account password মেলেনি','bad_amount':'সঠিক amount দিন','network_error':'Server-এ connect হয়নি — internet দেখে আবার চেষ্টা করুন','request_failed':'Server থেকে উত্তর আসেনি — আবার চেষ্টা করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_csrf':'Session মেয়াদ শেষ — আবার চেষ্টা করুন','network_error':'Internet/server connection পাওয়া যাচ্ছে না — আবার চেষ্টা করুন','save_not_confirmed':'Server save confirm করেনি — আবার চেষ্টা করুন','request_failed':'Request সফল হয়নি — আবার চেষ্টা করুন','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন','turnover_incomplete':'টার্নওভার এখনো পুরো হয়নি — আরো গেম খেলুন','below_min_bet':'বাজি সর্বনিম্ন পরিমাণের কম — সর্বনিম্ন বাজি দিন','bad_min_bet':'সর্বনিম্ন বাজি ০.৫–২০,০০০ এর মধ্যে দিন'}[e.message]||(isBn()?'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন':'Something went wrong — please try again')}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
 function isBn(){return (document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn'}
 function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -555,7 +555,12 @@ window.__ngForceBalance=function(serverBal){
       .then(function(j){applyUser(j);
         if(j.house_edge!=null){window.__ngHouseEdge=Math.min(90,Math.max(0,parseFloat(j.house_edge)))/100;
           if(window.__ngUpdateEdgeSnapshot)window.__ngUpdateEdgeSnapshot(entry.game,stake,j.house_edge);}
-        return j.bet_id;});
+        return j.bet_id;})
+      .catch(function(e){
+        if(e&&e.message==='below_min_bet'){var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
+          var mb=window.__ngMinBet||10;
+          if(window.PX&&PX.toast)PX.toast(bn?('সর্বনিম্ন বাজি ৳'+mb):('Minimum bet ৳'+mb));}
+        throw e;});
     pending.push(entry);return entry.promise;};
   window.__ngSettle=function(stake,payout,game){
     if(!(window.NG&&NG.user&&NG.role==='user'))return;
@@ -624,12 +629,33 @@ window.__ngForceBalance=function(serverBal){
   function markStale(){var stale=!lastOk||Date.now()-lastOk>10000;window.__ngEdgeStale=stale;
     if(document.body)document.body.classList.toggle('ng-edge-stale',stale);mount();dot.style.display=stale?'block':'none';}
   function schedule(){clearTimeout(timer);timer=setTimeout(applyEdge,delay);}
+  /* Admin minimum bet -> every bet input/panel/chip. Server enforces the
+     same floor in bet_start, so old apps are blocked even without this UI. */
+  var BET_IDS=['betInput1','betInput2','minesBet','rouletteBet','diceBet','slotsBet','hiloBet','baccBet','jetxBet','olyBet','andarBet','fishBet','wheelBet','sicBet','tpBet','plinkoBet','scratchBet'];
+  function clampMinBet(mb){
+    if(window.__gameConfig)Object.keys(window.__gameConfig).forEach(function(k){
+      if(!(window.__gameConfig[k].min>=mb))window.__gameConfig[k].min=mb;});
+    BET_IDS.forEach(function(id){var el=document.getElementById(id);if(!el)return;
+      el.min=mb;var v=parseFloat(el.value);
+      if(!isFinite(v)||v<mb){el.value=mb;el.dispatchEvent(new Event('input',{bubbles:true}));}});
+    document.querySelectorAll('.chip[data-amt]').forEach(function(c){
+      var below=parseFloat(c.getAttribute('data-amt'))<mb;
+      c.disabled=below;c.style.opacity=below?'0.35':'';c.style.pointerEvents=below?'none':'';});
+    document.querySelectorAll('.av-chip').forEach(function(c){
+      var below=parseFloat(String(c.textContent).replace(/[^0-9.]/g,''))<mb;
+      c.disabled=below;c.style.opacity=below?'0.35':'';c.style.pointerEvents=below?'none':'';});
+  }
+  window.__ngClampMinBet=clampMinBet;
+  if(!window.__ngMinBet)window.__ngMinBet=10; /* Admin default until first poll */
   function applyEdge(){
     if(busy)return;busy=true;
     window.jiliApi('public_settings').then(function(j){
       var hv=j&&j.house_edge!=null?parseFloat(j.house_edge):NaN;
       if(!isFinite(hv))throw new Error('bad_house_edge');
       var nv=Math.min(90,Math.max(0,hv)),changed=window.__ngHouseEdge!==nv/100;
+      var mb=parseFloat(j.min_bet);
+      if(isFinite(mb)&&mb>0){mb=Math.min(20000,Math.max(0.5,mb));
+        if(window.__ngMinBet!==mb){window.__ngMinBet=mb;clampMinBet(mb);}}
       window.__ngHouseEdge=nv/100;window.__ngEdgeUpdatedAt=Date.now();
       if(j.house_edge_updated_at)window.__ngEdgeServerUpdatedAt=j.house_edge_updated_at;
       var e=document.getElementById('edgeRange');

@@ -506,8 +506,8 @@ function takeBet(inputEl){
   var amt=Math.round(parseFloat(inputEl.value)*100)/100;
   var cfg=window.__gameConfig&&window.__gameConfig[gameCode()];
   var cfgMin=cfg?parseFloat(cfg.min):NaN, cfgMax=cfg?parseFloat(cfg.max):NaN;
-  var minBet=isFinite(cfgMin)?cfgMin:0.5;
-  if(isNaN(amt)||amt<=0||amt<minBet){ toast("Minimum bet ৳"+minBet); return 0; }
+  var minBet=Math.max(isFinite(cfgMin)?cfgMin:0,window.__ngMinBet||10);
+  if(isNaN(amt)||amt<=0||amt<minBet){ inputEl.value=minBet; toast((document.documentElement.lang==="bn"||localStorage.getItem("ng_lang")==="bn")?("সর্বনিম্ন বাজি ৳"+minBet):("Minimum bet ৳"+minBet)); return 0; }
   if(amt>20000){ toast("Maximum bet ৳20,000"); return 0; }
   if(amt>balance){ toast("ব্যালেন্স যথেষ্ট নয় — ওয়ালেট থেকে এজেন্টের কাছে ডিপোজিট রিকোয়েস্ট পাঠান"); return 0; }
   if(window.__rpBlock&&window.__rpBlock()) return 0;
@@ -854,7 +854,8 @@ function placePanelBet(p,silent){
   if(window.__ngAuthKnown===false) return false;
   if(silent&&!window.__ngUser) return false;
   var amt=parseFloat(p.input.value);
-  if(isNaN(amt)||amt<=0){ if(!silent) toast("Enter a valid bet amount"); return false; }
+  var __minB=Math.max(window.__ngMinBet||10,(window.__gameConfig&&window.__gameConfig.crash&&parseFloat(window.__gameConfig.crash.min))||0);
+  if(isNaN(amt)||amt<__minB){ p.input.value=__minB; if(!silent) toast(avBn()?("সর্বনিম্ন বাজি ৳"+__minB):("Minimum bet ৳"+__minB)); updatePanelBtns(); return false; }
   if(amt>balance){ if(!silent) toast("ব্যালেন্স যথেষ্ট নয় — ওয়ালেট থেকে এজেন্টের কাছে ডিপোজিট রিকোয়েস্ট পাঠান"); return false; }
   if(window.__rpBlock&&window.__rpBlock()){ if(!silent) toast("Responsible-play break/limit is active — betting paused"); return false; }
   var ccfg=window.__gameConfig&&window.__gameConfig.crash;
@@ -1009,7 +1010,7 @@ panels.forEach(function(p,idx){
     });
     function step(dir){
       var v=parseFloat(p.input.value)||0, st=v<100?5:(v<1000?50:500);
-      v=Math.max(1,Math.round((v+dir*st)*100)/100); p.input.value=v;
+      v=Math.max(window.__ngMinBet||10,Math.round((v+dir*st)*100)/100); p.input.value=v;
       p.input.dispatchEvent(new Event("input",{bubbles:true})); updatePanelBtns();
     }
     minus.addEventListener("click",function(){step(-1);});

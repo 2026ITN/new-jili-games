@@ -150,7 +150,7 @@ if($("rollbackBtn")) $("rollbackBtn").addEventListener("click",function(){
 var GAMES=[["crash","New Aviator"],["jetx","New Jet"],["plinko","New Plinko"],["scratch","New Scratch Card"],["mines","New Mines"],["dice","New Dice"],["hilo","New Hi-Lo"],["slots","New JILI Super Ace"],["olympus","New JILI Super Elements"],["roulette","New Roulette"],["baccarat","New Baccarat"],["andar","New JILI Andar Bahar"],["fishing","New JILI Fishing War"],["wheel","New Big Wheel"],["sicbo","New Sic Bo"],["teenpatti","New JILI Teen Patti"]];
 var CATMAP={crash:"Crash",jetx:"Crash",plinko:"Originals",scratch:"Originals",mines:"Originals",dice:"Originals",hilo:"Originals",slots:"Slots",olympus:"Slots",roulette:"Table",baccarat:"Table",andar:"Cards",fishing:"Fishing",wheel:"Table",sicbo:"Table",teenpatti:"Cards"};
 window.__gameConfig={};
-GAMES.forEach(function(g){ window.__gameConfig[g[0]]={enabled:true,min:1,max:1000}; });
+GAMES.forEach(function(g){ window.__gameConfig[g[0]]={enabled:true,min:10,max:1000}; /* floor synced from Admin via public_settings (__ngMinBet) */ });
 function renderConfig(){
   var body=$("gameConfigBody"); if(!body) return;
   body.innerHTML=GAMES.map(function(g){

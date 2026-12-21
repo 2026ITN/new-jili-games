@@ -81,12 +81,13 @@ Object.keys(TITLES).forEach(function(engine){
   var h1=view.querySelector(".game-head h1");
   if(h1) h1.textContent=TITLES[engine];
 });
-/* provider min bet 0.5 (admin can change it back in Owner Panel) */
+/* Minimum bet floor comes from Admin (server public_settings -> __ngMinBet,
+   default 10). Never lower a game config below it. */
 if(window.__gameConfig){
+  var __floor=window.__ngMinBet||10;
   Object.keys(window.__gameConfig).forEach(function(k){
-    if(window.__gameConfig[k].min===1) window.__gameConfig[k].min=0.5;
+    if(!(window.__gameConfig[k].min>=__floor)) window.__gameConfig[k].min=__floor;
   });
-  document.querySelectorAll("[data-cfgmin]").forEach(function(inp){ if(inp.value==="1") inp.value="0.5"; });
 }
 
 /* ---------- bottom sheet + loading flow ---------- */
@@ -225,7 +226,7 @@ var betTargetInput=null;
 function openBetPop(input){
   betTargetInput=input;
   var grid=$("betPopGrid"); grid.innerHTML="";
-  BET_VALUES.forEach(function(v){
+  BET_VALUES.filter(function(v){return v>=(window.__ngMinBet||10)}).forEach(function(v){
     var b=document.createElement("button"); b.type="button";
     b.textContent="৳"+v;
     if(parseFloat(input.value)===v) b.className="on";
@@ -248,7 +249,7 @@ var BET_INPUT_IDS=["minesBet","rouletteBet","diceBet","slotsBet","hiloBet","bacc
 BET_INPUT_IDS.forEach(function(id){
   var input=$(id); if(!input||!input.parentNode) return;
   var b=document.createElement("button"); b.type="button"; b.className="betpop-open bn";
-  b.textContent="🎚️ Choose bet amount (৳0.5 – ৳1,000)";
+  b.textContent="🎚️ Choose bet amount (৳"+(window.__ngMinBet||10)+" – ৳1,000)";
   b.addEventListener("click",function(){ openBetPop(input); });
   var anchor=input.closest(".input-row")||input;
   anchor.parentNode.insertBefore(b,anchor.nextSibling);

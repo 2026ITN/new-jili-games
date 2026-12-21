@@ -406,7 +406,7 @@ Object.keys(BET_INPUTS).forEach(function(engine){
       b.setAttribute("aria-label","Bet "+pair[1]);
       b.addEventListener("click",function(){
         var cfg=window.__gameConfig&&window.__gameConfig[engine];
-        var min=10, max=20000;
+        var min=Math.max(window.__ngMinBet||10,(cfg&&parseFloat(cfg.min))||0), max=20000;
         var v=parseFloat(input.value)||min;
         if(pair[1]==="minus") v=Math.max(min,v-10);
         if(pair[1]==="plus") v=Math.min(max,v+10);

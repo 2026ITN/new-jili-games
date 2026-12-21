@@ -250,7 +250,7 @@ if(walletCard){
 /* ---------- rendering ---------- */
 function reqRow(r,canAct){
   var kind=r.kind==="deposit"?"⬇️ ডিপোজিট":"⬆️ উত্তোলন";
-  var dir=r.kind==="deposit"?(nameOf(r.to)+" → "+nameOf(r.from)):(nameOf(r.from)+" → "+nameOf(r.to));
+  var toName=r.agentName||nameOf(r.to); var dir=r.kind==="deposit"?(toName+" → "+nameOf(r.from)):(nameOf(r.from)+" → "+toName);
   var st=r.status==="pending"?'<span class="pf-status pf-pending">PENDING</span>':(r.status==="approved"?'<span class="pf-status pf-approved">APPROVED</span>':(r.status==="cancelled"?'<span class="pf-status pf-cancelled">CANCELLED</span>':'<span class="pf-status pf-rejected">REJECTED</span>'));
   var act=(canAct&&r.status==="pending")?'<span class="pf-actions"><button class="btn btn-green" data-req-ok="'+r.id+'">✔ Approve</button><button class="btn btn-red" data-req-no="'+r.id+'">✖ Reject</button></span>':"";
   var method=r.method?'<span class="pf-method">'+esc(r.method)+'</span>':"";

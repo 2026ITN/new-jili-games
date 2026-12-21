@@ -5,7 +5,7 @@
 var ROLE = window.NG_ROLE || 'user';
 var BASE = (location.hostname==='appassets.androidplatform.net'||location.protocol==='file:')?'https://new-jili-games.pages.dev':'';
 var csrf='';
-function api(action,data){
+function apiOnce(action,data){
   var p = csrf ? Promise.resolve() :
     fetch(BASE+'/api?action=csrf',{credentials:'include'}).then(function(r){return r.json()}).then(function(j){csrf=j.csrf||''});
   return p.then(function(){
@@ -15,10 +15,24 @@ function api(action,data){
       headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
       body:isPost?JSON.stringify(Object.assign({csrf:csrf},data||{})):undefined
     });
-  }).then(function(r){return r.json()}).then(function(j){
+  }).then(function(r){return r.json()}).catch(function(e){if(e&&e.message&&e.message!=='Failed to fetch')throw e;throw new Error('network_error')}).then(function(j){
     if(j.csrf) csrf=j.csrf;
     if(!j.ok) throw new Error(j.error||'request_failed');
     return j;
+  });
+}
+function api(action,data){
+  return apiOnce(action,data).catch(function(e){
+    /* Stale/absent session (logged out, cookie expired, app reopened):
+       refresh the CSRF token once and retry — register/login must work
+       logged-out and never surface a raw bad_csrf to the user. */
+    if(e&&e.message==='bad_csrf'&&data!==undefined){
+      csrf='';
+      return fetch(BASE+'/api?action=csrf',{credentials:'include'})
+        .then(function(r){return r.json()})
+        .then(function(j){csrf=j.csrf||'';return apiOnce(action,data)});
+    }
+    throw e;
   });
 }
 window.jiliApi = api; window.NG = {api:api, role:ROLE, user:null};
@@ -34,8 +48,46 @@ function errText(e){return {'invalid_login':'Username বা password মেল�
  'username_taken':'Username আগেই আছে','password_too_short':'Password কমপক্ষে ৬ অক্ষর','bad_username':'সঠিক username দিন',
  'choose_agent':'Agent পাওয়া যায়নি — Admin থেকে agent তৈরি করুন','trxid_already_used':'এই Transaction ID আগেই পাঠানো হয়েছে',
  'insufficient_balance':'ব্যালেন্স যথেষ্ট নয়','agent_insufficient_balance':'Agent balance যথেষ্ট নয়','user_not_found':'User পাওয়া যায়নি','bad_unique_id':'সঠিক UID দিন (যেমন 00001)','bad_uid':'সঠিক UID দিন (যেমন 00001)','user_blocked':'User blocked আছে','amount_too_large':'Amount অনেক বেশি','cancelled':'বাতিল করা হয়েছে','cannot_delete_self':'নিজেকে remove করা যাবে না','cannot_block_self':'নিজেকে block করা যাবে না',
- 'login_required':'আবার login করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||e.message}
+ 'login_required':'আবার login করুন','wrong_password':'Account password মেলেনি','bad_amount':'সঠিক amount দিন','network_error':'Server-এ connect হয়নি — internet দেখে আবার চেষ্টা করুন','request_failed':'Server থেকে উত্তর আসেনি — আবার চেষ্টা করুন','bad_sender':'Sender Number ঠিকমতো দিন','bad_trxid':'Transaction ID ঠিকমতো দিন','bad_payout':'Withdraw account তথ্য ঠিকমতো দিন','bad_bank_details':'Bank holder, account, bank, branch ও 9-digit routing ঠিকমতো দিন','promo_not_found':'Promo code পাওয়া যায়নি','otp_required':'Email OTP দিয়ে অ্যাকাউন্ট খুলুন','bad_email':'সঠিক email দিন','email_taken':'এই email আগেই ব্যবহার হয়েছে','otp_invalid':'OTP code মেলেনি — আবার দেখুন','otp_expired':'OTP-র মেয়াদ শেষ — নতুন code পাঠান','otp_cooldown':'একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার code পাঠানো যাবে','otp_too_many':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন','mail_not_configured':'Email service এখনো setup হয়নি — Contact: newjili@mailfence.com','mail_send_failed':'Email পাঠানো যায়নি — আবার চেষ্টা করুন','master_not_found':'Master Agent পাওয়া যায়নি','forbidden':'এই account-এ permission নেই','maintenance':'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পর চেষ্টা করুন','registration_closed':'Registration এখন বন্ধ আছে','deposit_closed':'Deposit এখন বন্ধ আছে','withdraw_closed':'Withdraw এখন বন্ধ আছে','bad_version':'সঠিক version দিন','bad_url':'সঠিক https URL দিন'}[e.message]||(isBn()?'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন':'Something went wrong — please try again')}
 function toast(m){ if(window.PX&&PX.toast)PX.toast(m); else if(window.toast)window.toast(m); else console.log(m); }
+function isBn(){return (document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn'}
+function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function reqPopup(o){
+  var bn=isBn(),old=$('ngReqPopup');if(old)old.remove();
+  var kind=o.kind==='deposit'?(bn?'ডিপোজিট':'Deposit'):(bn?'উত্তোলন':'Withdraw');
+  var title=o.title||(o.ok?(bn?kind+' রিকোয়েস্ট সফল':kind+' Request Successful'):(bn?kind+' রিকোয়েস্ট ব্যর্থ':kind+' Request Failed'));
+  var st=String(o.status||(o.ok?'pending':'failed')).toUpperCase();
+  var stTxt=bn?({PENDING:'অপেক্ষমাণ',APPROVED:'অনুমোদিত',REJECTED:'বাতিল',FAILED:'ব্যর্থ',CANCELLED:'বাতিল'}[st]||st):st;
+  var rows='';
+  if(o.amount!=null)rows+='<div class="ngrp-row"><span>'+(bn?'পরিমাণ':'Amount')+'</span><b>\u09F3'+Number(o.amount).toFixed(2)+'</b></div>';
+  if(o.method)rows+='<div class="ngrp-row"><span>'+(bn?'মাধ্যম':'Method')+'</span><b>'+escH(o.method)+'</b></div>';
+  rows+='<div class="ngrp-row"><span>'+(bn?'অবস্থা':'Status')+'</span><b class="ngrp-pill '+(o.ok?'ok':'bad')+'">'+escH(stTxt)+'</b></div>';
+  if(o.id)rows+='<div class="ngrp-row"><span>'+(bn?'রিকোয়েস্ট আইডি':'Request ID')+'</span><b>#'+escH(o.id)+'</b></div>';
+  if(o.time)rows+='<div class="ngrp-row"><span>'+(bn?'সময়':'Time')+'</span><b>'+escH(o.time)+'</b></div>';
+  if(!o.ok&&o.reason)rows+='<div class="ngrp-reason">'+escH(o.reason)+'</div>';
+  if(o.ok)rows+='<div class="ngrp-note">'+(bn?'রিকোয়েস্টটি নিচের রেকর্ডে অপেক্ষমাণ অবস্থায় দেখা যাবে। অনুমোদন বা বাতিল হলে অবস্থা নিজে থেকে বদলে যাবে।':'Your request now shows as PENDING in the record below. It will update automatically when approved or declined.')+'</div>';
+  var d=document.createElement('div');d.id='ngReqPopup';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<style>#ngReqPopup{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,20,.78)}'
+  +'.ngrp-card{width:min(420px,100%);background:linear-gradient(160deg,#0b1e4b,#06122e);border:1px solid '+(o.ok?'rgba(43,245,152,.65)':'rgba(255,90,90,.65)')+';border-radius:20px;padding:24px 20px;color:#fff;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}'
+  +'.ngrp-ic{font-size:52px;line-height:1}.ngrp-card h2{margin:10px 0 16px;font-size:23px}'
+  +'.ngrp-row{display:flex;justify-content:space-between;gap:14px;padding:9px 2px;border-top:1px solid rgba(255,255,255,.12);text-align:left}'
+  +'.ngrp-row span{color:#aebadd}.ngrp-pill{padding:2px 10px;border-radius:999px}.ngrp-pill.ok{background:rgba(245,197,66,.2);color:#ffd54f}.ngrp-pill.bad{background:rgba(255,90,90,.2);color:#ff9a9a}'
+  +'.ngrp-reason,.ngrp-note{margin-top:14px;line-height:1.55;color:#dbe4ff}.ngrp-btns{display:flex;gap:10px;margin-top:20px}'
+  +'.ngrp-btns button{flex:1;min-height:50px;border:0;border-radius:13px;font-weight:900;font-size:16px;cursor:pointer}'
+  +'.ngrp-ok{background:linear-gradient(180deg,#ffe97a,#f5b83d);color:#231600}.ngrp-view{background:#12306e;color:#fff}</style>'
+  +'<div class="ngrp-card"><div class="ngrp-ic">'+(o.ok?'✅':'❌')+'</div><h2>'+escH(title)+'</h2>'+rows
+  +'<div class="ngrp-btns"><button type="button" class="ngrp-ok" id="ngrpOk">'+(bn?'ঠিক আছে':'OK')+'</button>'
+  +(o.ok?'<button type="button" class="ngrp-view" id="ngrpView">'+(bn?'রেকর্ড দেখুন':'View Record')+'</button>':'')
+  +'</div></div>';
+  document.body.appendChild(d);
+  var close=function(){d.remove()};
+  $('ngrpOk').onclick=close;
+  d.addEventListener('click',function(e){if(e.target===d)close()});
+  var vb=$('ngrpView');if(vb)vb.onclick=function(){close();var rec=$(o.kind==='deposit'?'uReqList':'uWdRecordCard');if(rec)rec.scrollIntoView({behavior:'smooth',block:'start'})};
+  $('ngrpOk').focus();
+}
+function authPopup(ok,msg){var bn=isBn();reqPopup({ok:ok,title:ok?(bn?'সফল':'Successful'):(bn?'ব্যর্থ':'Failed'),status:ok?'approved':'failed',reason:ok?'':msg});}
+
 function payoutSummary(x){var d=null;try{d=x.payout_details?JSON.parse(x.payout_details):null}catch(e){}
  if(x.type==='deposit')return 'Bangla QR'+(x.trxid?' · TrxID '+x.trxid:'')+(x.sender?' · Sender '+x.sender:'');
  if(d&&d.category==='Bank')return 'Bank · '+d.holder_name+' · A/C '+d.account+' · '+d.bank_name+' · '+d.branch+' · Routing '+d.routing_number;
@@ -57,10 +109,13 @@ if(ROLE==='user'){
   }
   var lastSync='';
   function applySync(j,force){var act=document.querySelector('.view.active');
-    if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngAuthKnown=true;shadow(j.user);if(force||!act||act.id==='view-lobby')window.__ngForceBalance(parseFloat(j.user.balance));}
+    if(j.user){NG.user=j.user;window.__ngUser=j.user;window.__ngAuthKnown=true;shadow(j.user);if(force||!act||['view-lobby','view-deposit','view-withdraw','view-profile'].indexOf(act.id)>-1)window.__ngForceBalance(parseFloat(j.user.balance));}
     var mine=(j.requests||[]).map(function(r){return{id:'ngr'+r.id,kind:r.type,from:window.S.session,to:r.agent_id?('ng'+r.agent_id):'adm1',
       amount:parseFloat(r.amount),method:r.method,trxId:r.trxid||null,payoutAccount:r.sender||null,payoutDetails:(function(){try{return r.payout_details?JSON.parse(r.payout_details):null}catch(e){return null}})(),agentId:r.agent_id?('ng'+r.agent_id):null,
-      status:r.status,time:'',date:r.created_at||''}});
+      status:r.status,time:'',date:r.created_at||'',agentName:r.agent_username||''}});
+    var prev={};(window.S.requests||[]).forEach(function(r){prev[r.id]=r.status});
+    mine.forEach(function(r){if(prev[r.id]&&prev[r.id]!==r.status){var bn=isBn();
+      toast((r.kind==='deposit'?(bn?'ডিপোজিট':'Deposit'):(bn?'উত্তোলন':'Withdraw'))+' #'+String(r.id).replace('ngr','')+' — '+(bn?({approved:'অনুমোদিত',rejected:'বাতিল',pending:'অপেক্ষমাণ',cancelled:'বাতিল'}[r.status]||r.status):r.status.toUpperCase()));}});
     window.S.requests=mine;
     window.S.ledger=(j.ledger||[]).map(function(l){var d=parseFloat(l.delta),cp=l.counterparty_id?('ng'+l.counterparty_id):null;
       return{id:'ngl'+l.id,time:l.created_at||'',type:l.kind,from:d<0?window.S.session:cp,to:d<0?cp:window.S.session,
@@ -70,14 +125,17 @@ if(ROLE==='user'){
   function syncRequests(force){
     return api('sync').then(function(j){
       if(!force&&j.sync&&j.sync===lastSync)return false;
-      applySync(j,force);window.PF.save();window.PF.renderAll();return true;
+      applySync(j,force);window.PF.save();window.PF.renderAll();if(!ngAgents.length)loadWdAgents();return true;
     }).catch(function(){return false});
   }
   function enter(u,pw){ NG.user=u; window.__ngUser=u; window.__ngAuthKnown=true; var a=shadow(u,pw); window.PF.loginAs(a); var ps=$('profSub'); if(ps)ps.textContent='UID: '+(u.uid||window.NGID(u.uid_num)); loadWdAgents();syncRequests(true); }
   function doLogin(){
-    var un=$('pfUser').value.trim(), pw=$('pfPass').value;
+    var un=$('pfUser').value.trim(), pw=$('pfPass').value, bn=isBn();
+    if(!un||!pw){$('pfErr').textContent=bn?'✖ Username ও password দিন':'✖ Enter username and password';authPopup(false,bn?'Username ও password দিন':'Enter username and password');return}
+    var btn=$('pfLoginBtn'),old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent=bn?'অপেক্ষা করুন…':'Please wait…'}
     api('login',{username:un,password:pw,role:'user'}).then(function(j){$('pfErr').textContent='';enter(j.user,pw)})
-    .catch(function(e){$('pfErr').textContent='✖ '+errText(e)});
+    .catch(function(e){$('pfErr').textContent='✖ '+errText(e);authPopup(false,errText(e))})
+    .then(function(){if(btn){btn.disabled=false;btn.textContent=old}});
   }
   var pendingSignup=null,resendTimer=null;
   function startResendCooldown(btn,secs){
@@ -88,13 +146,13 @@ if(ROLE==='user'){
   function doCreate(){
     var un=$('pfNewUser').value.trim(), pw=$('pfNewPass').value;
     var bn=(document.documentElement.lang||'').indexOf('bn')===0||localStorage.getItem('ng_lang')==='bn';
-    if(!/^[A-Za-z0-9_.-]{3,24}$/.test(un)){$('pfCreateErr').textContent=bn?'✖ Username ৩–২৪ অক্ষর — ইংরেজি অক্ষর, সংখ্যা, _ . -':'✖ Username must be 3–24 characters — letters, numbers, _ . -';return}
-    if(pw.length<6){$('pfCreateErr').textContent=bn?'✖ Password কমপক্ষে ৬ অক্ষর':'✖ Password must be at least 6 characters';return}
-    var btn=$('pfCreateBtn'); if(btn)btn.disabled=true;
+    if(!/^[A-Za-z0-9_.-]{3,24}$/.test(un)){var m1=bn?'Username ৩–২৪ অক্ষর — ইংরেজি অক্ষর, সংখ্যা, _ . -':'Username must be 3–24 characters — letters, numbers, _ . -';$('pfCreateErr').textContent='✖ '+m1;authPopup(false,m1);return}
+    if(pw.length<6){var m2=bn?'Password কমপক্ষে ৬ অক্ষর':'Password must be at least 6 characters';$('pfCreateErr').textContent='✖ '+m2;authPopup(false,m2);return}
+    var btn=$('pfCreateBtn'),oldC=btn?btn.textContent:''; if(btn){btn.disabled=true;btn.textContent=bn?'অপেক্ষা করুন…':'Please wait…'}
     api('register',{username:un,password:pw})
     .then(function(j){$('pfCreateErr').textContent='';enter(j.user,pw);toast(bn?'✅ অ্যাকাউন্ট তৈরি হয়েছে — ডিপোজিট করে খেলুন':'✅ Account created — deposit and play');})
-    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e)})
-    .then(function(){if(btn)btn.disabled=false});
+    .catch(function(e){$('pfCreateErr').textContent='✖ '+errText(e);authPopup(false,errText(e))})
+    .then(function(){if(btn){btn.disabled=false;btn.textContent=oldC}});
   }
   var ngAgents=[];
   function fillWdAgents(q){var sel=$('uWdAgent');if(!sel)return;var cur=sel.value;q=(q||'').toLowerCase();
@@ -104,6 +162,8 @@ if(ROLE==='user'){
     else if(NG.user&&NG.user.parent_id&&list.some(function(a){return a.id===NG.user.parent_id}))sel.value=NG.user.parent_id;}
   function loadWdAgents(){return api('agents_list').then(function(j){ngAgents=j.agents||[];fillWdAgents($('uWdAgentSearch')?$('uWdAgentSearch').value:'')}).catch(function(){})}
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='uWdAgentSearch')fillWdAgents(e.target.value)});
+  document.addEventListener('click',function(e){var t=e.target;
+    if(t.closest&&(t.closest('[data-pay-page="withdraw"]')||t.closest('#profWithdraw')))setTimeout(loadWdAgents,50);});
   capture($('pfLoginBtn'),'click',doLogin);
   capture($('pfCreateBtn'),'click',doCreate);
   capture($('pfForgotLink'),'click',function(){
@@ -156,35 +216,46 @@ if(ROLE==='user'){
     .catch(function(e){$('pfSetEmailErr').textContent='✖ '+errText(e)});
   });
   capture($('uDepBtn'),'click',function(){
-    var amount=parseFloat($('uDepAmt').value), trx=String($('uDepTrx').value||'').replace(/\s+/g,'').toUpperCase();
+    var bn=isBn(),amount=parseFloat($('uDepAmt').value), trx=String($('uDepTrx').value||'').replace(/\s+/g,'').toUpperCase();
     var sender=String($('uDepSender').value||'').replace(/[^0-9+]/g,'');
     if(sender.indexOf('+880')===0)sender='0'+sender.slice(4);else if(sender.indexOf('880')===0&&sender.length===13)sender='0'+sender.slice(3);
-    if(!(amount>0)){toast('সঠিক amount দিন');return}
-    if(!/^[A-Z0-9-]{6,40}$/.test(trx)){toast('Transaction ID ঠিকমতো দিন');return}
-    if(!/^[0-9]{6,20}$/.test(sender)){toast('Sender Number ঠিকমতো দিন');return}
+    var fail=function(m){toast('✖ '+m);reqPopup({ok:false,kind:'deposit',amount:amount>0?amount:null,method:'Bangla QR',reason:m})};
+    if(!(amount>0)){fail(bn?'সঠিক amount দিন':'Enter a valid amount');return}
+    if(!/^[A-Z0-9-]{6,40}$/.test(trx)){fail(bn?'Transaction ID ঠিকমতো দিন':'Enter the Transaction ID correctly');return}
+    if(!/^[0-9]{6,20}$/.test(sender)){fail(bn?'Sender Number ঠিকমতো দিন':'Enter the Sender Number correctly');return}
+    var btn=$('uDepBtn'),old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent=bn?'পাঠানো হচ্ছে…':'Submitting…'}
+    var done=function(){if(btn){btn.disabled=false;btn.textContent=old}};
     var send=function(agentId){api('user_request',{type:'deposit',amount:amount,method:'Bangla QR',trxid:trx,sender:sender,agent_id:agentId||undefined})
-      .then(function(){ if(window.showVerifyBox)showVerifyBox(trx,amount); $('uDepAmt').value='';$('uDepTrx').value='';$('uDepSender').value='';
-        toast('✅ Transaction ID পাঠানো হয়েছে — ভেরিফাই করে আমরা জানাবো'); return syncRequests(true);})
-      .then(function(){window.PF.save();window.PF.renderAll()}).catch(function(e){toast('✖ '+errText(e))})};
-    if(NG.user&&NG.user.parent_id) send(null);
-    else api('agents_list').then(function(j){send(j.agents.length?j.agents[0].id:null)}).catch(function(e){toast('✖ '+errText(e))});
+      .then(function(j){if(window.showVerifyBox)showVerifyBox(trx,amount);$('uDepAmt').value='';$('uDepTrx').value='';$('uDepSender').value='';
+        return syncRequests(true).then(function(){window.PF.save();window.PF.renderAll();
+          reqPopup({ok:true,kind:'deposit',amount:amount,method:'Bangla QR',status:(j.request&&j.request.status)||j.status||'pending',id:j.request_id,time:j.request&&j.request.created_at});});})
+      .catch(function(e){fail(errText(e))}).then(done)};
+    if(NG.user&&NG.user.parent_id)send(null);
+    else api('agents_list').then(function(j){send(j.agents.length?j.agents[0].id:null)}).catch(function(e){fail(errText(e));done()});
   });
   capture($('uWdBtn'),'click',function(){
-    var amount=Math.round(parseFloat($('uWdAmt').value)*100)/100;
-    var pass=$('uWdPass').value||'', m=me();
-    var pay=window.__collectPayout?window.__collectPayout():{error:'✖ Withdraw তথ্য পাওয়া যায়নি'};
-    if(pay.error){$('uWdErr').textContent=pay.error;if(pay.focus&&$(pay.focus))$(pay.focus).focus();return}
-    if(!(amount>0)){$('uWdErr').textContent='✖ সঠিক amount দিন';return}
-    if(m&&pass!==m.password){$('uWdErr').textContent='✖ Account password মেলেনি';return}
+    var bn=isBn(),amount=Math.round(parseFloat($('uWdAmt').value)*100)/100;
+    var pass=$('uWdPass').value||'';
+    var pay=window.__collectPayout?window.__collectPayout():{error:bn?'উত্তোলনের তথ্য পাওয়া যায়নি':'Withdraw details not found'};
+    var fail=function(m){$('uWdErr').textContent='✖ '+m;reqPopup({ok:false,kind:'withdraw',amount:amount>0?amount:null,method:pay.method,reason:m})};
+    $('uWdErr').textContent='';
+    if(pay.error){fail(String(pay.error).replace(/^✖\s*/,''));if(pay.focus&&$(pay.focus))$(pay.focus).focus();return}
+    if(!(amount>0)){fail(bn?'সঠিক amount দিন':'Enter a valid amount');return}
+    if(!pass){fail(bn?'Confirm করতে account password দিন':'Enter your account password to confirm');$('uWdPass').focus();return}
+    if(NG.user&&amount>parseFloat(NG.user.balance)){fail(bn?'ব্যালেন্স যথেষ্ট নয় — আছে \u09F3'+parseFloat(NG.user.balance).toFixed(2):'Insufficient balance — available \u09F3'+parseFloat(NG.user.balance).toFixed(2));return}
     var selAgent=$('uWdAgent')?parseInt($('uWdAgent').value,10):0;
-    if(!selAgent){$('uWdErr').textContent='✖ Agent বেছে নিন';loadWdAgents();return}
-    var d=pay.details;
-    api('user_request',{type:'withdraw',amount:amount,method:pay.method,category:d.category,provider:d.provider,
+    if(!selAgent){fail(bn?'Agent বেছে নিন':'Choose an agent');loadWdAgents();return}
+    var d=pay.details,btn=$('uWdBtn'),old=btn?btn.textContent:'';
+    if(btn){btn.disabled=true;btn.textContent=bn?'পাঠানো হচ্ছে…':'Submitting…'}
+    api('user_request',{type:'withdraw',amount:amount,password:pass,method:pay.method,category:d.category,provider:d.provider,
       payout_name:d.name||d.holder_name,payout_account:pay.account,sender:pay.account,
       holder_name:d.holder_name,bank_name:d.bank_name,branch:d.branch,routing_number:d.routing_number,agent_id:selAgent})
-    .then(function(){return syncRequests(true)})
-    .then(function(){window.PF.save();window.PF.renderAll();var ok=$('uWdOk');ok.innerHTML='✅ <b>Withdraw রিকোয়েস্ট পাঠানো হয়েছে!</b> status <b>PENDING</b>';ok.classList.add('show');ok.style.display='block';alert('✅ Withdraw PENDING');$('uWdAmt').value='';$('uWdPass').value='';})
-    .catch(function(e){$('uWdErr').textContent='✖ '+errText(e)});
+    .then(function(j){return syncRequests(true).then(function(){window.PF.save();window.PF.renderAll();
+      var ok=$('uWdOk');if(ok){ok.innerHTML='✅ <b>'+(bn?'উত্তোলন রিকোয়েস্ট সফল':'Withdraw Request Successful')+'</b> — '+(bn?'অপেক্ষমাণ':'PENDING');ok.classList.add('show');ok.style.display='block'}
+      $('uWdAmt').value='';$('uWdPass').value='';
+      reqPopup({ok:true,kind:'withdraw',amount:amount,method:pay.method,status:(j.request&&j.request.status)||j.status||'pending',id:j.request_id,time:j.request&&j.request.created_at});});})
+    .catch(function(e){fail(errText(e))})
+    .then(function(){if(btn){btn.disabled=false;btn.textContent=old}});
   });
   var origRefresh=window.refreshBalance;
   window.refreshBalance=function(manual){
@@ -196,7 +267,7 @@ if(ROLE==='user'){
   };
   capture($('balRefreshBtn'),'click',function(){window.refreshBalance(true)});
   capture($('profRefresh'),'click',function(){window.refreshBalance(true)});
-  capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){});NG.user=null;window.__ngUser=null;window.__ngAuthKnown=true;
+  capture($('profLogout'),'click',function(){api('logout',{}).catch(function(){}).then(function(){csrf=''});csrf='';NG.user=null;window.__ngUser=null;window.__ngAuthKnown=true;
     window.S.session=null;save();if(window.PF&&PF.showLoginPage)PF.showLoginPage();else if(window.showLoginPage)showLoginPage();if(window.showView)showView('lobby');document.body.classList.add('pf-locked');});
   /* restore session */
   api('me').then(function(j){window.__ngAuthKnown=true;window.__ngUser=(j.user&&j.user.role==='user')?j.user:null;if(j.user.role==='user')enter(j.user)}).catch(function(){window.__ngAuthKnown=true;window.__ngUser=null;});

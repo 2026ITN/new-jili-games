@@ -260,8 +260,8 @@ body{background:radial-gradient(900px 500px at 90% -10%,rgba(11,79,214,.35),tran
 .input:focus{border-color:#00e676!important;box-shadow:0 0 0 3px rgba(0,230,118,.22)}
 html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
 </style>
-<link rel="stylesheet" href="ng-m3.css?v=20261221cw">
-<link rel="stylesheet" href="rich.css?v=20261221cw">
+<link rel="stylesheet" href="ng-m3.css?v=20261221da">
+<link rel="stylesheet" href="rich.css?v=20261221da">
 </head>
 <body>
 
@@ -806,7 +806,7 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
         '<div class="row-sub">@'+esc(u.username)+' · UID '+esc(u.uid||'—')+' · Balance '+fmt(u.balance)+(u.turnover?' · Turnover '+fmt(u.turnover.completed)+' / '+fmt(u.turnover.required)+' ('+Number(u.turnover.percent||0).toFixed(0)+'%)'+(u.turnover.can_withdraw?' ✅':' ⏳ left '+fmt(u.turnover.remaining)):'')+'</div></div>'+
         '<div class="row-actions"><button class="btn btn-gold btn-sm" data-deposit-user="'+u.id+'">Deposit</button>'+
         '<button class="btn btn-ghost btn-sm" data-reset-user="'+u.id+'">Reset Password</button>'+
-        '<button class="btn btn-ghost btn-sm" data-toggle-user="'+u.id+'">'+(u.status==="active"?"Block":"Unblock")+'</button>'+
+        '<button class="btn btn-ghost btn-sm" data-toggle-user="'+u.id+'">'+(u.status==="active"?"Suspend/Block":"Reactivate")+'</button>'+
         '<button class="btn btn-red-ghost btn-sm" data-delete-user="'+u.id+'">Remove</button></div></div>';
     }).join("") : '<div class="empty">No users found. Create your first user from the form.</div>';
   }
@@ -1144,7 +1144,7 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
   if(src&&dst){sync();new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true});}
 })();
 </script>
-<script>window.NG_ROLE="agent";</script><script src="ng-i18n.js?v=20261221cw"></script><script src="ng-connect.js?v=20261221cw"></script>
+<script>window.NG_ROLE="agent";</script><script src="ng-i18n.js?v=20261221da"></script><script src="ng-connect.js?v=20261221da"></script>
 <script>
 (function(){
   var btn=document.querySelector('.ng-refresh-btn');
@@ -1162,6 +1162,6 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
   });
 })();
 </script>
-<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=20261221cw").catch(function(){});});}</script>
+<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=20261221da").catch(function(){});});}</script>
 </body>
 </html>

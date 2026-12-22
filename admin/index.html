@@ -511,7 +511,7 @@ function render(){
     '<table><tr><th>Hierarchy</th><th class="hideM">Commission D/W</th><th>Balance</th><th>Status</th><th></th></tr>'+
     db.agents.slice().sort(function(x,y){return (x.role===y.role?0:x.role==='master'?-1:1)||String(x.parent).localeCompare(String(y.parent));}).map(function(a){
       var users=db.users.filter(function(u){return u.agent===a.username;}).length;
-      return '<tr><td style="padding-left:'+(a.parent?28:8)+'px"><b>'+(a.role==='master'?'👑 ':'🤝 ')+esc(a.name)+'</b> <span class="pill '+a.role+'">'+(window.NGRoleLabel?NGRoleLabel(a.role):a.role)+'</span><br><span class="muted small">UID '+esc(a.uid||'—')+' · Under: '+esc(a.parent||'Admin')+' · '+users+' users · '+(a.subAgents||0)+' sub-agents · <span class=\"promo-pill\">Promo: <b>'+esc(a.promo||'—')+'</b></span></span></td>'+
+      return '<tr><td style="padding-left:'+(a.parent?28:8)+'px"><b>'+(a.role==='master'?'👑 ':'🤝 ')+esc(a.name)+'</b> <span class="pill '+a.role+'">'+(window.NGRoleLabel?NGRoleLabel(a.role):a.role)+'</span><br><span class="muted small">UID '+esc(a.uid||'—')+' · Under: '+esc(a.parent||'Admin')+' · '+users+' users · '+(a.subAgents||0)+' sub-agents · <span class=\"promo-pill\">Promo: <b>'+esc(a.promo||'—')+'</b></span></span><br><span class="muted small">⋮ Control:</span> '+(window.NGStatusBtns?NGStatusBtns(a.ngId,a.username,a.status):'')+'</td>'+
       '<td class="hideM mono">'+a.commission+'%</td><td class="mono"><b>'+fmt(a.balance)+'</b><br><span class="muted small">Comm '+fmt(a.commissionBalance||0)+'</span></td>'+
       '<td><span class="pill '+a.status+'">'+a.status+'</span></td>'+
       '<td style="text-align:right">'+(window.NGStatusBtns?NGStatusBtns(a.ngId,a.username,a.status):'')+'<button class="btn small red" data-delete-agent="'+esc(a.username)+'">Remove</button></td></tr>';
@@ -555,7 +555,7 @@ function renderAccounts(){
   document.getElementById('accTable').innerHTML=rows.length?
     '<table><tr><th>Account</th><th>Role</th><th>Balance</th><th>Status</th><th></th></tr>'+
     rows.map(function(r){
-      return '<tr><td><b>'+esc(r.name)+'</b><br><span class="muted small">'+esc(r.username)+' · UID '+esc(r.uid||'—')+' · '+esc(r.extra)+'</span></td>'+
+      return '<tr><td><b>'+esc(r.name)+'</b><br><span class="muted small">'+esc(r.username)+' · UID '+esc(r.uid||'—')+' · '+esc(r.extra)+'</span><br><span class="muted small">⋮ Control:</span> '+(window.NGStatusBtns?NGStatusBtns(r.ngId,r.username,r.status):'')+'</td>'+
       '<td><span class="pill '+r.role+'">'+(window.NGRoleLabel?NGRoleLabel(r.role):r.role)+'</span></td><td class="mono"><b>'+fmt(r.balance)+'</b></td>'+
       '<td><span class="pill '+r.status+'">'+r.status+'</span></td>'+
       '<td style="text-align:right">'+(window.NGStatusBtns?NGStatusBtns(r.ngId,r.username,r.status):'')+'<button class="btn small red" data-delete-acc="'+r.role+':'+esc(r.username)+'">Remove</button></td></tr>';

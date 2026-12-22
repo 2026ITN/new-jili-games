@@ -64,7 +64,7 @@ window.NGRoleLabel=roleLabel;
 function escA(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function statusBtns(id,name,cur){
   var bn=isBn(),st=cur||'active';
-  var b=function(s,bg,label){return '<button type="button" data-ng-status="'+s+'" data-ng-id="'+id+'" data-ng-name="'+escA(name)+'" data-ng-cur="'+st+'" style="padding:7px 12px;border-radius:9px;border:0;background:'+bg+';color:#fff;cursor:pointer;font-weight:800;font-size:13px;margin:2px 4px 2px 0;white-space:nowrap">'+label+'</button>'};
+  var b=function(s,bg,label){return '<button type="button" data-ng-status="'+s+'" data-ng-id="'+id+'" data-ng-name="'+escA(name)+'" data-ng-cur="'+st+'" style="padding:10px 14px;min-height:44px;border-radius:9px;border:0;background:'+bg+';color:#fff;cursor:pointer;font-weight:800;font-size:13px;margin:2px 4px 2px 0;white-space:nowrap">'+label+'</button>'};
   var out='<span class="ng-status-btns" style="display:inline-flex;flex-wrap:wrap;gap:2px">';
   if(st!=='suspended')out+=b('suspended','#d97706','⏸ '+(bn?'স্থগিত':'Suspend'));
   if(st!=='blocked')out+=b('blocked','#dc2626','⛔ '+(bn?'ব্লক':'Block'));
@@ -76,7 +76,7 @@ function isBn(){try{return (document.documentElement.lang||'').indexOf('bn')===0
 function reverseBtn(l){
   if(!l||!l.canReverse||!(l.reverseRemaining>0))return '';
   var bn=isBn();
-  return '<button type="button" data-ng-reverse="'+l.reverseTargetId+'" data-ng-rev-amt="'+l.reverseRemaining+'" data-ng-rev-who="'+escA(l.reverseWho||l.who||'')+'" style="padding:7px 12px;border-radius:9px;border:0;background:#7c3aed;color:#fff;cursor:pointer;font-weight:800;font-size:13px;margin:4px 4px 2px 0;white-space:nowrap">↩ '+(bn?'রিভার্স':'Reverse')+' ৳'+Number(l.reverseRemaining).toFixed(2)+'</button>';
+  return '<button type="button" data-ng-reverse="'+l.reverseTargetId+'" data-ng-rev-amt="'+l.reverseRemaining+'" data-ng-rev-who="'+escA(l.reverseWho||l.who||'')+'" style="padding:10px 14px;min-height:44px;border-radius:9px;border:0;background:#7c3aed;color:#fff;cursor:pointer;font-weight:800;font-size:13px;margin:4px 4px 2px 0;white-space:nowrap">↩ '+(bn?'রিভার্স':'Reverse')+' ৳'+Number(l.reverseRemaining).toFixed(2)+'</button>';
 }
 window.NGReverseBtn=reverseBtn;
 document.addEventListener('click',function(e){
@@ -823,7 +823,7 @@ function render(){
   var b=el("rcBanner","position:sticky;top:0;z-index:65;background:linear-gradient(90deg,#14532d,#b8860b);color:#fff;text-align:center;padding:8px 12px;font-weight:700;font-size:14px");
   b.textContent=banner;b.style.display=banner?"block":"none";
   if(banner&&document.body.firstChild!==b)document.body.insertBefore(b,document.body.firstChild);
-  var n=el("rcNotice","position:sticky;top:0;z-index:64;background:#0b1e3f;color:#fde68a;text-align:center;padding:7px 12px;font-size:13px;border-bottom:1px solid rgba(253,230,138,.35)");
+  var n=el("rcNotice","position:sticky;top:0;z-index:64;background:#0b1e3f;color:#fde68a;text-align:center;padding:10px 14px;min-height:44px;font-size:13px;border-bottom:1px solid rgba(253,230,138,.35)");
   n.textContent=notice;n.style.display=notice?"block":"none";
   if(notice&&b.nextSibling!==n)document.body.insertBefore(n,banner?b.nextSibling:document.body.firstChild);
   var m=el("rcMaint","position:fixed;inset:0;z-index:9995;background:rgba(3,8,24,.96);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px");

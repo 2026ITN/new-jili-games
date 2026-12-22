@@ -803,7 +803,7 @@ html,body{overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}
     $("userList").innerHTML = list.length ? list.map(function(u){
       return '<div class="user-row"><div class="avatar">'+'👤'+'</div>'+
         '<div class="row-main"><div class="row-title">'+esc(u.name)+' <span class="pill pill-method">User</span> <span class="pill pill-'+u.status+'">'+u.status+'</span></div>'+
-        '<div class="row-sub">@'+esc(u.username)+' · UID '+esc(u.uid||'—')+' · Balance '+fmt(u.balance)+(u.turnover?' · Turnover '+fmt(u.turnover.completed)+' / '+fmt(u.turnover.required)+' ('+Number(u.turnover.percent||0).toFixed(0)+'%)'+(u.turnover.can_withdraw?' ✅':' ⏳ left '+fmt(u.turnover.remaining)):'')+'</div></div>'+
+        '<div class="row-sub">@'+esc(u.username)+' · UID '+esc(u.uid||'—')+' · Balance '+fmt(u.balance)+(u.turnover?' · Turnover '+fmt(u.turnover.completed)+' / '+fmt(u.turnover.required)+' ('+Number(u.turnover.percent||0).toFixed(0)+'%)'+(u.turnover.can_withdraw?' ✅':' ⏳ left '+fmt(u.turnover.remaining)):'')+'<br><span>⋮ Control:</span> '+(window.NGStatusBtns?NGStatusBtns(u.ngId||u.id,u.username,u.status):'')+'</div></div>'+
         '<div class="row-actions"><button class="btn btn-gold btn-sm" data-deposit-user="'+u.id+'">Deposit</button>'+
         '<button class="btn btn-ghost btn-sm" data-reset-user="'+u.id+'">Reset Password</button>'+
         (window.NGStatusBtns?NGStatusBtns(u.ngId||u.id,u.username,u.status):'')+
